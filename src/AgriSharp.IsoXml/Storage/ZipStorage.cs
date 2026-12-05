@@ -15,6 +15,12 @@ namespace AgriSharp.IsoXml.Storage;
 /// <see cref="LoadOptions.Detach"/>. On .NET (not .NET Framework), entries are checked against their stored
 /// checksum while they are read.
 /// </summary>
+/// <remarks>
+/// Each call reads the archive's directory again, because the archive is not kept open. A save reads all files with one
+/// directory read, but reading many files one by one (e.g. thousands of TimeLogs through
+/// <see cref="TaskDataSetFiles.OpenReadAsync"/>) takes time that grows with the number of entries for each file; load
+/// with <see cref="LoadOptions.Detach"/> to read such files from memory instead.
+/// </remarks>
 public sealed class ZipTaskDataSource : ITaskDataSource, IBatchingSource
 {
     private const string StreamClosedMessage =

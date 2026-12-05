@@ -52,6 +52,10 @@ public sealed class TaskDataSetFiles : IReadOnlyCollection<TaskDataSetFile>
     }
 
     /// <summary>Opens a file for reading. The caller disposes the stream.</summary>
+    /// <remarks>
+    /// A file of a set loaded from a zip archive is read from the archive, which is opened for each call. Reading many
+    /// files of a large archive one by one is therefore slow; load with <see cref="LoadOptions.Detach"/> for that.
+    /// </remarks>
     /// <exception cref="FileNotFoundException">
     /// The set has no file of this name, or the file on disk that holds its content (see <see cref="SetFromFile"/>) or
     /// the file in the source is gone.

@@ -70,22 +70,12 @@ public sealed partial class TaskDataSet
             return await SaveXmlFileAsync(fullPath, options, cancellationToken).ConfigureAwait(false);
         }
 
-        ITaskDataTarget target = asZip
-            ? new ZipTaskDataTarget(fullPath, options.Overwrite || ownZip)
-            : new DirectoryTaskDataTarget(fullPath, options.Overwrite);
-        List<Diagnostic> diagnostics;
-        try
-        {
-            var kind = KindOf(target);
-            (var xml, diagnostics) = PrepareSave(options, xmlOnly: false, keepsUnavailable: kind != SaveKind.New);
-            await SaveCoreAsync(target, kind, xml, diagnostics, cancellationToken).ConfigureAwait(false);
-        }
-        finally
-        {
-            await target.DisposeAsync().ConfigureAwait(false);
-        }
-
-        return new SaveResult(diagnostics);
+        var route = OwnSourceRoute(asZip ? null : fullPath, asZip ? fullPath : null)
+            ?? new WriteRoute(
+                asZip ? new ZipTaskDataTarget(fullPath, options.Overwrite || ownZip) : new DirectoryTaskDataTarget(fullPath, options.Overwrite),
+                OverOrigin: false,
+                OwnsTarget: true);
+        return await SaveToAsync(route, options, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -124,7 +114,7 @@ public sealed partial class TaskDataSet
 
         return _origin switch
         {
-            IUpdatableTaskDataSource updatable => SaveBackAsync(updatable, options ?? SaveOptions.Default, cancellationToken),
+            IUpdatableTaskDataSource updatable => SaveToAsync(new UpdateRoute(updatable), options ?? SaveOptions.Default, cancellationToken),
             ZipTaskDataSource { FilePath: { } zip } => SaveAsync(zip, options, cancellationToken),
             ITaskDataTarget target => SaveAsync(target, options, cancellationToken),
             _ => throw new InvalidOperationException(
@@ -215,101 +205,105 @@ public sealed partial class TaskDataSet
             ThrowIfSourceStream(stream, nameof(target));
         }
 
-        var kind = KindOf(target);
-        var (xml, diagnostics) = PrepareSave(options ?? SaveOptions.Default, xmlOnly: false, keepsUnavailable: kind != SaveKind.New);
+        // The own source is written through an update or a fresh target, which may replace it; the caller's target
+        // keeps its own rules and is never started.
+        var ownSource = target switch
+        {
+            DirectoryTaskDataTarget folder => OwnSourceRoute(folder.TargetPath, null),
+            ZipTaskDataTarget { FilePath: { } zip } => OwnSourceRoute(null, zip),
+            _ => null,
+        };
+        var route = ownSource
+            ?? (!ReferenceEquals(target, _origin) ? new WriteRoute(target, OverOrigin: false, OwnsTarget: false)
+                : _origin is IUpdatableTaskDataSource updatable ? new UpdateRoute(updatable)
+                : new WriteRoute(target, OverOrigin: true, OwnsTarget: false));
+        return await SaveToAsync(route, options ?? SaveOptions.Default, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Where a save goes: an update of the own source, or a target that receives the whole set.</summary>
+    private abstract record SaveRoute;
+
+    /// <summary>The own source, updated in place.</summary>
+    private sealed record UpdateRoute(IUpdatableTaskDataSource Origin) : SaveRoute;
+
+    /// <summary>A target that receives the whole set.</summary>
+    /// <param name="Target">The target.</param>
+    /// <param name="OverOrigin">Whether the target replaces the own source, keeping every entry that is not part of the set.</param>
+    /// <param name="OwnsTarget">Whether the save created the target and disposes it.</param>
+    private sealed record WriteRoute(ITaskDataTarget Target, bool OverOrigin, bool OwnsTarget) : SaveRoute;
+
+    /// <summary>
+    /// The route to the set's own source if a folder or zip path is it: its folder is updated, its zip file rewritten.
+    /// </summary>
+    /// <exception cref="IOException">The folder is the one passed to load, above the set's own folder.</exception>
+    private SaveRoute? OwnSourceRoute(string? folderPath, string? zipPath)
+    {
+        if (folderPath is not null)
+        {
+            if (OwnFolderSource(folderPath) is { } own)
+            {
+                return new UpdateRoute(own);
+            }
+
+            if (IsLoadFolderAboveTheSet(folderPath))
+            {
+                throw LoadFolderAboveTheSet(folderPath);
+            }
+        }
+
+        // An own zip that was deleted since loading (possible for a detached set) has nothing to keep.
+        return zipPath is not null && IsOwnZip(zipPath) && File.Exists(zipPath)
+            ? new WriteRoute(new ZipTaskDataTarget(zipPath, overwrite: true), OverOrigin: true, OwnsTarget: true)
+            : null;
+    }
+
+    /// <summary>Saves the set along a route: prepares TASKDATA.XML, writes, and records a save to the own source.</summary>
+    private async Task<SaveResult> SaveToAsync(SaveRoute route, SaveOptions options, CancellationToken cancellationToken)
+    {
+        var write = route as WriteRoute;
         try
         {
-            await SaveCoreAsync(target, kind, xml, diagnostics, cancellationToken).ConfigureAwait(false);
+            var (xml, diagnostics) = PrepareSave(options, xmlOnly: false, keepsUnavailable: write is null or { OverOrigin: true });
+            if (route is UpdateRoute update)
+            {
+                await UpdateAsync(update.Origin, xml, diagnostics, cancellationToken).ConfigureAwait(false);
+            }
+            else if (write is not null)
+            {
+                await WriteFilesAsync(write.Target, xml, write.OverOrigin, cancellationToken).ConfigureAwait(false);
+                if (write.OverOrigin)
+                {
+                    MarkSavedToOrigin([]);
+                }
+
+                if (write.Target is DirectoryTaskDataTarget folder)
+                {
+                    AddNotRemoved(folder.NotRemoved, diagnostics);
+                }
+            }
+
+            return new SaveResult(diagnostics);
         }
-        catch when (target is MemoryTaskDataStore store)
+        catch when (write?.Target is MemoryTaskDataStore store)
         {
-            // A store usually lives longer than one save; leftovers must not end up in the next commit.
+            // A store usually lives longer than one save; files of a failed save must not end up in its next commit.
+            // An update of the store leaves its pending files alone, so they are not discarded then.
             store.DiscardPending();
             throw;
         }
-
-        return new SaveResult(diagnostics);
-    }
-
-    /// <summary>
-    /// Saves into a target, recognising the set's own source: a source that can be updated is updated in place, the
-    /// own zip file and any target that is the source object itself keep their layout and the entries that are not
-    /// part of the set.
-    /// </summary>
-    private async Task SaveCoreAsync(
-        ITaskDataTarget target, SaveKind kind, MemoryStream xml, List<Diagnostic> diagnostics, CancellationToken cancellationToken)
-    {
-        // The own source is written through an update or a fresh target, which may replace it; the caller's target
-        // keeps its own rules and is never started.
-        if (kind == SaveKind.Update)
+        finally
         {
-            await UpdateAsync((IUpdatableTaskDataSource)_origin!, xml, diagnostics, cancellationToken).ConfigureAwait(false);
-        }
-        else if (kind == SaveKind.OverOrigin && target is ZipTaskDataTarget { FilePath: { } zip })
-        {
-            var ownZip = new ZipTaskDataTarget(zip, overwrite: true);
-            try
+            if (write is { OwnsTarget: true })
             {
-                await WriteFilesAsync(ownZip, xml, overOrigin: true, cancellationToken).ConfigureAwait(false);
-            }
-            finally
-            {
-                await ownZip.DisposeAsync().ConfigureAwait(false);
-            }
-
-            MarkSavedToOrigin([]);
-        }
-        else
-        {
-            await WriteFilesAsync(target, xml, overOrigin: kind == SaveKind.OverOrigin, cancellationToken).ConfigureAwait(false);
-            if (kind == SaveKind.OverOrigin)
-            {
-                MarkSavedToOrigin([]);
-            }
-
-            if (target is DirectoryTaskDataTarget folder)
-            {
-                AddNotRemoved(folder.NotRemoved, diagnostics);
+                await write.Target.DisposeAsync().ConfigureAwait(false);
             }
         }
-    }
-
-    /// <summary>Saves the set back into the source it was loaded from, which can be updated in place.</summary>
-    private async Task<SaveResult> SaveBackAsync(IUpdatableTaskDataSource origin, SaveOptions options, CancellationToken cancellationToken)
-    {
-        var (xml, diagnostics) = PrepareSave(options, xmlOnly: false, keepsUnavailable: true);
-        await UpdateAsync(origin, xml, diagnostics, cancellationToken).ConfigureAwait(false);
-        return new SaveResult(diagnostics);
     }
 
     /// <summary>Reports the files that could not be removed from a folder.</summary>
     private static void AddNotRemoved(IReadOnlyList<(string Name, string Reason)> notRemoved, List<Diagnostic> diagnostics) =>
         diagnostics.AddRange(notRemoved.Select(f => Diagnostic.Create(
             IsoXmlDiagnostics.LeftoverFileNotRemoved, new DiagnosticLocation(f.Name), f.Name, f.Reason)));
-
-    /// <summary>How a target relates to the set's own source.</summary>
-    private enum SaveKind
-    {
-        /// <summary>Not the own source: the set is written as a whole.</summary>
-        New,
-
-        /// <summary>The own source, which can be updated (<see cref="IUpdatableTaskDataSource"/>): only what changed is written.</summary>
-        Update,
-
-        /// <summary>The own zip file, or a source object that cannot be updated: rewritten keeping its layout and every other entry.</summary>
-        OverOrigin,
-    }
-
-    private SaveKind KindOf(ITaskDataTarget target) => target switch
-    {
-        DirectoryTaskDataTarget folder when IsOwnFolder(folder.TargetPath) => SaveKind.Update,
-        DirectoryTaskDataTarget folder when IsLoadFolderAboveTheSet(folder.TargetPath) => throw LoadFolderAboveTheSet(folder.TargetPath),
-
-        // An own zip that was deleted since loading (possible for a detached set) has nothing to keep.
-        ZipTaskDataTarget { FilePath: { } zip } when IsOwnZip(zip) && File.Exists(zip) => SaveKind.OverOrigin,
-        _ when ReferenceEquals(target, _origin) => _origin is IUpdatableTaskDataSource ? SaveKind.Update : SaveKind.OverOrigin,
-        _ => SaveKind.New,
-    };
 
     /// <summary>Writes only TASKDATA.XML to a file, through a temporary file next to it.</summary>
     private async Task<SaveResult> SaveXmlFileAsync(string fullPath, SaveOptions options, CancellationToken cancellationToken)
@@ -318,9 +312,9 @@ public sealed partial class TaskDataSet
         // folder, writing TASKDATA.XML under the name it has.
         var folder = Path.GetDirectoryName(fullPath)!;
         if (string.Equals(Path.GetFileName(fullPath), FileNameOf(_taskDataOriginPath ?? string.Empty), StringComparison.OrdinalIgnoreCase)
-            && IsOriginFolder(folder))
+            && OriginFolderSource(folder) is { } ownFolder)
         {
-            return await SaveBackAsync((IUpdatableTaskDataSource)_origin!, options, cancellationToken).ConfigureAwait(false);
+            return await SaveToAsync(new UpdateRoute(ownFolder), options, cancellationToken).ConfigureAwait(false);
         }
 
         // A second TASKDATA.XML above the set would be loaded instead of it.
@@ -363,28 +357,30 @@ public sealed partial class TaskDataSet
     }
 
     /// <summary>
-    /// Whether <paramref name="path"/> is the set's own folder: the folder it was loaded from, holding its
+    /// The source of the set's own folder if <paramref name="path"/> is it: the folder it was loaded from, holding its
     /// TASKDATA.XML. An XML file loaded under another name is not a task data folder, so its folder is not the set's.
     /// </summary>
-    private bool IsOwnFolder(string path) => IsTaskDataName(FileNameOf(_taskDataOriginPath ?? string.Empty)) && IsOriginFolder(path);
+    private DirectoryTaskDataSource? OwnFolderSource(string path) =>
+        IsTaskDataName(FileNameOf(_taskDataOriginPath ?? string.Empty)) ? OriginFolderSource(path) : null;
 
     /// <summary>
-    /// Whether <paramref name="path"/> is the folder that holds the XML file the set was loaded from. A path that is
+    /// The folder source the set was loaded from if <paramref name="path"/> is the folder that holds its XML file. A path that is
     /// spelled differently (in case, through a link or another drive mapping) is checked on the file system, so that
     /// the own folder is never mistaken for another one: that would remove files the set does not carry, and the
     /// reverse would update an unrelated folder in place.
     /// </summary>
-    private bool IsOriginFolder(string path)
+    private DirectoryTaskDataSource? OriginFolderSource(string path)
     {
-        if (_origin is not DirectoryTaskDataSource || _originLocation is null)
+        if (_origin is not DirectoryTaskDataSource source || _originLocation is null)
         {
-            return false;
+            return null;
         }
 
         // Only a folder that holds a file of the same name can be the own folder; others are not probed.
         var canonical = StoragePaths.Canonical(path);
-        return string.Equals(canonical, _originLocation, StringComparison.Ordinal)
+        var isOrigin = string.Equals(canonical, _originLocation, StringComparison.Ordinal)
             || (File.Exists(Path.Combine(canonical, FileNameOf(_taskDataOriginPath!))) && StoragePaths.IsSameFolder(canonical, _originLocation));
+        return isOrigin ? source : null;
     }
 
     /// <summary>

@@ -495,6 +495,33 @@ public sealed class TaskDataSetFilesTests : IDisposable
         Assert.Equal([20], store.GetFile("B.BIN"));
     }
 
+    [Fact]
+    public async Task Failed_save_into_a_store_discards_its_pending_files()
+    {
+        var store = new MemoryTaskDataStore();
+        await WriteAsync(store, "CALLER.BIN", [1]);
+        var set = new TaskDataSet(IsoVersion.V4, IsoDataTransferOrigin.Fmis);
+
+        _ = await Assert.ThrowsAsync<IsoXmlDiagnosticsException>(() => set.SaveAsync(store, new SaveOptions { Strict = true }, Ct));
+        await store.CommitAsync(Ct);
+
+        Assert.Empty(store.Paths);
+    }
+
+    [Fact]
+    public async Task Failed_update_of_the_own_store_leaves_its_pending_files_alone()
+    {
+        var store = new MemoryTaskDataStore();
+        store.SetFile("TASKDATA.XML", Encoding.UTF8.GetBytes(MinimalXml));
+        var set = (await TaskDataSet.LoadAsync(store, cancellationToken: Ct)).TaskDataSet;
+        await WriteAsync(store, "CALLER.BIN", [1]);
+
+        _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => set.SaveAsync(store, cancellationToken: new CancellationToken(canceled: true)));
+        await store.CommitAsync(Ct);
+
+        Assert.Equal(["CALLER.BIN"], store.Paths);
+    }
+
     // ---- Helpers ----------------------------------------------------------------------------
 
     private static TaskDataSet NewSet()
@@ -538,6 +565,13 @@ public sealed class TaskDataSetFilesTests : IDisposable
     }
 
     private static async Task WriteAsync(ITaskDataUpdate target, string path, byte[] content)
+    {
+        using var stream = await target.CreateAsync(path, Ct);
+        using var input = new MemoryStream(content);
+        await input.CopyToAsync(stream, 81920, Ct);
+    }
+
+    private static async Task WriteAsync(MemoryTaskDataStore target, string path, byte[] content)
     {
         using var stream = await target.CreateAsync(path, Ct);
         using var input = new MemoryStream(content);
