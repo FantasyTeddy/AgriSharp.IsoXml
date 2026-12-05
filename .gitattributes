@@ -1,4 +1,5 @@
-* text=auto
+# Store and check out text files with LF on every platform, matching .editorconfig.
+* text=auto eol=lf
 
 *.cs      text diff=csharp
 *.csproj  text
