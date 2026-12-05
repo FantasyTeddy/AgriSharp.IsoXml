@@ -350,6 +350,7 @@ public sealed partial class TaskDataSet
         var units = new List<object?>();
         var fileUnits = new Dictionary<ExternalFile, int>();
         var elementUnits = new Dictionary<IsoElement, int>(PlacementSnapshot.ReferenceComparer.Instance);
+        var furtherReferences = new List<(ExternalFile File, int Unit)>();
         foreach (var (value, inFile) in sequence)
         {
             switch (value)
@@ -359,6 +360,11 @@ public sealed partial class TaskDataSet
                     if (writesReference(reference)
                         && !(referenced is not null && ReferenceEquals(referenced.References[0], reference) && snapshot.ElementsOf(referenced).Count > 0))
                     {
+                        if (referenced is not null)
+                        {
+                            furtherReferences.Add((referenced, units.Count));
+                        }
+
                         units.Add(reference);
                     }
 
@@ -405,6 +411,16 @@ public sealed partial class TaskDataSet
 
                     previous = unit;
                 }
+            }
+        }
+
+        // Loading reads a file at its first reference, so a further reference to a file with elements comes after it.
+        foreach (var (file, unit) in furtherReferences)
+        {
+            if (fileUnits.TryGetValue(file, out var fileUnit))
+            {
+                successors[fileUnit].Add(unit);
+                predecessors[unit]++;
             }
         }
 

@@ -430,6 +430,25 @@ public sealed class ExternalFileTests : IDisposable
     }
 
     [Fact]
+    public async Task List_order_survives_a_file_that_is_referenced_twice()
+    {
+        var source = new MemoryTaskDataStore();
+        source.SetFile("TASKDATA.XML", Encoding.UTF8.GetBytes(
+            Root + """<XFR A="TSK00001" B="1"/><XFR A="TSK00001" B="1"/><TSK A="TSK1" G="1"/><TSK A="TSK2" G="1"/></ISO11783_TaskData>"""));
+        source.SetFile("TSK00001.XML", Encoding.UTF8.GetBytes("""<XFC><TSK A="TSK9" G="1"/></XFC>"""));
+        var set = (await TaskDataSet.LoadAsync(source, cancellationToken: Ct)).TaskDataSet;
+        var task = set.TaskData.Tasks[0];
+        Assert.True(set.TaskData.Tasks.Remove(task));
+        set.TaskData.Tasks.Add(task);
+
+        var target = new MemoryTaskDataStore();
+        await set.SaveAsync(target, cancellationToken: Ct);
+        var reloaded = (await TaskDataSet.LoadAsync(target, cancellationToken: Ct)).TaskDataSet;
+
+        Assert.Equal(["TSK1", "TSK2", "TSK9"], reloaded.TaskData.Tasks.Select(t => t.Id!.Value.ToString()));
+    }
+
+    [Fact]
     public async Task An_emptied_new_file_does_not_overwrite_a_file_that_took_its_name()
     {
         var set = (await TaskDataSet.LoadAsync(Store(), cancellationToken: Ct)).TaskDataSet;
