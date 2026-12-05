@@ -10,7 +10,8 @@ namespace AgriSharp.IsoXml.Storage;
 
 /// <summary>
 /// Keeps the files of a task data set in memory. It can be read from and written to, e.g. for tests,
-/// for sets built in code, or as the place a loaded set is detached into.
+/// for sets built in code, or as the place a loaded set is detached into. As a target, a commit replaces the whole
+/// content; a set loaded from the store and saved back updates it in place (<see cref="IUpdatableTaskDataSource"/>).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -23,7 +24,7 @@ namespace AgriSharp.IsoXml.Storage;
 /// into the store fails, its pending files are discarded as well.
 /// </para>
 /// </remarks>
-public sealed class MemoryTaskDataStore : ITaskDataSource, ITaskDataTarget
+public sealed class MemoryTaskDataStore : IUpdatableTaskDataSource, ITaskDataTarget
 {
     private readonly object _lock = new();
     private Dictionary<string, ArraySegment<byte>> _files = new(StringComparer.Ordinal);
@@ -107,6 +108,9 @@ public sealed class MemoryTaskDataStore : ITaskDataSource, ITaskDataTarget
         return default;
     }
 
+    /// <inheritdoc/>
+    public ValueTask<ITaskDataUpdate> BeginUpdateAsync(CancellationToken cancellationToken = default) => new(new Update(this));
+
     /// <summary>Discards files written since the last commit.</summary>
     public ValueTask DisposeAsync()
     {
@@ -145,6 +149,77 @@ public sealed class MemoryTaskDataStore : ITaskDataSource, ITaskDataTarget
             return _files.TryGetValue(StoragePaths.Normalize(path), out var content)
                 ? content
                 : throw new FileNotFoundException($"The store has no file '{path}'.", path);
+        }
+    }
+
+    /// <summary>An update of the store: created files and deletions take effect together on commit.</summary>
+    private sealed class Update(MemoryTaskDataStore store) : ITaskDataUpdate
+    {
+        private readonly Dictionary<string, ArraySegment<byte>> _created = new(StringComparer.Ordinal);
+        private readonly HashSet<string> _deleted = new(StringComparer.Ordinal);
+        private bool _finished;
+
+        public ValueTask<Stream> CreateAsync(string path, CancellationToken cancellationToken = default)
+        {
+            Guard.NotNull(path);
+            ThrowIfFinished();
+            var key = StoragePaths.Normalize(path);
+            Stream stream = new CapturingStream(content =>
+            {
+                lock (_created)
+                {
+                    _created[key] = content;
+                }
+            });
+            return new ValueTask<Stream>(stream);
+        }
+
+        public ValueTask DeleteAsync(string path, CancellationToken cancellationToken = default)
+        {
+            Guard.NotNull(path);
+            ThrowIfFinished();
+            _ = _deleted.Add(StoragePaths.Normalize(path));
+            return default;
+        }
+
+        public ValueTask CommitAsync(CancellationToken cancellationToken = default)
+        {
+            ThrowIfFinished();
+            lock (store._lock)
+            {
+                var files = new Dictionary<string, ArraySegment<byte>>(store._files, StringComparer.Ordinal);
+                foreach (var path in _deleted)
+                {
+                    _ = files.Remove(path);
+                }
+
+                lock (_created)
+                {
+                    foreach (var created in _created)
+                    {
+                        files[created.Key] = created.Value;
+                    }
+                }
+
+                store._files = files;
+            }
+
+            _finished = true;
+            return default;
+        }
+
+        public ValueTask DisposeAsync()
+        {
+            _finished = true;
+            return default;
+        }
+
+        private void ThrowIfFinished()
+        {
+            if (_finished)
+            {
+                throw new InvalidOperationException("The update has already been committed or disposed.");
+            }
         }
     }
 

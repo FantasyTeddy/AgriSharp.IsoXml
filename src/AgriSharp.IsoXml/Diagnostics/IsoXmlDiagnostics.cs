@@ -139,7 +139,8 @@ public static class IsoXmlDiagnostics
     /// <summary>
     /// ISOX5004: a file of the set cannot be used, e.g. because it exceeds a size limit or is damaged.
     /// It is left out when the set is saved, except over the set's own source, where it is kept unchanged
-    /// (<see cref="UnavailableFileKept"/>).
+    /// (<see cref="UnavailableFileKept"/>). Give it new content or remove it with <see cref="TaskDataSet.Files"/> to
+    /// resolve this.
     /// </summary>
     public static DiagnosticDescriptor FileUnavailable { get; } = new(
         "ISOX5004",
@@ -210,7 +211,7 @@ public static class IsoXmlDiagnostics
     /// <summary>
     /// ISOX5011: a file that is not available to the set (see <see cref="FileUnavailable"/>) is kept unchanged, because
     /// the set is saved over the folder or zip file it was loaded from. Nothing is lost, but the file is still not part
-    /// of the set.
+    /// of the set. Remove it with <see cref="TaskDataSetFiles.Remove"/> to delete it there.
     /// </summary>
     public static DiagnosticDescriptor UnavailableFileKept { get; } = new(
         "ISOX5011",
@@ -220,14 +221,14 @@ public static class IsoXmlDiagnostics
         DiagnosticCategory.Files);
 
     /// <summary>
-    /// ISOX5012: the set was saved over another set in a folder, but a file of that set which the new set does not
-    /// contain could not be removed. The new set is saved; the leftover file will be read as part of it when the folder
-    /// is loaded, so remove it.
+    /// ISOX5012: a file in the folder the set was saved to could not be removed: a file of the previous set there that
+    /// the new set does not contain, or a file removed from the set with <see cref="TaskDataSetFiles.Remove"/>. The set
+    /// is saved; the leftover file will be read as part of it when the folder is loaded, so remove it.
     /// </summary>
     public static DiagnosticDescriptor LeftoverFileNotRemoved { get; } = new(
         "ISOX5012",
         "Leftover file not removed",
-        "The file '{0}' of the previous set in the folder could not be removed ({1}); it will be read as part of the set when the folder is loaded",
+        "The file '{0}' could not be removed from the folder ({1}); it will be read as part of the set when the folder is loaded",
         DiagnosticSeverity.Warning,
         DiagnosticCategory.Files);
 }

@@ -50,7 +50,58 @@ public interface ITaskDataTarget : IAsyncDisposable
     /// </summary>
     ValueTask<Stream> CreateAsync(string path, CancellationToken cancellationToken = default);
 
-    /// <summary>Completes the write, replacing an existing target if allowed.</summary>
+    /// <summary>
+    /// Completes the write, replacing an existing target if allowed.
+    /// </summary>
+    ValueTask CommitAsync(CancellationToken cancellationToken = default);
+}
+
+/// <summary>
+/// A source that can also be updated in place: saving a set back to the source it was loaded from then writes only
+/// what changed and deletes removed files, instead of rewriting every file. Implement it for storage that holds
+/// large files (e.g. TimeLogs in cloud storage) and can change single files.
+/// </summary>
+public interface IUpdatableTaskDataSource : ITaskDataSource
+{
+    /// <summary>Starts an update of this source. Nothing changes until <see cref="ITaskDataUpdate.CommitAsync"/>.</summary>
+    ValueTask<ITaskDataUpdate> BeginUpdateAsync(CancellationToken cancellationToken = default);
+}
+
+/// <summary>
+/// An update of a source in place. Files are created as in a target (<see cref="ITaskDataTarget"/>), and files can be
+/// deleted; on commit, both take effect and every other file of the source is kept as it is. Disposing without
+/// committing discards the update. It is not a target, because its commit keeps what a target's commit replaces.
+/// </summary>
+/// <remarks>
+/// <para>
+/// The library creates <c>TASKDATA.XML</c> last and deletes files after creating them; if the storage can, it should
+/// make the files visible in that order, so that readers never see a <c>TASKDATA.XML</c> whose files are missing. A
+/// path that is both created and deleted in one update is created: the new file is kept.
+/// </para>
+/// <para>
+/// After <see cref="CommitAsync"/> or disposing, further calls throw <see cref="InvalidOperationException"/>.
+/// A deletion that fails during the commit may throw an <see cref="IOException"/> after the created files are in place;
+/// the set is then saved, but the file is still there.
+/// </para>
+/// </remarks>
+public interface ITaskDataUpdate : IAsyncDisposable
+{
+    /// <summary>
+    /// Creates a file to write, or replaces one, when the update is committed. <paramref name="path"/> is relative to
+    /// the root of the source, with <c>/</c> as separator, as returned by <see cref="ITaskDataSource.ListFilesAsync"/>.
+    /// The caller writes the content and disposes the stream before creating the next file.
+    /// </summary>
+    ValueTask<Stream> CreateAsync(string path, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Deletes a file when the update is committed. <paramref name="path"/> is a path as returned by
+    /// <see cref="ITaskDataSource.ListFilesAsync"/>; a file that does not exist is ignored.
+    /// </summary>
+    ValueTask DeleteAsync(string path, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Makes the created files and the deletions take effect. Every other file of the source is kept as it is.
+    /// </summary>
     ValueTask CommitAsync(CancellationToken cancellationToken = default);
 }
 

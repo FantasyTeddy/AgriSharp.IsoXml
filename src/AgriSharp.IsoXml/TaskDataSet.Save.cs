@@ -34,10 +34,11 @@ public sealed partial class TaskDataSet
     /// </para>
     /// <para>
     /// Saving to the folder (or its <c>TASKDATA.XML</c>) or zip file the set was loaded from updates it, without
-    /// <see cref="SaveOptions.Overwrite"/>, and keeps every file that is not part of the set. In this version, a folder
-    /// gets only a new <c>TASKDATA.XML</c> (and files of the set that are missing are written); in a zip file, every entry that is not part of the set is
-    /// kept unchanged (by name: of several entries with the same name only the first is kept, and empty folder entries
-    /// are dropped).
+    /// <see cref="SaveOptions.Overwrite"/>, and keeps every file that is not part of the set. A folder gets only what
+    /// changed: <c>TASKDATA.XML</c>, the files added or replaced through <see cref="Files"/>, and files of the set that
+    /// are missing there; files removed through <see cref="Files"/> are deleted. A zip file is rewritten without the
+    /// removed files, and every entry that is not part of the set is kept unchanged (by name: of several entries with
+    /// the same name only the first is kept, and empty folder entries are dropped).
     /// </para>
     /// <para>
     /// A single XML file holds no other files of the set, such as binary log data; each save that leaves files out
@@ -77,8 +78,7 @@ public sealed partial class TaskDataSet
         {
             var kind = KindOf(target);
             (var xml, diagnostics) = PrepareSave(options, xmlOnly: false, keepsUnavailable: kind != SaveKind.New);
-            await SaveCoreAsync(target, kind, xml, cancellationToken).ConfigureAwait(false);
-            AddNotRemoved(target, diagnostics);
+            await SaveCoreAsync(target, kind, xml, diagnostics, cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -91,12 +91,14 @@ public sealed partial class TaskDataSet
     /// <summary>
     /// Saves the set back to where it was loaded from, updating it in place: the folder that holds its
     /// <c>TASKDATA.XML</c> (whatever path was passed to <see cref="LoadAsync(string, LoadOptions?, CancellationToken)"/>),
-    /// the XML file, the zip file, or a source that is also a target, such as a <see cref="MemoryTaskDataStore"/>.
-    /// No <see cref="SaveOptions.Overwrite"/> is needed.
+    /// the XML file, the zip file, a source that can be updated (<see cref="IUpdatableTaskDataSource"/>, such as a
+    /// <see cref="MemoryTaskDataStore"/>), or a source that is also a target. No <see cref="SaveOptions.Overwrite"/> is needed.
     /// </summary>
     /// <remarks>
     /// The update follows the rules of <see cref="SaveAsync(string, SaveOptions?, CancellationToken)"/> for the set's
-    /// own source: every file that is not part of the set is kept.
+    /// own source: every file that is not part of the set is kept. A source that can be updated gets only what changed,
+    /// as a folder does, and files removed through <see cref="Files"/> are deleted there; a source that is a target is
+    /// rewritten as a whole, as a zip file is.
     /// </remarks>
     /// <exception cref="InvalidOperationException">
     /// The set was created in code, loaded from a stream (use <see cref="SaveZipAsync"/> or <see cref="SaveXmlAsync"/>),
@@ -122,8 +124,7 @@ public sealed partial class TaskDataSet
 
         return _origin switch
         {
-            // Saving to the own XML file updates the own folder; this also covers an XML file of another name.
-            DirectoryTaskDataSource => SaveAsync(Path.Combine(_originLocation!, FileNameOf(_taskDataOriginPath!)), options, cancellationToken),
+            IUpdatableTaskDataSource updatable => SaveBackAsync(updatable, options ?? SaveOptions.Default, cancellationToken),
             ZipTaskDataSource { FilePath: { } zip } => SaveAsync(zip, options, cancellationToken),
             ITaskDataTarget target => SaveAsync(target, options, cancellationToken),
             _ => throw new InvalidOperationException(
@@ -195,8 +196,9 @@ public sealed partial class TaskDataSet
     /// <see cref="SaveOptions.Overwrite"/> does not apply; the built-in targets take their own <c>overwrite</c> parameter.
     /// A built-in target that writes to the set's own source (the same folder, zip file or
     /// <see cref="MemoryTaskDataStore"/>) updates it as <see cref="SaveAsync(string, SaveOptions?, CancellationToken)"/>
-    /// does, whatever its <c>overwrite</c> parameter, and so does any object that is both the source the set was loaded from and the target. Other targets
-    /// cannot be recognised: a custom target must not write over the set's own source.
+    /// does, whatever its <c>overwrite</c> parameter, and so does any object that is both the source the set was loaded
+    /// from and the target: through <see cref="IUpdatableTaskDataSource.BeginUpdateAsync"/> if it can be updated. Other
+    /// targets cannot be recognised: a custom target must not write over the set's own source.
     /// </remarks>
     /// <exception cref="ArgumentException"><paramref name="target"/> writes into the stream the set reads its files from.</exception>
     /// <exception cref="IOException">A file could not be read or written, or the target may not be replaced.</exception>
@@ -217,8 +219,7 @@ public sealed partial class TaskDataSet
         var (xml, diagnostics) = PrepareSave(options ?? SaveOptions.Default, xmlOnly: false, keepsUnavailable: kind != SaveKind.New);
         try
         {
-            await SaveCoreAsync(target, kind, xml, cancellationToken).ConfigureAwait(false);
-            AddNotRemoved(target, diagnostics);
+            await SaveCoreAsync(target, kind, xml, diagnostics, cancellationToken).ConfigureAwait(false);
         }
         catch when (target is MemoryTaskDataStore store)
         {
@@ -231,16 +232,18 @@ public sealed partial class TaskDataSet
     }
 
     /// <summary>
-    /// Saves into a target, recognising the set's own source: its folder is updated in place, its zip file and any
-    /// target that is the source object itself keep their layout and the entries that are not part of the set.
+    /// Saves into a target, recognising the set's own source: a source that can be updated is updated in place, the
+    /// own zip file and any target that is the source object itself keep their layout and the entries that are not
+    /// part of the set.
     /// </summary>
-    private async Task SaveCoreAsync(ITaskDataTarget target, SaveKind kind, MemoryStream xml, CancellationToken cancellationToken)
+    private async Task SaveCoreAsync(
+        ITaskDataTarget target, SaveKind kind, MemoryStream xml, List<Diagnostic> diagnostics, CancellationToken cancellationToken)
     {
-        // The own folder and zip are written through fresh targets, which may replace them; the caller's target keeps
-        // its own rules and is never started.
-        if (kind == SaveKind.OwnFolder)
+        // The own source is written through an update or a fresh target, which may replace it; the caller's target
+        // keeps its own rules and is never started.
+        if (kind == SaveKind.Update)
         {
-            await UpdateOwnFolderAsync(((DirectoryTaskDataTarget)target).TargetPath, xml, cancellationToken).ConfigureAwait(false);
+            await UpdateAsync((IUpdatableTaskDataSource)_origin!, xml, diagnostics, cancellationToken).ConfigureAwait(false);
         }
         else if (kind == SaveKind.OverOrigin && target is ZipTaskDataTarget { FilePath: { } zip })
         {
@@ -253,22 +256,36 @@ public sealed partial class TaskDataSet
             {
                 await ownZip.DisposeAsync().ConfigureAwait(false);
             }
+
+            MarkSavedToOrigin([]);
         }
         else
         {
             await WriteFilesAsync(target, xml, overOrigin: kind == SaveKind.OverOrigin, cancellationToken).ConfigureAwait(false);
+            if (kind == SaveKind.OverOrigin)
+            {
+                MarkSavedToOrigin([]);
+            }
+
+            if (target is DirectoryTaskDataTarget folder)
+            {
+                AddNotRemoved(folder.NotRemoved, diagnostics);
+            }
         }
     }
 
-    /// <summary>Reports the files of a previous set in a folder that could not be removed.</summary>
-    private static void AddNotRemoved(ITaskDataTarget target, List<Diagnostic> diagnostics)
+    /// <summary>Saves the set back into the source it was loaded from, which can be updated in place.</summary>
+    private async Task<SaveResult> SaveBackAsync(IUpdatableTaskDataSource origin, SaveOptions options, CancellationToken cancellationToken)
     {
-        if (target is DirectoryTaskDataTarget folder)
-        {
-            diagnostics.AddRange(folder.NotRemoved.Select(f => Diagnostic.Create(
-                IsoXmlDiagnostics.LeftoverFileNotRemoved, new DiagnosticLocation(f.Name), f.Name, f.Reason)));
-        }
+        var (xml, diagnostics) = PrepareSave(options, xmlOnly: false, keepsUnavailable: true);
+        await UpdateAsync(origin, xml, diagnostics, cancellationToken).ConfigureAwait(false);
+        return new SaveResult(diagnostics);
     }
+
+    /// <summary>Reports the files that could not be removed from a folder.</summary>
+    private static void AddNotRemoved(IReadOnlyList<(string Name, string Reason)> notRemoved, List<Diagnostic> diagnostics) =>
+        diagnostics.AddRange(notRemoved.Select(f => Diagnostic.Create(
+            IsoXmlDiagnostics.LeftoverFileNotRemoved, new DiagnosticLocation(f.Name), f.Name, f.Reason)));
 
     /// <summary>How a target relates to the set's own source.</summary>
     private enum SaveKind
@@ -276,21 +293,21 @@ public sealed partial class TaskDataSet
         /// <summary>Not the own source: the set is written as a whole.</summary>
         New,
 
-        /// <summary>The folder the set was loaded from: updated in place.</summary>
-        OwnFolder,
+        /// <summary>The own source, which can be updated (<see cref="IUpdatableTaskDataSource"/>): only what changed is written.</summary>
+        Update,
 
-        /// <summary>The own zip file or source object: rewritten keeping its layout and every other entry.</summary>
+        /// <summary>The own zip file, or a source object that cannot be updated: rewritten keeping its layout and every other entry.</summary>
         OverOrigin,
     }
 
     private SaveKind KindOf(ITaskDataTarget target) => target switch
     {
-        DirectoryTaskDataTarget folder when IsOwnFolder(folder.TargetPath) => SaveKind.OwnFolder,
+        DirectoryTaskDataTarget folder when IsOwnFolder(folder.TargetPath) => SaveKind.Update,
         DirectoryTaskDataTarget folder when IsLoadFolderAboveTheSet(folder.TargetPath) => throw LoadFolderAboveTheSet(folder.TargetPath),
 
         // An own zip that was deleted since loading (possible for a detached set) has nothing to keep.
         ZipTaskDataTarget { FilePath: { } zip } when IsOwnZip(zip) && File.Exists(zip) => SaveKind.OverOrigin,
-        _ when ReferenceEquals(target, _origin) => SaveKind.OverOrigin,
+        _ when ReferenceEquals(target, _origin) => _origin is IUpdatableTaskDataSource ? SaveKind.Update : SaveKind.OverOrigin,
         _ => SaveKind.New,
     };
 
@@ -303,9 +320,7 @@ public sealed partial class TaskDataSet
         if (string.Equals(Path.GetFileName(fullPath), FileNameOf(_taskDataOriginPath ?? string.Empty), StringComparison.OrdinalIgnoreCase)
             && IsOriginFolder(folder))
         {
-            var (ownXml, ownDiagnostics) = PrepareSave(options, xmlOnly: false, keepsUnavailable: true);
-            await UpdateOwnFolderAsync(folder, ownXml, cancellationToken).ConfigureAwait(false);
-            return new SaveResult(ownDiagnostics);
+            return await SaveBackAsync((IUpdatableTaskDataSource)_origin!, options, cancellationToken).ConfigureAwait(false);
         }
 
         // A second TASKDATA.XML above the set would be loaded instead of it.
@@ -445,66 +460,22 @@ public sealed partial class TaskDataSet
     /// <summary>
     /// Writes the set into a target. A new target gets TASKDATA.XML at its root and the available files next to it.
     /// Over the set's own source (<paramref name="overOrigin"/>), the layout is kept: TASKDATA.XML and the set's
-    /// files at their original paths, and every other entry of the source copied unchanged, so nothing is lost.
+    /// files at their original paths, and every other entry of the source copied unchanged, except files removed from
+    /// the set, so nothing else is lost.
     /// </summary>
     private async Task WriteFilesAsync(ITaskDataTarget target, MemoryStream xml, bool overOrigin, CancellationToken cancellationToken)
     {
         using (xml)
         {
             var taskDataPath = overOrigin ? _taskDataOriginPath! : TaskDataFileName;
-            var budget = new SizeBudget(_maxSetSize, "LoadOptions.MaxSetSize");
-            var unlimited = new SizeBudget(long.MaxValue, "LoadOptions.MaxSetSize");
             var available = _files.Where(f => f.IsAvailable).ToList();
-            if (!overOrigin && (_source is null || available.Count == 0))
-            {
-                await WriteXmlAsync(target, taskDataPath, xml, cancellationToken).ConfigureAwait(false);
-                await target.CommitAsync(cancellationToken).ConfigureAwait(false);
-                return;
-            }
-
-            var setSession = await Batch.BeginAsync(_source!, cancellationToken).ConfigureAwait(false);
+            var written = new HashSet<string>(StringComparer.Ordinal);
+            var reader = new SetFileReader(this);
             try
             {
-                var written = new HashSet<string>(StringComparer.Ordinal);
                 if (overOrigin)
                 {
-                    var originSession = await Batch.BeginAsync(_origin!, cancellationToken).ConfigureAwait(false);
-                    try
-                    {
-                        var setFiles = available.ToDictionary(OriginPathOf, StringComparer.Ordinal);
-                        foreach (var entry in await _origin!.ListFilesAsync(cancellationToken).ConfigureAwait(false))
-                        {
-                            if (string.Equals(entry.Path, taskDataPath, StringComparison.Ordinal))
-                            {
-                                await WriteXmlAsync(target, taskDataPath, xml, cancellationToken).ConfigureAwait(false);
-                            }
-                            else if (setFiles.TryGetValue(entry.Path, out var file))
-                            {
-                                await CopySetFileAsync(setSession, file, target, entry.Path, budget, cancellationToken).ConfigureAwait(false);
-                            }
-                            else
-                            {
-                                // Not part of the set, or not available: kept as it is, whatever its size.
-                                try
-                                {
-                                    await CopyAsync(originSession, entry.Path, entry.Length, target, entry.Path, unlimited, cancellationToken).ConfigureAwait(false);
-                                }
-                                catch (IsoXmlFormatException ex)
-                                {
-                                    throw new IsoXmlFormatException(
-                                        ex.Message + $" It is not part of the set, but saving back to '{_originLocation}' keeps every such file unchanged, "
-                                        + "so it must be readable. Save the set elsewhere to leave it out.",
-                                        ex);
-                                }
-                            }
-
-                            _ = written.Add(entry.Path);
-                        }
-                    }
-                    finally
-                    {
-                        await originSession.DisposeAsync().ConfigureAwait(false);
-                    }
+                    await CopyOriginAsync(target, xml, taskDataPath, available, reader, written, cancellationToken).ConfigureAwait(false);
                 }
 
                 if (!written.Contains(taskDataPath))
@@ -517,13 +488,13 @@ public sealed partial class TaskDataSet
                     var path = overOrigin ? OriginPathOf(file) : file.RelativePath;
                     if (!written.Contains(path))
                     {
-                        await CopySetFileAsync(setSession, file, target, path, budget, cancellationToken).ConfigureAwait(false);
+                        await reader.CopyAsync(file, target, path, cancellationToken).ConfigureAwait(false);
                     }
                 }
             }
             finally
             {
-                await setSession.DisposeAsync().ConfigureAwait(false);
+                await reader.DisposeAsync().ConfigureAwait(false);
             }
 
             await target.CommitAsync(cancellationToken).ConfigureAwait(false);
@@ -531,40 +502,134 @@ public sealed partial class TaskDataSet
     }
 
     /// <summary>
-    /// Updates the folder the set was loaded from in place: files of the set that are missing are written from the
-    /// set, then TASKDATA.XML is replaced under the name it has. Nothing else is touched or removed.
+    /// Writes the entries of the own source into a target that replaces it, in their order: TASKDATA.XML and the set's
+    /// files from the set, every other entry unchanged, except the files removed from the set.
     /// </summary>
-    private async Task UpdateOwnFolderAsync(string path, MemoryStream xml, CancellationToken cancellationToken)
+    private async Task CopyOriginAsync(
+        ITaskDataTarget target,
+        MemoryStream xml,
+        string taskDataPath,
+        List<SetFile> available,
+        SetFileReader reader,
+        HashSet<string> written,
+        CancellationToken cancellationToken)
     {
-        var folder = new DirectoryTaskDataTarget(path, overwrite: true, updateInPlace: true);
-        using (xml)
-        await using (folder.ConfigureAwait(false))
+        var unlimited = new SizeBudget(long.MaxValue, "LoadOptions.MaxSetSize");
+        var setFiles = available.ToDictionary(OriginPathOf, StringComparer.Ordinal);
+        var removed = new HashSet<string>(_removed.Select(r => FolderOf(_taskDataOriginPath!) + r), StringComparer.Ordinal);
+        var unavailable = new HashSet<string>(_files.Where(f => !f.IsAvailable).Select(OriginPathOf), StringComparer.Ordinal);
+        var originSession = await Batch.BeginAsync(_origin!, cancellationToken).ConfigureAwait(false);
+        try
         {
-
-            // A set that reads its files from this folder has them here already; a detached set may hold files
-            // that were removed from the folder since.
-            if (!ReferenceEquals(_source, _origin))
+            foreach (var entry in await _origin!.ListFilesAsync(cancellationToken).ConfigureAwait(false))
             {
-                var budget = new SizeBudget(_maxSetSize, "LoadOptions.MaxSetSize");
-                var session = await Batch.BeginAsync(_source!, cancellationToken).ConfigureAwait(false);
+                if (string.Equals(entry.Path, taskDataPath, StringComparison.Ordinal))
+                {
+                    await WriteXmlAsync(target, taskDataPath, xml, cancellationToken).ConfigureAwait(false);
+                }
+                else if (setFiles.TryGetValue(entry.Path, out var file))
+                {
+                    await reader.CopyAsync(file, target, entry.Path, cancellationToken).ConfigureAwait(false);
+                }
+                else if (removed.Contains(entry.Path))
+                {
+                    continue;
+                }
+                else
+                {
+                    // Not part of the set, or not available: kept as it is, whatever its size.
+                    try
+                    {
+                        await CopyAsync(originSession, entry.Path, entry.Length, target, entry.Path, unlimited, cancellationToken).ConfigureAwait(false);
+                    }
+                    catch (IsoXmlFormatException ex)
+                    {
+                        var hint = unavailable.Contains(entry.Path)
+                            ? $" It is a file of the set that is not available, which saving back to '{_originLocation}' keeps unchanged, so it must "
+                                + $"be readable. Remove it with Files.Remove(\"{FileNameOf(entry.Path)}\") to save the set without it."
+                            : $" It is not part of the set, but saving back to '{_originLocation}' keeps every such file unchanged, so it must be "
+                                + "readable. Save the set elsewhere to leave it out.";
+                        throw new IsoXmlFormatException(ex.Message + hint, ex);
+                    }
+                }
+
+                _ = written.Add(entry.Path);
+            }
+        }
+        finally
+        {
+            await originSession.DisposeAsync().ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>
+    /// Updates the source the set was loaded from in place: files added or replaced through <see cref="Files"/> and
+    /// files of the set that are missing there are written, files removed from the set are deleted, and TASKDATA.XML
+    /// is written last, under the name it has. Nothing else is touched.
+    /// </summary>
+    private async Task UpdateAsync(IUpdatableTaskDataSource origin, MemoryStream xml, List<Diagnostic> diagnostics, CancellationToken cancellationToken)
+    {
+        using (xml)
+        {
+            var update = await origin.BeginUpdateAsync(cancellationToken).ConfigureAwait(false);
+            try
+            {
+                // A set that reads its files from the source has them there already; a detached set may hold files
+                // that were removed from the source since.
+                HashSet<string>? present = null;
+                if (!ReferenceEquals(_source, _origin) && _files.Any(f => f.IsAvailable && !f.PendingWrite))
+                {
+                    present = await ListPresentAsync(origin, cancellationToken).ConfigureAwait(false);
+                }
+
+                var target = new UpdateTarget(update);
+                var reader = new SetFileReader(this);
                 try
                 {
                     foreach (var file in _files.Where(f => f.IsAvailable))
                     {
-                        if (!File.Exists(StoragePaths.Resolve(folder.TargetPath, file.RelativePath)))
+                        var path = OriginPathOf(file);
+                        if (file.PendingWrite || (present is not null && !present.Contains(path)))
                         {
-                            await CopyAsync(session, file.SourcePath, file.DeclaredLength, folder, file.RelativePath, budget, cancellationToken).ConfigureAwait(false);
+                            await reader.CopyAsync(file, target, path, cancellationToken).ConfigureAwait(false);
                         }
                     }
                 }
                 finally
                 {
-                    await session.DisposeAsync().ConfigureAwait(false);
+                    await reader.DisposeAsync().ConfigureAwait(false);
                 }
+
+                foreach (var name in _removed)
+                {
+                    await update.DeleteAsync(FolderOf(_taskDataOriginPath!) + name, cancellationToken).ConfigureAwait(false);
+                }
+
+                await WriteXmlAsync(target, _taskDataOriginPath!, xml, cancellationToken).ConfigureAwait(false);
+                await update.CommitAsync(cancellationToken).ConfigureAwait(false);
+            }
+            finally
+            {
+                await update.DisposeAsync().ConfigureAwait(false);
             }
 
-            await WriteXmlAsync(folder, FileNameOf(_taskDataOriginPath!), xml, cancellationToken).ConfigureAwait(false);
-            await folder.CommitAsync(cancellationToken).ConfigureAwait(false);
+            var notRemoved = update is DirectoryTaskDataUpdate folder ? folder.NotRemoved : [];
+            AddNotRemoved(notRemoved, diagnostics);
+            MarkSavedToOrigin(notRemoved.Select(f => f.Name).ToList());
+        }
+    }
+
+    /// <summary>The paths in the own source, ignoring case; none if its folder was deleted since loading.</summary>
+    private static async Task<HashSet<string>> ListPresentAsync(ITaskDataSource origin, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var listed = await origin.ListFilesAsync(cancellationToken).ConfigureAwait(false);
+            return new HashSet<string>(listed.Select(f => f.Path), StringComparer.OrdinalIgnoreCase);
+        }
+        catch (DirectoryNotFoundException)
+        {
+            return new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         }
     }
 
@@ -625,29 +690,69 @@ public sealed partial class TaskDataSet
         }
     }
 
-    /// <summary>
-    /// Copies a file of the set into a target. If a file read from the source is damaged or exceeds the size limit,
-    /// the save fails; the error says how to save the set without it.
-    /// </summary>
-    private async Task CopySetFileAsync(
-        IReadSession session, SetFile file, ITaskDataTarget target, string targetPath, SizeBudget budget, CancellationToken cancellationToken)
+    /// <summary>Lets the code that writes the set's files into a target also write them into an update.</summary>
+    private sealed class UpdateTarget(ITaskDataUpdate update) : ITaskDataTarget
     {
-        try
-        {
-            await CopyAsync(session, file.SourcePath, file.DeclaredLength, target, targetPath, budget, cancellationToken).ConfigureAwait(false);
-        }
-        catch (IsoXmlFormatException ex) when (ReferenceEquals(_source, _origin))
-        {
-            throw new IsoXmlFormatException(ex.Message + DetachHint, ex);
-        }
-        catch (IsoXmlLimitExceededException ex) when (ReferenceEquals(_source, _origin))
-        {
-            throw new IsoXmlLimitExceededException(ex.Message + DetachHint, ex.LimitName, ex.Limit, ex);
-        }
+        public ValueTask<Stream> CreateAsync(string path, CancellationToken cancellationToken = default) => update.CreateAsync(path, cancellationToken);
+
+        public ValueTask CommitAsync(CancellationToken cancellationToken = default) => update.CommitAsync(cancellationToken);
+
+        public ValueTask DisposeAsync() => update.DisposeAsync();
     }
 
-    private const string DetachHint =
-        " To save the set without such files, load it with LoadOptions.Detach = true, which leaves them out and reports them.";
+    /// <summary>
+    /// Copies the set's files into a target for one save. Files read from the source share one read session and the
+    /// size budget of the save. If such a file is damaged or exceeds the size limit, the save fails; the error says
+    /// how to save the set without it.
+    /// </summary>
+    private sealed class SetFileReader(TaskDataSet set) : IAsyncDisposable
+    {
+        private readonly SizeBudget _budget = new(set._maxSetSize, "LoadOptions.MaxSetSize");
+        private IReadSession? _session;
+
+        public async Task CopyAsync(SetFile file, ITaskDataTarget target, string targetPath, CancellationToken cancellationToken)
+        {
+            try
+            {
+                if (!file.IsChanged)
+                {
+                    _session ??= await Batch.BeginAsync(set._source!, cancellationToken).ConfigureAwait(false);
+                }
+
+                var input = await set.OpenContentAsync(file, _session, _budget, cancellationToken).ConfigureAwait(false);
+                try
+                {
+                    var copy = await target.CreateAsync(targetPath, cancellationToken).ConfigureAwait(false);
+                    try
+                    {
+                        await input.CopyToAsync(copy, 81920, cancellationToken).ConfigureAwait(false);
+                    }
+                    finally
+                    {
+                        await copy.DisposeAsync().ConfigureAwait(false);
+                    }
+                }
+                finally
+                {
+                    await input.DisposeAsync().ConfigureAwait(false);
+                }
+            }
+            catch (IsoXmlFormatException ex) when (!file.IsChanged)
+            {
+                throw new IsoXmlFormatException(ex.Message + RemoveHint(file), ex);
+            }
+            catch (IsoXmlLimitExceededException ex) when (!file.IsChanged)
+            {
+                throw new IsoXmlLimitExceededException(ex.Message + RemoveHint(file), ex.LimitName, ex.Limit, ex);
+            }
+        }
+
+        public ValueTask DisposeAsync() => _session?.DisposeAsync() ?? default;
+
+        private static string RemoveHint(SetFile file) =>
+            $" To save the set without it, remove it with Files.Remove(\"{file.RelativePath}\"), or load the set with LoadOptions.Detach = true, "
+            + "which leaves out such files and reports them.";
+    }
 
     /// <summary>Copies a file from a source into a target, checking its declared length and counting it against the budget.</summary>
     private static async Task CopyAsync(

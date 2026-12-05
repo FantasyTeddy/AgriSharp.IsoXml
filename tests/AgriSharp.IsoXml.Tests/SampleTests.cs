@@ -22,7 +22,10 @@ public class SampleTests
     {
         using var output = new StringWriter();
         await CustomSource.RunAsync(output);
-        Assert.Equal("Customer Miller, files: TASKDATA.XML, TLG00001.BIN" + Environment.NewLine, output.ToString());
+        Assert.Equal(
+            "Customer Miller, files: TLG00001.BIN (1024 bytes)" + Environment.NewLine
+                + "Blobs: farm-42/GRD00001.BIN, farm-42/TASKDATA.XML, farm-42/TLG00001.BIN, farm-77/TASKDATA.XML" + Environment.NewLine,
+            output.ToString());
     }
 
     [Fact]

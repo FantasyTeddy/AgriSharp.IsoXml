@@ -9,8 +9,11 @@ using AgriSharp.IsoXml.Internal;
 
 namespace AgriSharp.IsoXml.Storage;
 
-/// <summary>Reads a task data set from a folder. Files are opened when they are needed.</summary>
-public sealed class DirectoryTaskDataSource : ITaskDataSource
+/// <summary>
+/// Reads a task data set from a folder. Files are opened when they are needed. The folder can also be updated in
+/// place (<see cref="IUpdatableTaskDataSource"/>), which is how a set is saved back to the folder it was loaded from.
+/// </summary>
+public sealed class DirectoryTaskDataSource : IUpdatableTaskDataSource
 {
     /// <summary>Creates a source for the folder <paramref name="path"/>.</summary>
     /// <exception cref="DirectoryNotFoundException">The folder does not exist.</exception>
@@ -26,6 +29,14 @@ public sealed class DirectoryTaskDataSource : ITaskDataSource
 
     /// <summary>The full path of the folder.</summary>
     public string RootPath { get; }
+
+    /// <inheritdoc/>
+    /// <remarks>
+    /// New files are written under temporary names and renamed into place on commit, any <c>TASKDATA.XML</c> last;
+    /// deleted files are removed after that. If the folder was deleted, it is created again.
+    /// </remarks>
+    public ValueTask<ITaskDataUpdate> BeginUpdateAsync(CancellationToken cancellationToken = default) =>
+        new(new DirectoryTaskDataUpdate(RootPath));
 
     /// <inheritdoc/>
     /// <remarks>
@@ -100,7 +111,8 @@ public sealed class DirectoryTaskDataTarget : ITaskDataTarget
     private readonly bool _overwrite;
     private readonly List<(string Temp, string Final)> _written = [];
     private readonly List<(string Name, string Reason)> _notRemoved = [];
-    private HashSet<string> _existingNames = new(StringComparer.Ordinal);
+    private readonly List<string> _deletions = [];
+    private readonly Dictionary<string, HashSet<string>> _existingNames = new(StringComparer.Ordinal);
     private bool _started;
     private bool _createdFolder;
     private bool _finished;
@@ -131,13 +143,13 @@ public sealed class DirectoryTaskDataTarget : ITaskDataTarget
     internal bool Overwrite => _overwrite;
 
     /// <summary>
-    /// Set when a set is saved over the folder it was loaded from: the folder is updated, not replaced. Nothing is
-    /// removed (other files there are unavailable files of the set or were written by others since loading), and the
-    /// folder needs no <c>TASKDATA.XML</c>, which may have been deleted since.
+    /// Set when a set is saved over the folder it was loaded from: the folder is updated, not replaced. Only the files
+    /// the update asks to delete are removed (other files there are unavailable files of the set or were written by
+    /// others since loading), and the folder needs no <c>TASKDATA.XML</c>, which may have been deleted since.
     /// </summary>
     internal bool UpdateInPlace { get; }
 
-    /// <summary>Files of the previous set that could not be removed when committing, with the reason.</summary>
+    /// <summary>Files that could not be removed when committing (stale files, or deletions of an update), with the reason.</summary>
     internal IReadOnlyList<(string Name, string Reason)> NotRemoved => _notRemoved;
 
     /// <inheritdoc/>
@@ -160,10 +172,9 @@ public sealed class DirectoryTaskDataTarget : ITaskDataTarget
         Start();
         cancellationToken.ThrowIfCancellationRequested();
 
-        // TASKDATA.XML last, so that the previous set stays readable until the new one is complete.
-        var ordered = _written
-            .OrderBy(w => IsTaskData(w.Final) && Path.GetDirectoryName(w.Final) == TargetPath ? 1 : 0)
-            .ToList();
+        // TASKDATA.XML last, so that the previous set stays readable until the new one is complete; otherwise in the
+        // order of creation (an update creates its XML file last).
+        var ordered = _written.OrderBy(w => IsTaskData(w.Final) ? 1 : 0).ToList();
         foreach (var (temp, final) in ordered)
         {
             try
@@ -179,7 +190,11 @@ public sealed class DirectoryTaskDataTarget : ITaskDataTarget
         }
 
         _finished = true;
-        if (!UpdateInPlace)
+        if (UpdateInPlace)
+        {
+            DeleteRequested();
+        }
+        else
         {
             RemoveStale();
         }
@@ -246,26 +261,54 @@ public sealed class DirectoryTaskDataTarget : ITaskDataTarget
         }
     }
 
+    /// <summary>Requests that a file is deleted when an update is committed.</summary>
+    internal void AddDeletion(string path)
+    {
+        Guard.NotNull(path);
+        Start();
+        _deletions.Add(FinalPathFor(StoragePaths.Resolve(TargetPath, path)));
+    }
+
     /// <summary>
     /// The path a file is written to: an existing file whose name differs only in case is replaced under its own
     /// name, so that no second file appears on a case-sensitive file system.
     /// </summary>
     private string FinalPathFor(string path)
     {
-        // Only files directly in the folder are matched; the set's files all lie there.
-        if (Path.GetDirectoryName(path) != TargetPath)
+        var folder = Path.GetDirectoryName(path)!;
+        if (!_existingNames.TryGetValue(folder, out var names))
         {
-            return path;
+            names = Directory.Exists(folder)
+                ? new HashSet<string>(Directory.EnumerateFiles(folder).Select(f => Path.GetFileName(f)!), StringComparer.Ordinal)
+                : new HashSet<string>(StringComparer.Ordinal);
+            _existingNames[folder] = names;
         }
 
         var name = Path.GetFileName(path);
-        if (_existingNames.Contains(name))
+        if (names.Contains(name))
         {
             return path;
         }
 
-        var variant = _existingNames.FirstOrDefault(n => string.Equals(n, name, StringComparison.OrdinalIgnoreCase));
-        return variant is null ? path : Path.Combine(TargetPath, variant);
+        var variant = names.FirstOrDefault(n => string.Equals(n, name, StringComparison.OrdinalIgnoreCase));
+        return variant is null ? path : Path.Combine(folder, variant);
+    }
+
+    /// <summary>Deletes the files an update asked to delete, unless the update also wrote them.</summary>
+    private void DeleteRequested()
+    {
+        var written = new HashSet<string>(_written.Select(w => w.Final), StringComparer.Ordinal);
+        foreach (var file in _deletions.Where(d => !written.Contains(d) && File.Exists(d)))
+        {
+            try
+            {
+                File.Delete(file);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                _notRemoved.Add((Path.GetFileName(file), ex.Message));
+            }
+        }
     }
 
     /// <summary>Removes ISOXML files directly in the folder that the new set does not contain.</summary>
@@ -311,9 +354,29 @@ public sealed class DirectoryTaskDataTarget : ITaskDataTarget
         CheckUsable(TargetPath, _overwrite, requireTaskData: !UpdateInPlace);
         _createdFolder = !Directory.Exists(TargetPath);
         Directory.CreateDirectory(TargetPath);
-        _existingNames = new HashSet<string>(Directory.EnumerateFiles(TargetPath).Select(f => Path.GetFileName(f)!), StringComparer.Ordinal);
         _started = true;
     }
+}
+
+/// <summary>An update of a folder in place, built on the folder target in update mode.</summary>
+internal sealed class DirectoryTaskDataUpdate(string root) : ITaskDataUpdate
+{
+    private readonly DirectoryTaskDataTarget _target = new(root, overwrite: true, updateInPlace: true);
+
+    /// <summary>Files that could not be deleted when committing, with the reason.</summary>
+    public IReadOnlyList<(string Name, string Reason)> NotRemoved => _target.NotRemoved;
+
+    public ValueTask<Stream> CreateAsync(string path, CancellationToken cancellationToken = default) => _target.CreateAsync(path, cancellationToken);
+
+    public ValueTask DeleteAsync(string path, CancellationToken cancellationToken = default)
+    {
+        _target.AddDeletion(path);
+        return default;
+    }
+
+    public ValueTask CommitAsync(CancellationToken cancellationToken = default) => _target.CommitAsync(cancellationToken);
+
+    public ValueTask DisposeAsync() => _target.DisposeAsync();
 }
 
 /// <summary>Maps relative storage paths to file system paths, and names temporary files.</summary>

@@ -27,7 +27,8 @@ public sealed record LoadOptions
 
     /// <summary>
     /// The maximum number of bytes read from the set's files in one operation: when loading with
-    /// <see cref="Detach"/> (including <c>TASKDATA.XML</c>), and when saving the set later (the other files only).
+    /// <see cref="Detach"/> (including <c>TASKDATA.XML</c>), and when saving the set later (the other files read from
+    /// the source only). It also limits a file added from a stream with <see cref="TaskDataSetFiles.SetAsync"/>.
     /// The default is 4 GB. Only bytes actually read count; the sizes a zip or custom source declares are not
     /// trusted, and a file that is longer or shorter than it declares is treated as damaged.
     /// </summary>

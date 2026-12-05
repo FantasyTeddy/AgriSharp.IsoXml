@@ -1,7 +1,5 @@
-using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using AgriSharp.IsoXml.Model;
 using AgriSharp.IsoXml.Storage;
 
@@ -18,13 +16,15 @@ namespace AgriSharp.IsoXml;
 /// </para>
 /// <para>
 /// The other files are those directly next to <c>TASKDATA.XML</c>; subfolders are not part of the set.
+/// <see cref="Files"/> lists them, reads them, and adds, replaces or removes them.
 /// When a single XML file is loaded by its path, only the files it references belong to the set;
 /// this version does not resolve references to other files yet.
 /// </para>
 /// <para>
 /// A set is saved as a folder or a zip archive with <c>TASKDATA.XML</c> at its root, next to the other files, or as
 /// a single XML file without them. Saving to the folder, XML file or zip file the set was loaded from updates it
-/// instead, keeping its layout and every file that is not part of the set.
+/// instead, keeping its layout and every file that is not part of the set; <see cref="SaveAsync(SaveOptions?, System.Threading.CancellationToken)"/>
+/// saves there without a path.
 /// </para>
 /// <para>
 /// A set is not thread-safe: do not use one set from several threads at the same time.
@@ -35,6 +35,12 @@ public sealed partial class TaskDataSet
     private const string TaskDataFileName = "TASKDATA.XML";
 
     private readonly List<SetFile> _files;
+
+    /// <summary>
+    /// The names of files that were loaded with the set and removed from it since; saving back to the own source deletes
+    /// them there.
+    /// </summary>
+    private readonly List<string> _removed = [];
     private readonly long _maxSetSize;
     /// <summary>Where the other files are read from: the source, or memory after <see cref="LoadOptions.Detach"/>.</summary>
     private readonly ITaskDataSource? _source;
@@ -76,6 +82,7 @@ public sealed partial class TaskDataSet
         };
         _files = [];
         _maxSetSize = LoadOptions.Default.MaxSetSize;
+        Files = new TaskDataSetFiles(this);
     }
 
     private TaskDataSet(
@@ -94,35 +101,12 @@ public sealed partial class TaskDataSet
         };
         _files = files;
         _maxSetSize = maxSetSize;
+        Files = new TaskDataSetFiles(this);
     }
 
     /// <summary>The content of <c>TASKDATA.XML</c>.</summary>
     public IsoTaskData TaskData { get; }
 
-    /// <summary>The paths of the other files, relative to the folder of <c>TASKDATA.XML</c>.</summary>
-    internal IReadOnlyList<string> OtherFilePaths => _files.Select(f => f.RelativePath).ToList();
-
-    /// <summary>Finds another file of the set by name, ignoring case, as file names in task data are matched.</summary>
-    internal SetFile? FindFile(string relativePath) =>
-        _files.FirstOrDefault(f => string.Equals(f.RelativePath, relativePath, StringComparison.OrdinalIgnoreCase));
-}
-
-/// <summary>A file of a set other than <c>TASKDATA.XML</c>.</summary>
-internal sealed class SetFile(string relativePath, string sourcePath, long? declaredLength)
-{
-    /// <summary>The path relative to the folder of <c>TASKDATA.XML</c>, as it is saved.</summary>
-    public string RelativePath { get; } = relativePath;
-
-    /// <summary>The path in the set's current source.</summary>
-    public string SourcePath { get; set; } = sourcePath;
-
-    /// <summary>The length the source declares, checked whenever the file is read; <see langword="null"/> if unknown.</summary>
-    public long? DeclaredLength { get; set; } = declaredLength;
-
-    /// <summary>Why the file cannot be used, or <see langword="null"/> if it is available.</summary>
-    public string? UnavailableReason { get; private set; }
-
-    public bool IsAvailable => UnavailableReason is null;
-
-    public void MarkUnavailable(string reason) => UnavailableReason = reason;
+    /// <summary>The other files of the set, such as TimeLogs and grids: to list, read, add, replace and remove them.</summary>
+    public TaskDataSetFiles Files { get; }
 }

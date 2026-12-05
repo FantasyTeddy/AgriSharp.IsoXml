@@ -120,7 +120,7 @@ public sealed class TaskDataSetTests : IDisposable
         var result = await TaskDataSet.LoadAsync(source, cancellationToken: Ct);
 
         Assert.Equal(["ISOX5002", "ISOX5003"], result.Diagnostics.Select(d => d.Code));
-        Assert.Equal(["TLG00001.BIN"], result.TaskDataSet.OtherFilePaths);
+        Assert.Equal(["TLG00001.BIN"], result.TaskDataSet.Files.Select(f => f.Name));
     }
 
     [Fact]
@@ -454,7 +454,7 @@ public sealed class TaskDataSetTests : IDisposable
         var result = await TaskDataSet.LoadAsync(folder, cancellationToken: Ct);
 
         Assert.Equal("ISOX5003", Assert.Single(result.Diagnostics).Code);
-        Assert.Empty(result.TaskDataSet.OtherFilePaths);
+        Assert.Empty(result.TaskDataSet.Files.Select(f => f.Name));
     }
 
     [Fact]
@@ -601,7 +601,7 @@ public sealed class TaskDataSetTests : IDisposable
 
         var result = await TaskDataSet.LoadAsync(Path.Combine(folder, "TASKDATA.XML"), cancellationToken: Ct);
 
-        Assert.Empty(result.TaskDataSet.OtherFilePaths);
+        Assert.Empty(result.TaskDataSet.Files.Select(f => f.Name));
         var warning = Assert.Single(result.Diagnostics);
         Assert.Equal("ISOX5008", warning.Code);
         Assert.StartsWith("2 file(s) next to", warning.Message, StringComparison.Ordinal);
@@ -1454,8 +1454,15 @@ public sealed class TaskDataSetTests : IDisposable
 
         var ex = await Assert.ThrowsAsync<IsoXmlFormatException>(() => set.SaveAsync(zip, new SaveOptions { Overwrite = true }, Ct));
 
-        Assert.Contains("Save the set elsewhere", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("Files.Remove(\"TLG00001.BIN\")", ex.Message, StringComparison.Ordinal);
         Assert.Equal(before, File.ReadAllBytes(zip));
+
+        // Removing the damaged file lets the save go through, without it.
+        Assert.True(set.Files.Remove("TLG00001.BIN"));
+        var result = await set.SaveAsync(zip, cancellationToken: Ct);
+        Assert.Empty(result.Diagnostics);
+        using var archive = ZipFile.OpenRead(zip);
+        Assert.Equal(["TASKDATA.XML"], archive.Entries.Select(e => e.FullName));
     }
 
     [Fact]
