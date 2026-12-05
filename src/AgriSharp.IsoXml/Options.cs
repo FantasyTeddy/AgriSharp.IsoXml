@@ -66,6 +66,13 @@ public sealed record SaveOptions
     public bool DropUnknownContent { get; init; }
 
     /// <summary>
+    /// How elements placed in external files (see <see cref="TaskDataSet.GetExternalFile"/>) are saved: each in its
+    /// file (the default), or all in <c>TASKDATA.XML</c>. Saving as a single XML file always merges them. The set keeps
+    /// the placement either way.
+    /// </summary>
+    public ExternalFilesMode ExternalFiles { get; init; }
+
+    /// <summary>
     /// Whether existing task data is replaced when saving to a path. A zip or XML file is replaced as a whole. In a
     /// folder, the task data set is replaced, not the folder: the folder must contain a <c>TASKDATA.XML</c>, so that
     /// a wrong path cannot touch unrelated files; ISOXML files (short names ending in <c>.XML</c> or <c>.BIN</c>) that
@@ -87,4 +94,17 @@ public sealed record SaveOptions
     /// accept a known loss, save without this setting and check <see cref="IsoXmlResult.Diagnostics"/> yourself.
     /// </remarks>
     public bool Strict { get; init; }
+}
+
+/// <summary>How elements placed in external files are saved (<see cref="SaveOptions.ExternalFiles"/>).</summary>
+public enum ExternalFilesMode
+{
+    /// <summary>
+    /// Each element is written to the external file it is placed in, referenced from <c>TASKDATA.XML</c>; an external
+    /// file that holds no elements any more is left out, together with its reference.
+    /// </summary>
+    Preserve,
+
+    /// <summary>All elements are written to <c>TASKDATA.XML</c>, without external files.</summary>
+    Merge,
 }

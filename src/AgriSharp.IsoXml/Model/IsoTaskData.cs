@@ -57,6 +57,10 @@ public sealed partial class IsoTaskData : IsoElement
     /// <summary>The tasks (<c>TSK</c>).</summary>
     [IsoChild]
     public partial IsoList<IsoTask> Tasks { get; }
+
+    /// <summary>The references to external files (<c>XFR</c>), managed by the set.</summary>
+    [IsoChild]
+    internal partial IsoList<IsoExternalFileReference> ExternalFileReferences { get; }
 }
 
 /// <summary>Which kind of system created a task data file (<c>DataTransferOrigin</c>).</summary>

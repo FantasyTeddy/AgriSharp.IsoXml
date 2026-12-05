@@ -18,11 +18,18 @@ namespace AgriSharp.IsoXml;
 /// The other files are those directly next to <c>TASKDATA.XML</c>; subfolders are not part of the set.
 /// <see cref="Files"/> lists them, reads them, and adds, replaces or removes them.
 /// When a single XML file is loaded by its path, only the files it references belong to the set: the files of its
-/// TimeLogs (<c>TLG</c>), grids (<c>GRD</c>) and attached files (<c>AFE</c>).
+/// TimeLogs (<c>TLG</c>), grids (<c>GRD</c>) and attached files (<c>AFE</c>), and its external files.
+/// </para>
+/// <para>
+/// External files (<c>XFR</c>, e.g. <c>TSK00001.XML</c>) hold elements of <see cref="TaskData"/> outside
+/// <c>TASKDATA.XML</c>. Their elements are read into <see cref="TaskData"/> where they are referenced, and saving
+/// writes each one back to its file (see <see cref="ExternalFiles"/>, <see cref="GetExternalFile"/>,
+/// <see cref="MoveToExternalFile"/> and <see cref="SaveOptions.ExternalFiles"/>). They are not listed in
+/// <see cref="Files"/>.
 /// </para>
 /// <para>
 /// A set is saved as a folder or a zip archive with <c>TASKDATA.XML</c> at its root, next to the other files, or as
-/// a single XML file without them. Saving to the folder, XML file or zip file the set was loaded from updates it
+/// a single XML file without them, into which the elements of external files are merged. Saving to the folder, XML file or zip file the set was loaded from updates it
 /// instead, keeping its layout and every file that is not part of the set; <see cref="SaveAsync(SaveOptions?, System.Threading.CancellationToken)"/>
 /// saves there without a path.
 /// </para>
@@ -82,13 +89,21 @@ public sealed partial class TaskDataSet
         };
         _files = [];
         _maxSetSize = LoadOptions.Default.MaxSetSize;
+        _placement = new ExternalFilePlacement(TaskData);
         Files = new TaskDataSetFiles(this);
     }
 
     private TaskDataSet(
-        IsoTaskData taskData, ITaskDataSource source, ITaskDataSource origin, string taskDataOriginPath, List<SetFile> files, long maxSetSize)
+        IsoTaskData taskData,
+        ITaskDataSource source,
+        ITaskDataSource origin,
+        string taskDataOriginPath,
+        List<SetFile> files,
+        long maxSetSize,
+        ExternalFilePlacement placement)
     {
         TaskData = taskData;
+        _placement = placement;
         _source = source;
         _origin = origin;
         _taskDataOriginPath = taskDataOriginPath;

@@ -254,4 +254,50 @@ public static class IsoXmlDiagnostics
         "{0} states a length of {1} bytes for '{2}', but the file has {3} bytes; saving states the actual length, if it is at most 4294967294 bytes",
         DiagnosticSeverity.Warning,
         DiagnosticCategory.Files);
+
+    /// <summary>
+    /// ISOX5015: <c>TASKDATA.XML</c> references an external file (<c>XFR</c>) that the set does not contain, so the
+    /// elements it holds are missing. Reported when loading and on every save. The reference is kept, except where the
+    /// set is merged into <c>TASKDATA.XML</c> (<see cref="ExternalFilesMode.Merge"/>, or a single XML file). Remove the
+    /// reference with <see cref="TaskDataSet.RemoveExternalFile"/>.
+    /// </summary>
+    public static DiagnosticDescriptor ExternalFileMissing { get; } = new(
+        "ISOX5015",
+        "External file missing",
+        "XFR references the external file '{0}', which the set does not contain; the elements it holds are missing, and the reference is {1}",
+        DiagnosticSeverity.Error,
+        DiagnosticCategory.Files);
+
+    /// <summary>
+    /// ISOX5016: an external file cannot be read, e.g. because it is not well-formed XML or exceeds
+    /// <see cref="LoadOptions.MaxXmlFileSize"/>, so its elements are not part of the model. Reported when loading and
+    /// on every save. Saving back to where the set was loaded from keeps the file and its reference unchanged; saving
+    /// elsewhere copies the file unchanged if it can still be read as bytes; a save that merges the set into
+    /// <c>TASKDATA.XML</c> leaves out the file and its reference. Remove it with <see cref="TaskDataSet.RemoveExternalFile"/>.
+    /// </summary>
+    public static DiagnosticDescriptor ExternalFileUnreadable { get; } = new(
+        "ISOX5016",
+        "External file unreadable",
+        "The external file '{0}' cannot be read ({1}); its elements are missing, and it is {2}",
+        DiagnosticSeverity.Error,
+        DiagnosticCategory.Files);
+
+    /// <summary>
+    /// ISOX5018: an external file reference (<c>XFR</c>) gives a name that is not an external file name (a type code
+    /// such as <c>TSK</c> and five digits). No file is read for it, and the reference is kept as it is.
+    /// </summary>
+    public static DiagnosticDescriptor InvalidExternalFileName { get; } = new(
+        "ISOX5018",
+        "Invalid external file name",
+        "XFR names the external file '{0}', which is not a valid external file name; no file is read for it, and the reference is kept as it is",
+        DiagnosticSeverity.Error,
+        DiagnosticCategory.Files);
+
+    /// <summary>ISOX5017: <c>TASKDATA.XML</c> references the same external file more than once; it is read once.</summary>
+    public static DiagnosticDescriptor DuplicateExternalFileReference { get; } = new(
+        "ISOX5017",
+        "External file referenced again",
+        "XFR references the external file '{0}' again; it is read once",
+        DiagnosticSeverity.Warning,
+        DiagnosticCategory.Files);
 }

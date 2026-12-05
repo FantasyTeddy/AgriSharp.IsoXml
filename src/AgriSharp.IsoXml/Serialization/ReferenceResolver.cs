@@ -21,16 +21,22 @@ internal sealed class ReferenceResolver : IReferenceVisitor
     private readonly Dictionary<IsoId, IsoElement> _byNumber = [];
     private readonly List<Diagnostic> _diagnostics;
     private readonly string? _filePath;
+    private readonly IElementPlacement? _placement;
 
-    private ReferenceResolver(List<Diagnostic> diagnostics, string? filePath)
+    private ReferenceResolver(List<Diagnostic> diagnostics, string? filePath, IElementPlacement? placement)
     {
         _diagnostics = diagnostics;
         _filePath = filePath;
+        _placement = placement;
     }
 
-    public static void Resolve(IsoElement root, List<Diagnostic> diagnostics, string? filePath = null)
+    /// <param name="root">The root of the tree.</param>
+    /// <param name="diagnostics">Receives the diagnostics.</param>
+    /// <param name="filePath">The path of the root's file.</param>
+    /// <param name="placement">Where top-level elements are placed, if some are in external files.</param>
+    public static void Resolve(IsoElement root, List<Diagnostic> diagnostics, string? filePath = null, IElementPlacement? placement = null)
     {
-        var resolver = new ReferenceResolver(diagnostics, filePath);
+        var resolver = new ReferenceResolver(diagnostics, filePath, placement);
         var elements = new List<IsoElement>();
         Collect(root, elements);
 
@@ -98,7 +104,7 @@ internal sealed class ReferenceResolver : IReferenceVisitor
         var text = IdText(element);
         if (_byText.TryGetValue(text, out _))
         {
-            _diagnostics.Add(Diagnostic.Create(IsoXmlDiagnostics.DuplicateId, ElementLocation.For(element, _filePath), text));
+            _diagnostics.Add(Diagnostic.Create(IsoXmlDiagnostics.DuplicateId, ElementLocation.For(element, _filePath, _placement), text));
             return;
         }
 
@@ -107,7 +113,7 @@ internal sealed class ReferenceResolver : IReferenceVisitor
         if (_byNumber.TryGetValue(id, out var first))
         {
             _diagnostics.Add(Diagnostic.Create(
-                IsoXmlDiagnostics.IdsDifferOnlyInSpelling, ElementLocation.For(element, _filePath), text, IdText(first)));
+                IsoXmlDiagnostics.IdsDifferOnlyInSpelling, ElementLocation.For(element, _filePath, _placement), text, IdText(first)));
         }
         else
         {
@@ -124,7 +130,7 @@ internal sealed class ReferenceResolver : IReferenceVisitor
         all[0] = owner.ElementCode;
         all[1] = attribute;
         args.CopyTo(all, 2);
-        _diagnostics.Add(Diagnostic.Create(descriptor, ElementLocation.For(owner, _filePath), all));
+        _diagnostics.Add(Diagnostic.Create(descriptor, ElementLocation.For(owner, _filePath, _placement), all));
     }
 
     private static void Collect(IsoElement element, List<IsoElement> into)

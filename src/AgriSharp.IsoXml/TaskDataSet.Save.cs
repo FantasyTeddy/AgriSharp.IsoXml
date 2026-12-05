@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using AgriSharp.IsoXml.Diagnostics;
 using AgriSharp.IsoXml.Internal;
+using AgriSharp.IsoXml.Model;
 using AgriSharp.IsoXml.Serialization;
 using AgriSharp.IsoXml.Storage;
 
@@ -41,9 +42,9 @@ public sealed partial class TaskDataSet
     /// the same name only the first is kept, and empty folder entries are dropped).
     /// </para>
     /// <para>
-    /// A single XML file holds no other files of the set, such as binary log data; each save that leaves files out
-    /// reports <see cref="IsoXmlDiagnostics.FilesNotSavedWithXml"/>, an error, so <see cref="SaveOptions.Strict"/>
-    /// refuses it.
+    /// A single XML file holds the elements of external files, merged in, but no other files of the set, such as binary
+    /// log data; each save that leaves files out reports <see cref="IsoXmlDiagnostics.FilesNotSavedWithXml"/>, an error,
+    /// so <see cref="SaveOptions.Strict"/> refuses it.
     /// </para>
     /// </remarks>
     /// <exception cref="IOException">
@@ -137,11 +138,11 @@ public sealed partial class TaskDataSet
     {
         Guard.NotNull(stream);
         ThrowIfSourceStream(stream, nameof(stream));
-        var (xml, diagnostics) = PrepareSave(options ?? SaveOptions.Default, xmlOnly: false, keepsUnavailable: false);
+        var (plan, diagnostics) = PrepareSave(options ?? SaveOptions.Default, xmlOnly: false, keepsUnavailable: false);
         var target = new ZipTaskDataTarget(stream);
         try
         {
-            await WriteFilesAsync(target, xml, overOrigin: false, cancellationToken).ConfigureAwait(false);
+            await WriteFilesAsync(target, plan, overOrigin: false, cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -156,7 +157,8 @@ public sealed partial class TaskDataSet
     /// A seekable stream is cut off after the XML, so that older, longer content does not remain behind it.
     /// </summary>
     /// <remarks>
-    /// The set's other files, such as binary log data, are not written; each save that leaves files out reports
+    /// The elements of external files are merged in. The set's other files, such as binary log data, are not written;
+    /// each save that leaves files out reports
     /// <see cref="IsoXmlDiagnostics.FilesNotSavedWithXml"/>, an error, so <see cref="SaveOptions.Strict"/> refuses it.
     /// </remarks>
     /// <exception cref="ArgumentException"><paramref name="stream"/> is the stream the set reads its other files from.</exception>
@@ -167,10 +169,10 @@ public sealed partial class TaskDataSet
     {
         Guard.NotNull(stream);
         ThrowIfSourceStream(stream, nameof(stream));
-        var (xml, diagnostics) = PrepareSave(options ?? SaveOptions.Default, xmlOnly: true, keepsUnavailable: false);
-        using (xml)
+        var (plan, diagnostics) = PrepareSave(options ?? SaveOptions.Default, xmlOnly: true, keepsUnavailable: false);
+        using (plan)
         {
-            await stream.WriteChunkAsync(xml.GetBuffer(), 0, (int)xml.Length, cancellationToken).ConfigureAwait(false);
+            await stream.WriteChunkAsync(plan.TaskData.GetBuffer(), 0, (int)plan.TaskData.Length, cancellationToken).ConfigureAwait(false);
             await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
             if (stream.CanSeek)
             {
@@ -263,17 +265,17 @@ public sealed partial class TaskDataSet
         var write = route as WriteRoute;
         try
         {
-            var (xml, diagnostics) = PrepareSave(options, xmlOnly: false, keepsUnavailable: write is null or { OverOrigin: true });
+            var (plan, diagnostics) = PrepareSave(options, xmlOnly: false, keepsUnavailable: write is null or { OverOrigin: true });
             if (route is UpdateRoute update)
             {
-                await UpdateAsync(update.Origin, xml, diagnostics, cancellationToken).ConfigureAwait(false);
+                await UpdateAsync(update.Origin, plan, diagnostics, cancellationToken).ConfigureAwait(false);
             }
             else if (write is not null)
             {
-                await WriteFilesAsync(write.Target, xml, write.OverOrigin, cancellationToken).ConfigureAwait(false);
+                await WriteFilesAsync(write.Target, plan, write.OverOrigin, cancellationToken).ConfigureAwait(false);
                 if (write.OverOrigin)
                 {
-                    MarkSavedToOrigin([]);
+                    MarkSavedToOrigin([], plan);
                 }
 
                 if (write.Target is DirectoryTaskDataTarget folder)
@@ -323,9 +325,10 @@ public sealed partial class TaskDataSet
             throw LoadFolderAboveTheSet(folder);
         }
 
-        var (xml, diagnostics) = PrepareSave(options, xmlOnly: true, keepsUnavailable: false);
-        using (xml)
+        var (plan, diagnostics) = PrepareSave(options, xmlOnly: true, keepsUnavailable: false);
+        using (plan)
         {
+            var xml = plan.TaskData;
             if (Directory.Exists(fullPath))
             {
                 throw new IOException($"'{fullPath}' is a folder, not a file.");
@@ -423,13 +426,119 @@ public sealed partial class TaskDataSet
     /// <param name="options">The save options.</param>
     /// <param name="xmlOnly">Whether only TASKDATA.XML is written, leaving the set's other files out.</param>
     /// <param name="keepsUnavailable">Whether the save goes over the own source, where unavailable files are kept unchanged.</param>
-    private (MemoryStream Xml, List<Diagnostic> Diagnostics) PrepareSave(SaveOptions options, bool xmlOnly, bool keepsUnavailable)
+    private (SavePlan Plan, List<Diagnostic> Diagnostics) PrepareSave(SaveOptions options, bool xmlOnly, bool keepsUnavailable)
     {
         CorrectStatedLengths();
-        var xml = new MemoryStream();
+        var plan = new SavePlan();
+        try
+        {
+            var merge = xmlOnly || options.ExternalFiles == ExternalFilesMode.Merge;
+            var snapshot = _placement.Snapshot(string.Empty);
+            var diagnostics = WriteXmlFiles(plan, snapshot, options, merge, keepsUnavailable);
+            FinishPrepare(diagnostics, merge ? null : snapshot, options, xmlOnly, keepsUnavailable);
+            return (plan, diagnostics);
+        }
+        catch
+        {
+            plan.Dispose();
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Writes TASKDATA.XML and the external files into memory. Merging writes every element to TASKDATA.XML and leaves
+    /// out missing and unreadable files with their references; otherwise each external file that holds content is
+    /// written, an unreadable one is kept unchanged where possible, and one that holds nothing any more is left out
+    /// together with its reference (and deleted from the own source).
+    /// </summary>
+    private List<Diagnostic> WriteXmlFiles(SavePlan plan, PlacementSnapshot snapshot, SaveOptions options, bool merge, bool keepsUnavailable)
+    {
+        var written = merge
+            ? []
+            : _placement.Files.Where(f => f.IsReadable && snapshot.IsWritten(f, options.DropUnknownContent)).ToList();
+
+        // The fates of the missing and unreadable files come first: a reference is written only to a file that is.
+        var fileDiagnostics = new List<Diagnostic>();
+        var kept = new HashSet<ExternalFile>();
+        foreach (var file in _placement.Files)
+        {
+            var location = ElementLocation.For(file.References[0], TaskDataFileName);
+            if (file.IsMissing)
+            {
+                fileDiagnostics.Add(Diagnostic.Create(IsoXmlDiagnostics.ExternalFileMissing, location, file.FileName, merge ? "left out of this save" : "kept"));
+                if (!merge)
+                {
+                    _ = kept.Add(file);
+                }
+            }
+            else if (file.UnreadableReason is { } reason)
+            {
+                var fate = "left out of this save, as is its reference";
+                if (!merge && keepsUnavailable)
+                {
+                    fate = "kept unchanged";
+                }
+                else if (!merge && file.RawContent is { } raw)
+                {
+                    plan.ExternalFiles.Add((file, new MemoryStream(raw.Array!, raw.Offset, raw.Count, writable: false, publiclyVisible: true)));
+                    fate = "saved unchanged";
+                }
+                else if (!merge && file.SourcePath is not null && ReferenceEquals(_source, _origin))
+                {
+                    plan.CopiedFromSource.Add(file);
+                    fate = "saved unchanged";
+                }
+                else if (!merge)
+                {
+                    fate = "left out of this save with its reference, as it could not be read at all";
+                }
+
+                if (fate is "kept unchanged" or "saved unchanged")
+                {
+                    _ = kept.Add(file);
+                }
+
+                fileDiagnostics.Add(Diagnostic.Create(
+                    IsoXmlDiagnostics.ExternalFileUnreadable, new DiagnosticLocation(file.FileName), file.FileName, reason.TrimEnd('.'), fate));
+            }
+            else if (file.OriginName is not null && !written.Contains(file))
+            {
+                plan.Dropped.Add(file);
+            }
+        }
+
+        // Merging writes no reference at all; otherwise a reference that names no file of the set is kept as it is.
+        bool WritesReference(IsoExternalFileReference reference) =>
+            !merge && (_placement.FileOfReference(reference) is not { } file || written.Contains(file) || kept.Contains(file));
+
+        var children = TaskDataChildren(snapshot, WritesReference, merge, options.Normalize);
         var diagnostics = new List<Diagnostic>(TaskDataXml.Write(
-            TaskData, xml, new XmlWriteOptions(options.Normalize, options.DropUnknownContent, FilePath: TaskDataFileName)));
-        ReportMissingFiles(diagnostics, TaskDataFileName);
+            TaskData,
+            plan.TaskData,
+            new XmlWriteOptions(
+                options.Normalize, options.DropUnknownContent, FilePath: TaskDataFileName, Placement: merge ? null : snapshot, TopLevelSequence: children)));
+
+        var version = TaskData.VersionMajor is IsoVersion.V3 or IsoVersion.V4 ? TaskData.VersionMajor : IsoVersion.V4;
+        foreach (var file in written)
+        {
+            var content = new MemoryStream();
+            plan.ExternalFiles.Add((file, content));
+            diagnostics.AddRange(TaskDataXml.Write(
+                file.Contents,
+                content,
+                new XmlWriteOptions(options.Normalize, options.DropUnknownContent, version, file.FileName, snapshot.ElementsOf(file), snapshot)));
+        }
+
+        diagnostics.AddRange(fileDiagnostics);
+        plan.ExternalFiles.Sort((a, b) => _placement.Files.IndexOf(a.File).CompareTo(_placement.Files.IndexOf(b.File)));
+        plan.Dropped.AddRange(_placement.Removed);
+        return diagnostics;
+    }
+
+    /// <summary>Adds the diagnostics about the set's other files, and throws if <see cref="SaveOptions.Strict"/> refuses the save.</summary>
+    private void FinishPrepare(List<Diagnostic> diagnostics, IElementPlacement? placement, SaveOptions options, bool xmlOnly, bool keepsUnavailable)
+    {
+        ReportMissingFiles(diagnostics, TaskDataFileName, placement);
 
         diagnostics.AddRange(_replacedText);
         foreach (var file in _files.Where(f => !f.IsAvailable))
@@ -451,8 +560,30 @@ public sealed partial class TaskDataSet
         {
             _ = new SaveResult(diagnostics).ThrowIfErrors();
         }
+    }
 
-        return (xml, diagnostics);
+    /// <summary>The XML files of one save, written into memory before anything is written to the target.</summary>
+    private sealed class SavePlan : IDisposable
+    {
+        public MemoryStream TaskData { get; } = new();
+
+        /// <summary>The external files to write: generated, or the unchanged content of an unreadable one.</summary>
+        public List<(ExternalFile File, MemoryStream Content)> ExternalFiles { get; } = [];
+
+        /// <summary>Unreadable external files copied unchanged from the source, which is the one the set was loaded from.</summary>
+        public List<ExternalFile> CopiedFromSource { get; } = [];
+
+        /// <summary>The external files in the source the set was loaded from that this save leaves out, or removed from the set.</summary>
+        public List<ExternalFile> Dropped { get; } = [];
+
+        public void Dispose()
+        {
+            TaskData.Dispose();
+            foreach (var (_, content) in ExternalFiles)
+            {
+                content.Dispose();
+            }
+        }
     }
 
     /// <summary>
@@ -461,9 +592,9 @@ public sealed partial class TaskDataSet
     /// files at their original paths, and every other entry of the source copied unchanged, except files removed from
     /// the set, so nothing else is lost.
     /// </summary>
-    private async Task WriteFilesAsync(ITaskDataTarget target, MemoryStream xml, bool overOrigin, CancellationToken cancellationToken)
+    private async Task WriteFilesAsync(ITaskDataTarget target, SavePlan plan, bool overOrigin, CancellationToken cancellationToken)
     {
-        using (xml)
+        using (plan)
         {
             var taskDataPath = overOrigin ? _taskDataOriginPath! : TaskDataFileName;
             var available = _files.Where(f => f.IsAvailable).ToList();
@@ -473,12 +604,31 @@ public sealed partial class TaskDataSet
             {
                 if (overOrigin)
                 {
-                    await CopyOriginAsync(target, xml, taskDataPath, available, reader, written, cancellationToken).ConfigureAwait(false);
+                    await CopyOriginAsync(target, plan, taskDataPath, available, reader, written, cancellationToken).ConfigureAwait(false);
+                }
+
+                foreach (var (file, content) in plan.ExternalFiles)
+                {
+                    var path = overOrigin ? FolderOf(_taskDataOriginPath!) + file.FileName : file.FileName;
+                    if (written.Add(path))
+                    {
+                        await WriteXmlAsync(target, path, content, cancellationToken).ConfigureAwait(false);
+                    }
+                }
+
+                foreach (var file in plan.CopiedFromSource)
+                {
+                    var path = overOrigin ? FolderOf(_taskDataOriginPath!) + file.FileName : file.FileName;
+                    if (written.Add(path))
+                    {
+                        await reader.CopyAsync(new SetFile(file.FileName, file.SourcePath!, file.DeclaredLength), target, path, cancellationToken)
+                            .ConfigureAwait(false);
+                    }
                 }
 
                 if (!written.Contains(taskDataPath))
                 {
-                    await WriteXmlAsync(target, taskDataPath, xml, cancellationToken).ConfigureAwait(false);
+                    await WriteXmlAsync(target, taskDataPath, plan.TaskData, cancellationToken).ConfigureAwait(false);
                 }
 
                 foreach (var file in available)
@@ -505,7 +655,7 @@ public sealed partial class TaskDataSet
     /// </summary>
     private async Task CopyOriginAsync(
         ITaskDataTarget target,
-        MemoryStream xml,
+        SavePlan plan,
         string taskDataPath,
         List<SetFile> available,
         SetFileReader reader,
@@ -514,7 +664,9 @@ public sealed partial class TaskDataSet
     {
         var unlimited = new SizeBudget(long.MaxValue, "LoadOptions.MaxSetSize");
         var setFiles = available.ToDictionary(OriginPathOf, StringComparer.Ordinal);
-        var removed = new HashSet<string>(_removed.Select(r => FolderOf(_taskDataOriginPath!) + r), StringComparer.Ordinal);
+        var folder = FolderOf(_taskDataOriginPath!);
+        var externalFiles = plan.ExternalFiles.ToDictionary(e => folder + e.File.FileName, e => e.Content, StringComparer.Ordinal);
+        var removed = new HashSet<string>(_removed.Concat(plan.Dropped.Select(f => f.FileName)).Select(r => folder + r), StringComparer.Ordinal);
         var unavailable = new HashSet<string>(_files.Where(f => !f.IsAvailable).Select(OriginPathOf), StringComparer.Ordinal);
         var originSession = await Batch.BeginAsync(_origin!, cancellationToken).ConfigureAwait(false);
         try
@@ -523,7 +675,11 @@ public sealed partial class TaskDataSet
             {
                 if (string.Equals(entry.Path, taskDataPath, StringComparison.Ordinal))
                 {
-                    await WriteXmlAsync(target, taskDataPath, xml, cancellationToken).ConfigureAwait(false);
+                    await WriteXmlAsync(target, taskDataPath, plan.TaskData, cancellationToken).ConfigureAwait(false);
+                }
+                else if (externalFiles.TryGetValue(entry.Path, out var content))
+                {
+                    await WriteXmlAsync(target, entry.Path, content, cancellationToken).ConfigureAwait(false);
                 }
                 else if (setFiles.TryGetValue(entry.Path, out var file))
                 {
@@ -565,9 +721,9 @@ public sealed partial class TaskDataSet
     /// files of the set that are missing there are written, files removed from the set are deleted, and TASKDATA.XML
     /// is written last, under the name it has. Nothing else is touched.
     /// </summary>
-    private async Task UpdateAsync(IUpdatableTaskDataSource origin, MemoryStream xml, List<Diagnostic> diagnostics, CancellationToken cancellationToken)
+    private async Task UpdateAsync(IUpdatableTaskDataSource origin, SavePlan plan, List<Diagnostic> diagnostics, CancellationToken cancellationToken)
     {
-        using (xml)
+        using (plan)
         {
             var update = await origin.BeginUpdateAsync(cancellationToken).ConfigureAwait(false);
             try
@@ -598,12 +754,18 @@ public sealed partial class TaskDataSet
                     await reader.DisposeAsync().ConfigureAwait(false);
                 }
 
-                foreach (var name in _removed)
+                var originFolder = FolderOf(_taskDataOriginPath!);
+                foreach (var (file, content) in plan.ExternalFiles)
                 {
-                    await update.DeleteAsync(FolderOf(_taskDataOriginPath!) + name, cancellationToken).ConfigureAwait(false);
+                    await WriteXmlAsync(target, originFolder + file.FileName, content, cancellationToken).ConfigureAwait(false);
                 }
 
-                await WriteXmlAsync(target, _taskDataOriginPath!, xml, cancellationToken).ConfigureAwait(false);
+                foreach (var name in _removed.Concat(plan.Dropped.Select(f => f.FileName)))
+                {
+                    await update.DeleteAsync(originFolder + name, cancellationToken).ConfigureAwait(false);
+                }
+
+                await WriteXmlAsync(target, _taskDataOriginPath!, plan.TaskData, cancellationToken).ConfigureAwait(false);
                 await update.CommitAsync(cancellationToken).ConfigureAwait(false);
             }
             finally
@@ -613,7 +775,7 @@ public sealed partial class TaskDataSet
 
             var notRemoved = update is DirectoryTaskDataUpdate folder ? folder.NotRemoved : [];
             AddNotRemoved(notRemoved, diagnostics);
-            MarkSavedToOrigin(notRemoved.Select(f => f.Name).ToList());
+            MarkSavedToOrigin(notRemoved.Select(f => f.Name).ToList(), plan);
         }
     }
 

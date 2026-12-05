@@ -59,7 +59,7 @@ public sealed partial class TaskDataSet
                 : (r, (SetFile?)null, (long?)null));
 
     /// <summary>Reports each referenced file the set does not contain: an error, as the set is incomplete.</summary>
-    private void ReportMissingFiles(List<Diagnostic> diagnostics, string taskDataPath)
+    private void ReportMissingFiles(List<Diagnostic> diagnostics, string taskDataPath, IElementPlacement? placement)
     {
         foreach (var reference in FileReferencesOf(TaskData))
         {
@@ -73,12 +73,12 @@ public sealed partial class TaskDataSet
                 ? $"'{reference.FileName}' cannot be the name of a file of the set: {reason.TrimEnd('.')}"
                 : $"add the file with TaskDataSet.Files.Set, or remove the {element}";
             diagnostics.Add(Diagnostic.Create(
-                IsoXmlDiagnostics.ReferencedFileMissing, ElementLocation.For(reference.Element, taskDataPath), element, reference.FileName, remedy));
+                IsoXmlDiagnostics.ReferencedFileMissing, ElementLocation.For(reference.Element, taskDataPath, placement), element, reference.FileName, remedy));
         }
     }
 
     /// <summary>Reports each stated length that does not match its file: a warning, as the file may be damaged.</summary>
-    private void ReportLengthMismatches(List<Diagnostic> diagnostics, string taskDataPath)
+    private void ReportLengthMismatches(List<Diagnostic> diagnostics, string taskDataPath, IElementPlacement? placement)
     {
         foreach (var (reference, file, actual) in StatedLengths())
         {
@@ -86,7 +86,7 @@ public sealed partial class TaskDataSet
             {
                 diagnostics.Add(Diagnostic.Create(
                     IsoXmlDiagnostics.FileLengthMismatch,
-                    ElementLocation.For(reference.Element, taskDataPath),
+                    ElementLocation.For(reference.Element, taskDataPath, placement),
                     ElementLocation.Describe(reference.Element),
                     reference.LengthOf.FileLength!.Value,
                     file!.RelativePath,

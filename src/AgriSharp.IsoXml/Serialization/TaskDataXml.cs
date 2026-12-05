@@ -46,22 +46,33 @@ internal static class TaskDataXml
     /// <summary>Parses a file without resolving references, which the caller does once for all files of a set.</summary>
     public static XmlReadResult Parse(TextReader input, string? filePath = null)
     {
+        var (root, diagnostics) = ParseRoot(input, filePath, IsoTaskData.XmlName, () => new IsoTaskData());
+        return new XmlReadResult(root, diagnostics);
+    }
+
+    /// <summary>Parses an external file (root <c>XFC</c>) without resolving references.</summary>
+    public static (IsoExternalFileContents Root, IReadOnlyList<Diagnostic> Diagnostics) ParseExternal(TextReader input, string filePath) =>
+        ParseRoot(input, filePath, IsoExternalFileContents.XmlName, () => new IsoExternalFileContents());
+
+    private static (T Root, IReadOnlyList<Diagnostic> Diagnostics) ParseRoot<T>(TextReader input, string? filePath, string rootName, Func<T> create)
+        where T : IsoElement
+    {
         var context = new ReadContext(filePath);
         try
         {
             using var reader = XmlReader.Create(input, ReaderSettings);
             reader.MoveToContent();
             if (reader.NodeType != XmlNodeType.Element
-                || !string.Equals(reader.LocalName, IsoTaskData.XmlName, StringComparison.Ordinal))
+                || !string.Equals(reader.LocalName, rootName, StringComparison.Ordinal))
             {
                 throw new IsoXmlFormatException(
-                    $"The root element is '{reader.LocalName}', expected '{IsoTaskData.XmlName}'.",
+                    $"The root element is '{reader.LocalName}', expected '{rootName}'.",
                     LocationOf(reader, filePath));
             }
 
-            var root = new IsoTaskData();
+            var root = create();
             ReadElement(reader, root, context);
-            return new XmlReadResult(root, context.Diagnostics);
+            return (root, context.Diagnostics);
         }
         catch (XmlException ex)
         {
@@ -72,12 +83,16 @@ internal static class TaskDataXml
         }
     }
 
-    public static IReadOnlyList<Diagnostic> Write(IsoTaskData root, Stream output, XmlWriteOptions? options = null)
+    /// <summary>
+    /// Writes one XML file with <paramref name="root"/> as its root element. The version is the root's for
+    /// <c>TASKDATA.XML</c>, and must be given in <paramref name="options"/> for other files.
+    /// </summary>
+    public static IReadOnlyList<Diagnostic> Write(IsoElement root, Stream output, XmlWriteOptions? options = null)
     {
         options ??= new XmlWriteOptions();
         var version = options.Version
-            ?? (root.VersionMajor is IsoVersion.V3 or IsoVersion.V4 ? root.VersionMajor : IsoVersion.V4);
-        var context = new WriteContext(version, options);
+            ?? (root is IsoTaskData { VersionMajor: IsoVersion.V3 or IsoVersion.V4 } taskData ? taskData.VersionMajor : IsoVersion.V4);
+        var context = new WriteContext(version, options, root);
 
         var settings = new XmlWriterSettings
         {
@@ -222,11 +237,32 @@ internal static class TaskDataXml
     private static void WriteChildren(XmlWriter writer, IsoElement element, WriteContext context)
     {
         var keepUnknown = !context.Options.DropUnknownContent;
+        if (ReferenceEquals(element, context.FileRoot) && context.Options.TopLevelSequence is { } sequence)
+        {
+            foreach (var entry in sequence)
+            {
+                if (entry is IsoElement child)
+                {
+                    WriteElement(writer, child, context);
+                }
+                else if (keepUnknown)
+                {
+                    ((XElement)entry).WriteTo(writer);
+                }
+            }
+
+            WriteAddedUnknownElements(writer, element, keepUnknown);
+            return;
+        }
+
         var order = element.ChildOrder;
+        var children = ReferenceEquals(element, context.FileRoot) && context.Options.TopLevelChildren is { } topLevel
+            ? topLevel
+            : element.GetChildElements();
 
         if (order is null || !context.Preserve)
         {
-            foreach (var child in element.GetChildElements())
+            foreach (var child in children)
             {
                 WriteElement(writer, child, context);
             }
@@ -246,7 +282,7 @@ internal static class TaskDataXml
         // Preserve: fill the recorded slots from each child list in list order, keep unknown
         // elements where they were, then append children that did not fit into a slot.
         var queues = new Dictionary<string, Queue<IsoElement>>(StringComparer.Ordinal);
-        foreach (var child in element.GetChildElements())
+        foreach (var child in children)
         {
             if (!queues.TryGetValue(child.ElementCode, out var queue))
             {
@@ -271,7 +307,7 @@ internal static class TaskDataXml
             }
         }
 
-        foreach (var child in element.GetChildElements())
+        foreach (var child in children)
         {
             if (queues.TryGetValue(child.ElementCode, out var queue) && queue.Count > 0 && ReferenceEquals(queue.Peek(), child))
             {

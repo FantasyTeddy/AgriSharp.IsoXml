@@ -17,8 +17,8 @@ public sealed partial class TaskDataSet
     /// Loads a set from a folder, a zip file, or a single XML file. In a folder or archive, the
     /// <c>TASKDATA.XML</c> closest to the root is used, at any depth, together with the files next to it.
     /// A single XML file (a path ending in <c>.xml</c>, usually <c>TASKDATA.XML</c>, but any name is accepted) is the
-    /// set's <c>TASKDATA.XML</c> and brings only the files next to it that it references: the TimeLogs, grids and
-    /// attached files. Load the folder to include the other files.
+    /// set's <c>TASKDATA.XML</c> and brings only the files next to it that it references: the TimeLogs, grids, attached
+    /// files and external files. Load the folder to include the other files.
     /// </summary>
     /// <exception cref="FileNotFoundException">The path does not exist.</exception>
     /// <exception cref="ArgumentException">The path is a file that is neither a zip file nor an XML file (ending in <c>.xml</c>).</exception>
@@ -169,36 +169,9 @@ public sealed partial class TaskDataSet
             (taskDataFile, files) = SelectSetFiles(listed, diagnostics);
         }
 
-        var (xmlMax, xmlMaxName) = CountingReadStream.InMemoryLimit(options.MaxXmlFileSize, "LoadOptions.MaxXmlFileSize");
-        ArraySegment<byte> bytes;
-        var input = await source.OpenReadAsync(taskDataFile.Path, cancellationToken).ConfigureAwait(false);
-        using (var counted = new CountingReadStream(input, taskDataFile.Path, taskDataFile.Length, xmlMax, xmlMaxName, null))
-        {
-            bytes = await ReadAllAsync(counted, Math.Min(taskDataFile.Length ?? 0, xmlMax), cancellationToken).ConfigureAwait(false);
-        }
-
-        var decoded = XmlTextDecoder.Decode(bytes, options.Encoding);
-        var location = new DiagnosticLocation(taskDataFile.Path);
-        if (decoded.NonUtf8EncodingName is { } encodingName)
-        {
-            diagnostics.Add(Diagnostic.Create(IsoXmlDiagnostics.NonUtf8Encoding, location, encodingName));
-        }
-
-        Diagnostic? replacedText = null;
-        if (decoded.InvalidUtf8 is { } invalid)
-        {
-            if (!decoded.ReadWithFallback)
-            {
-                replacedText = Diagnostic.Create(IsoXmlDiagnostics.InvalidUtf8, location, taskDataFile.Path, invalid.Count, invalid.FirstOffset);
-                diagnostics.Add(replacedText);
-            }
-            else if (invalid.HasValidMultiByteSequences)
-            {
-                diagnostics.Add(Diagnostic.Create(
-                    IsoXmlDiagnostics.DamagedUtf8ReadWithEncoding, location, taskDataFile.Path, invalid.FirstOffset, decoded.NonUtf8EncodingName));
-            }
-        }
-
+        var replacedText = new List<Diagnostic>();
+        var (bytes, decoded) = await ReadXmlFileAsync(source, taskDataFile.Path, taskDataFile.Length, options, diagnostics, replacedText, cancellationToken)
+            .ConfigureAwait(false);
         XmlReadResult parsed;
         using (decoded.Reader)
         {
@@ -207,8 +180,23 @@ public sealed partial class TaskDataSet
 
         diagnostics.AddRange(parsed.Diagnostics);
 
-        // References are resolved once for the whole set, so that later all XML files of a set take part.
-        ReferenceResolver.Resolve(parsed.Root, diagnostics, taskDataFile.Path);
+        // The external files hold top-level elements; they are not other files of the set.
+        var folderOfTaskData = FolderOf(taskDataFile.Path);
+        var placement = new ExternalFilePlacement(parsed.Root);
+        var externalBytes = await LoadExternalFilesAsync(
+            source,
+            placement,
+            taskDataFile.Path,
+            name => FindNextTo(name, namesNextTo, files),
+            options,
+            diagnostics,
+            replacedText,
+            cancellationToken).ConfigureAwait(false);
+        MergeExternalFiles(placement);
+
+        // References are resolved once for the whole set, so that all its XML files take part.
+        var snapshot = placement.Snapshot(folderOfTaskData);
+        ReferenceResolver.Resolve(parsed.Root, diagnostics, taskDataFile.Path, snapshot);
 
         if (namesNextTo is not null)
         {
@@ -222,20 +210,177 @@ public sealed partial class TaskDataSet
         }
 
         var readFrom = options.Detach
-            ? await DetachAsync(source, files, options.MaxSetSize - bytes.Count, diagnostics, cancellationToken).ConfigureAwait(false)
+            ? await DetachAsync(source, files, options.MaxSetSize - bytes.Count - externalBytes, diagnostics, cancellationToken).ConfigureAwait(false)
             : source;
 
-        var set = new TaskDataSet(parsed.Root, readFrom, source, taskDataFile.Path, files, options.MaxSetSize);
-        if (replacedText is not null)
+        var set = new TaskDataSet(parsed.Root, readFrom, source, taskDataFile.Path, files, options.MaxSetSize, placement);
+        set._replacedText.AddRange(replacedText);
+        if (namesNextTo is not null)
         {
-            set._replacedText.Add(replacedText);
+            set._namesNotInSet = namesNextTo.Where(n => !files.Any(f => string.Equals(f.RelativePath, n, StringComparison.Ordinal))).ToList();
         }
 
-        set.ReportMissingFiles(diagnostics, taskDataFile.Path);
-        set.ReportLengthMismatches(diagnostics, taskDataFile.Path);
+        set.ReportMissingFiles(diagnostics, taskDataFile.Path, snapshot);
+        set.ReportLengthMismatches(diagnostics, taskDataFile.Path, snapshot);
 
         var result = new LoadResult(set, diagnostics);
         return options.Strict ? result.ThrowIfErrors() : result;
+    }
+
+    /// <summary>
+    /// Finds a file next to TASKDATA.XML by name, ignoring case: among the names next to a single XML file, or among the
+    /// set's files, which it is then no longer one of.
+    /// </summary>
+    private static TaskDataFile? FindNextTo(string name, List<string>? namesNextTo, List<SetFile> files)
+    {
+        if (namesNextTo is not null)
+        {
+            var match = namesNextTo.FirstOrDefault(n => string.Equals(n, name, StringComparison.Ordinal))
+                ?? namesNextTo.FirstOrDefault(n => string.Equals(n, name, StringComparison.OrdinalIgnoreCase));
+            if (match is null)
+            {
+                return null;
+            }
+
+            _ = namesNextTo.Remove(match);
+            return new TaskDataFile(match, null);
+        }
+
+        var file = files.FirstOrDefault(f => f.IsAvailable && string.Equals(f.RelativePath, name, StringComparison.OrdinalIgnoreCase));
+        if (file is null)
+        {
+            return null;
+        }
+
+        _ = files.Remove(file);
+        return new TaskDataFile(file.SourcePath, file.DeclaredLength);
+    }
+
+    /// <summary>
+    /// Reads the external files that TASKDATA.XML references. A file that is missing or cannot be read is reported and
+    /// kept as it is (see <see cref="ExternalFile"/>).
+    /// </summary>
+    /// <returns>The number of bytes read.</returns>
+    private static async Task<long> LoadExternalFilesAsync(
+        ITaskDataSource source,
+        ExternalFilePlacement placement,
+        string taskDataPath,
+        Func<string, TaskDataFile?> find,
+        LoadOptions options,
+        List<Diagnostic> diagnostics,
+        List<Diagnostic> replacedText,
+        CancellationToken cancellationToken)
+    {
+        long total = 0;
+        placement.LoadedReferences.AddRange(placement.Root.ExternalFileReferences);
+        foreach (var reference in placement.Root.ExternalFileReferences)
+        {
+            var name = reference.FileName;
+            if (name.Length == 0)
+            {
+                // Reported as a missing attribute, and written back as it is.
+                continue;
+            }
+
+            if (!ExternalFileNameLoaded.IsMatch(name))
+            {
+                diagnostics.Add(Diagnostic.Create(IsoXmlDiagnostics.InvalidExternalFileName, ElementLocation.For(reference, taskDataPath), name));
+                continue;
+            }
+
+            if (placement.Find(name) is { } known)
+            {
+                known.References.Add(reference);
+                diagnostics.Add(Diagnostic.Create(
+                    IsoXmlDiagnostics.DuplicateExternalFileReference, ElementLocation.For(reference, taskDataPath), name + ".XML"));
+                continue;
+            }
+
+            var file = new ExternalFile(name);
+            file.References.Add(reference);
+            placement.Files.Add(file);
+            var fileName = name + ".XML";
+            if (find(fileName) is not { } found)
+            {
+                file.IsMissing = true;
+                diagnostics.Add(Diagnostic.Create(IsoXmlDiagnostics.ExternalFileMissing, ElementLocation.For(reference, taskDataPath), fileName, "kept"));
+                continue;
+            }
+
+            file.OriginName = FileNameOf(found.Path);
+            file.SourcePath = found.Path;
+            file.DeclaredLength = found.Length;
+            ArraySegment<byte>? bytes = null;
+            try
+            {
+                var (read, decoded) = await ReadXmlFileAsync(source, found.Path, found.Length, options, diagnostics, replacedText, cancellationToken)
+                    .ConfigureAwait(false);
+                bytes = read;
+                total += read.Count;
+                using (decoded.Reader)
+                {
+                    var (contents, parseDiagnostics) = TaskDataXml.ParseExternal(decoded.Reader, found.Path);
+                    diagnostics.AddRange(parseDiagnostics);
+                    file.Contents = contents;
+                }
+            }
+            catch (Exception ex) when (ex is IsoXmlFormatException or IsoXmlLimitExceededException or IOException or UnauthorizedAccessException or InvalidDataException)
+            {
+                file.UnreadableReason = ex.Message;
+                file.RawContent = bytes;
+                diagnostics.Add(Diagnostic.Create(
+                    IsoXmlDiagnostics.ExternalFileUnreadable, new DiagnosticLocation(found.Path), file.FileName, ex.Message.TrimEnd('.'), "kept as it is"));
+            }
+        }
+
+        return total;
+    }
+
+    /// <summary>
+    /// Reads an XML file of the set into memory, within <see cref="LoadOptions.MaxXmlFileSize"/>, and decodes it,
+    /// reporting an encoding other than UTF-8. Text replaced because of invalid UTF-8 is also added to
+    /// <paramref name="replacedText"/>, which every save reports again.
+    /// </summary>
+    private static async Task<(ArraySegment<byte> Bytes, DecodedXml Decoded)> ReadXmlFileAsync(
+        ITaskDataSource source,
+        string path,
+        long? declaredLength,
+        LoadOptions options,
+        List<Diagnostic> diagnostics,
+        List<Diagnostic> replacedText,
+        CancellationToken cancellationToken)
+    {
+        var (xmlMax, xmlMaxName) = CountingReadStream.InMemoryLimit(options.MaxXmlFileSize, "LoadOptions.MaxXmlFileSize");
+        ArraySegment<byte> bytes;
+        var input = await source.OpenReadAsync(path, cancellationToken).ConfigureAwait(false);
+        using (var counted = new CountingReadStream(input, path, declaredLength, xmlMax, xmlMaxName, null))
+        {
+            bytes = await ReadAllAsync(counted, Math.Min(declaredLength ?? 0, xmlMax), cancellationToken).ConfigureAwait(false);
+        }
+
+        var decoded = XmlTextDecoder.Decode(bytes, options.Encoding);
+        var location = new DiagnosticLocation(path);
+        if (decoded.NonUtf8EncodingName is { } encodingName)
+        {
+            diagnostics.Add(Diagnostic.Create(IsoXmlDiagnostics.NonUtf8Encoding, location, encodingName));
+        }
+
+        if (decoded.InvalidUtf8 is { } invalid)
+        {
+            if (!decoded.ReadWithFallback)
+            {
+                var replaced = Diagnostic.Create(IsoXmlDiagnostics.InvalidUtf8, location, path, invalid.Count, invalid.FirstOffset);
+                diagnostics.Add(replaced);
+                replacedText.Add(replaced);
+            }
+            else if (invalid.HasValidMultiByteSequences)
+            {
+                diagnostics.Add(Diagnostic.Create(
+                    IsoXmlDiagnostics.DamagedUtf8ReadWithEncoding, location, path, invalid.FirstOffset, decoded.NonUtf8EncodingName));
+            }
+        }
+
+        return (bytes, decoded);
     }
 
     /// <summary>

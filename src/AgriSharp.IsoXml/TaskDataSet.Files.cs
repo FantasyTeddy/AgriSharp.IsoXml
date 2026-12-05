@@ -83,7 +83,7 @@ public sealed partial class TaskDataSet
     /// deletes it there, and the removed files are gone (except those whose deletion failed, which a later save
     /// tries again).
     /// </summary>
-    private void MarkSavedToOrigin(IReadOnlyCollection<string> notRemoved)
+    private void MarkSavedToOrigin(IReadOnlyCollection<string> notRemoved, SavePlan plan)
     {
         var readsFromOrigin = ReferenceEquals(_source, _origin);
         foreach (var file in _files)
@@ -92,6 +92,18 @@ public sealed partial class TaskDataSet
         }
 
         _ = _removed.RemoveAll(name => !notRemoved.Contains(name, StringComparer.OrdinalIgnoreCase));
+
+        // External files written there are there now; those left out were deleted there, unless that failed.
+        foreach (var (file, _) in plan.ExternalFiles)
+        {
+            file.OriginName = file.FileName;
+        }
+
+        foreach (var file in plan.Dropped.Where(f => !notRemoved.Contains(f.FileName, StringComparer.OrdinalIgnoreCase)))
+        {
+            file.OriginName = null;
+            _ = _placement.Removed.Remove(file);
+        }
     }
 
     /// <summary>Throws if <paramref name="name"/> cannot be the name of another file of the set.</summary>
@@ -106,6 +118,13 @@ public sealed partial class TaskDataSet
             || (_taskDataOriginPath is not null && string.Equals(name, FileNameOf(_taskDataOriginPath), StringComparison.OrdinalIgnoreCase)))
         {
             throw new ArgumentException($"'{name}' is the name of the set's XML file, which is written from TaskData.", paramName);
+        }
+
+        CheckNotNextToSet(name, paramName);
+        if (IsExternalFileName(name))
+        {
+            throw new ArgumentException(
+                $"'{name}' is the name of an external file of the set, which is written from TaskData (see TaskDataSet.ExternalFiles).", paramName);
         }
 
         if (StoragePaths.IsTempName(name))
