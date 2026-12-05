@@ -1,0 +1,269 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using System.Xml;
+using System.Xml.Linq;
+using AgriSharp.IsoXml.Diagnostics;
+using AgriSharp.IsoXml.Model;
+
+namespace AgriSharp.IsoXml.Serialization;
+
+/// <summary>The result of reading one XML file.</summary>
+internal sealed record XmlReadResult(IsoTaskData Root, IReadOnlyList<Diagnostic> Diagnostics);
+
+/// <summary>
+/// Reads and writes <c>TASKDATA.XML</c> synchronously from memory (files are loaded into memory
+/// asynchronously by the I/O layer, then parsed here). Prototype entry point; the public API
+/// (<c>TaskDataSet.LoadAsync</c>/<c>SaveAsync</c>) will be built on top.
+/// </summary>
+internal static class TaskDataXml
+{
+    private static readonly XmlReaderSettings ReaderSettings = new()
+    {
+        DtdProcessing = DtdProcessing.Prohibit,
+        XmlResolver = null,
+        IgnoreWhitespace = true,
+        IgnoreComments = true,
+        IgnoreProcessingInstructions = true,
+        CloseInput = false,
+    };
+
+    public static XmlReadResult Read(string xml, string? filePath = null)
+    {
+        using var reader = new StringReader(xml);
+        return Read(reader, filePath);
+    }
+
+    public static XmlReadResult Read(TextReader input, string? filePath = null)
+    {
+        var context = new ReadContext(filePath);
+        try
+        {
+            using var reader = XmlReader.Create(input, ReaderSettings);
+            reader.MoveToContent();
+            if (reader.NodeType != XmlNodeType.Element
+                || !string.Equals(reader.LocalName, IsoTaskData.XmlName, StringComparison.Ordinal))
+            {
+                throw new IsoXmlFormatException(
+                    $"The root element is '{reader.LocalName}', expected '{IsoTaskData.XmlName}'.",
+                    LocationOf(reader, filePath));
+            }
+
+            var root = new IsoTaskData();
+            ReadElement(reader, root, context);
+            ReferenceResolver.Resolve(root, context.Diagnostics, filePath);
+            return new XmlReadResult(root, context.Diagnostics);
+        }
+        catch (XmlException ex)
+        {
+            throw new IsoXmlFormatException(
+                "The file is not well-formed XML: " + ex.Message,
+                new DiagnosticLocation(filePath, ex.LineNumber > 0 ? ex.LineNumber : null, ex.LinePosition > 0 ? ex.LinePosition : null),
+                ex);
+        }
+    }
+
+    public static IReadOnlyList<Diagnostic> Write(IsoTaskData root, Stream output, XmlWriteOptions? options = null)
+    {
+        options ??= new XmlWriteOptions();
+        var version = options.Version
+            ?? (root.VersionMajor is IsoVersion.V3 or IsoVersion.V4 ? root.VersionMajor.Value : IsoVersion.V4);
+        var context = new WriteContext(version, options);
+
+        var settings = new XmlWriterSettings
+        {
+            Encoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false),
+            Indent = true,
+            IndentChars = "  ",
+            NewLineChars = "\r\n",
+            CloseOutput = false,
+        };
+
+        using (var writer = XmlWriter.Create(output, settings))
+        {
+            writer.WriteStartDocument();
+            WriteElement(writer, root, context);
+            writer.WriteEndDocument();
+        }
+
+        return context.Diagnostics;
+    }
+
+    public static string WriteToString(IsoTaskData root, XmlWriteOptions? options, out IReadOnlyList<Diagnostic> diagnostics)
+    {
+        using var stream = new MemoryStream();
+        diagnostics = Write(root, stream, options);
+        return Encoding.UTF8.GetString(stream.ToArray());
+    }
+
+    // ---- Reading ------------------------------------------------------------------------------
+
+    private static void ReadElement(XmlReader reader, IsoElement element, ReadContext context)
+    {
+        var lineInfo = reader as IXmlLineInfo;
+        context.Enter(element.ElementCode, lineInfo?.LineNumber ?? 0, lineInfo?.LinePosition ?? 0);
+
+        if (reader.MoveToFirstAttribute())
+        {
+            do
+            {
+                if (reader.NamespaceURI.Length == 0 && element.ReadAttribute(reader.LocalName, reader.Value, context))
+                {
+                    continue;
+                }
+
+                var unknown = new UnknownAttribute(reader.Prefix, reader.LocalName, reader.NamespaceURI, reader.Value);
+                element.AddUnknownAttribute(unknown);
+                if (!unknown.IsNamespaceDeclaration && !string.Equals(unknown.Prefix, "xsi", StringComparison.Ordinal))
+                {
+                    context.Report(IsoXmlDiagnostics.UnknownAttribute, unknown.DisplayName, element.ElementCode);
+                }
+            }
+            while (reader.MoveToNextAttribute());
+
+            reader.MoveToElement();
+        }
+
+        if (reader.IsEmptyElement)
+        {
+            reader.Read();
+            context.Exit();
+            return;
+        }
+
+        var depth = reader.Depth;
+        reader.Read();
+        while (!(reader.NodeType == XmlNodeType.EndElement && reader.Depth == depth) && !reader.EOF)
+        {
+            if (reader.NodeType != XmlNodeType.Element)
+            {
+                reader.Read();
+                continue;
+            }
+
+            var child = element.CreateChildElement(reader.LocalName);
+            if (child is null)
+            {
+                context.Report(IsoXmlDiagnostics.UnknownElement, reader.LocalName, element.ElementCode);
+                element.AddUnknownChild((XElement)XNode.ReadFrom(reader));
+                continue;
+            }
+
+            element.AttachChild(child);
+            element.RecordChildSlot(child.ElementCode);
+            ReadElement(reader, child, context);
+        }
+
+        reader.Read(); // the end tag of this element
+        context.Exit();
+    }
+
+    private static DiagnosticLocation LocationOf(XmlReader reader, string? filePath)
+    {
+        return reader is IXmlLineInfo { } info && info.HasLineInfo()
+            ? new DiagnosticLocation(filePath, info.LineNumber, info.LinePosition)
+            : new DiagnosticLocation(filePath);
+    }
+
+    // ---- Writing ------------------------------------------------------------------------------
+
+    private static void WriteElement(XmlWriter writer, IsoElement element, WriteContext context)
+    {
+        if (element.ElementSince > context.Version)
+        {
+            context.ReportNotInVersion(element, "Element " + element.ElementCode, element.ElementSince);
+        }
+
+        writer.WriteStartElement(element.ElementCode);
+
+        var keepUnknown = !context.Options.DropUnknownContent;
+        if (keepUnknown)
+        {
+            // Namespace declarations first, so that prefixed attributes (xsi:...) find their prefix.
+            foreach (var attribute in element.UnknownAttributes)
+            {
+                if (attribute.IsNamespaceDeclaration && attribute.Prefix.Length > 0)
+                {
+                    writer.WriteAttributeString("xmlns", attribute.LocalName, UnknownAttribute.XmlnsNamespace, attribute.Value);
+                }
+            }
+        }
+
+        element.WriteAttributes(writer, context);
+
+        if (keepUnknown)
+        {
+            foreach (var attribute in element.UnknownAttributes)
+            {
+                if (!attribute.IsNamespaceDeclaration)
+                {
+                    writer.WriteAttributeString(attribute.Prefix, attribute.LocalName, attribute.NamespaceUri, attribute.Value);
+                }
+            }
+        }
+
+        WriteChildren(writer, element, context);
+        writer.WriteEndElement();
+    }
+
+    private static void WriteChildren(XmlWriter writer, IsoElement element, WriteContext context)
+    {
+        var keepUnknown = !context.Options.DropUnknownContent;
+        var order = element.ChildOrder;
+
+        if (order is null || !context.Preserve)
+        {
+            foreach (var child in element.GetChildElements())
+            {
+                WriteElement(writer, child, context);
+            }
+
+            if (order is not null && keepUnknown)
+            {
+                foreach (var entry in order)
+                {
+                    (entry as XElement)?.WriteTo(writer);
+                }
+            }
+
+            return;
+        }
+
+        // Preserve: fill the recorded slots from each child list in list order, keep unknown
+        // elements where they were, then append children that did not fit into a slot.
+        var queues = new Dictionary<string, Queue<IsoElement>>(StringComparer.Ordinal);
+        foreach (var child in element.GetChildElements())
+        {
+            if (!queues.TryGetValue(child.ElementCode, out var queue))
+            {
+                queues.Add(child.ElementCode, queue = new Queue<IsoElement>());
+            }
+
+            queue.Enqueue(child);
+        }
+
+        foreach (var entry in order)
+        {
+            if (entry is XElement unknown)
+            {
+                if (keepUnknown)
+                {
+                    unknown.WriteTo(writer);
+                }
+            }
+            else if (queues.TryGetValue((string)entry, out var queue) && queue.Count > 0)
+            {
+                WriteElement(writer, queue.Dequeue(), context);
+            }
+        }
+
+        foreach (var child in element.GetChildElements())
+        {
+            if (queues.TryGetValue(child.ElementCode, out var queue) && queue.Count > 0 && ReferenceEquals(queue.Peek(), child))
+            {
+                WriteElement(writer, queue.Dequeue(), context);
+            }
+        }
+    }
+}

@@ -1,0 +1,49 @@
+using System;
+
+namespace AgriSharp.IsoXml.Serialization;
+
+// The attributes in this file describe how the hand-written model maps to ISOXML.
+// They drive the serializer generator, and they will drive the structural validation rules
+// and the XSD coverage test. They are internal: the mapping is not part of the public API.
+
+/// <summary>Marks a model class as the ISOXML element with the given code.</summary>
+[AttributeUsage(AttributeTargets.Class, Inherited = false)]
+internal sealed class IsoElementAttribute(string code) : Attribute
+{
+    /// <summary>The XML name, e.g. <c>TSK</c>.</summary>
+    public string Code { get; } = code;
+
+    /// <summary>The first version in which the element exists.</summary>
+    public IsoVersion Since { get; set; } = IsoVersion.V3;
+}
+
+/// <summary>Maps a partial property to an XML attribute.</summary>
+[AttributeUsage(AttributeTargets.Property, Inherited = false)]
+internal sealed class IsoAttrAttribute(string name) : Attribute
+{
+    /// <summary>The XML attribute name, e.g. <c>A</c>.</summary>
+    public string Name { get; } = name;
+
+    /// <summary>Whether the standard requires the attribute.</summary>
+    public bool Required { get; set; }
+
+    /// <summary>The first version in which the attribute exists.</summary>
+    public IsoVersion Since { get; set; } = IsoVersion.V3;
+
+    /// <summary>The maximum length of a string value, or 0 if there is none.</summary>
+    public int MaxLength { get; set; }
+}
+
+/// <summary>Maps a partial <see cref="Model.IsoList{T}"/> property to child elements of the list's element type.</summary>
+[AttributeUsage(AttributeTargets.Property, Inherited = false)]
+internal sealed class IsoChildAttribute : Attribute
+{
+}
+
+/// <summary>Marks an enumeration member that was introduced in a later version.</summary>
+[AttributeUsage(AttributeTargets.Field, Inherited = false)]
+internal sealed class IsoSinceAttribute(IsoVersion version) : Attribute
+{
+    /// <summary>The first version in which the value exists.</summary>
+    public IsoVersion Version { get; } = version;
+}

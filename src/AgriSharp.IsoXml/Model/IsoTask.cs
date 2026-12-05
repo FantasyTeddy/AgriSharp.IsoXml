@@ -1,0 +1,65 @@
+using AgriSharp.IsoXml.Serialization;
+
+namespace AgriSharp.IsoXml.Model;
+
+/// <summary>A task (<c>TSK</c>).</summary>
+/// <remarks>Prototype: the child elements of a task (TZN, TIM, TLG, GRD, …) are not mapped yet and are preserved as unknown content.</remarks>
+[IsoElement("TSK")]
+public sealed partial class IsoTask : IsoElement, IIsoIdentifiable
+{
+    /// <summary>The ID. ISO: TSK.A <c>TaskId</c>.</summary>
+    [IsoAttr("A", Required = true)]
+    public partial IsoId? Id { get; set; }
+
+    /// <summary>The name. ISO: TSK.B <c>TaskDesignator</c>.</summary>
+    [IsoAttr("B", MaxLength = 32)]
+    public partial string? Designator { get; set; }
+
+    /// <summary>The customer. ISO: TSK.C <c>CustomerIdRef</c>.</summary>
+    [IsoAttr("C")]
+    public partial Ref<IsoCustomer>? Customer { get; set; }
+
+    /// <summary>The farm. ISO: TSK.D <c>FarmIdRef</c>.</summary>
+    [IsoAttr("D")]
+    public partial Ref<IsoFarm>? Farm { get; set; }
+
+    /// <summary>The status. ISO: TSK.G <c>TaskStatus</c>.</summary>
+    [IsoAttr("G", Required = true)]
+    public partial IsoTaskStatus? Status { get; set; }
+
+    /// <summary>The treatment zone used by default. ISO: TSK.H <c>DefaultTreatmentZoneCode</c>.</summary>
+    [IsoAttr("H")]
+    public partial byte? DefaultTreatmentZoneCode { get; set; }
+
+    /// <summary>The treatment zone used when the position is lost. ISO: TSK.I <c>PositionLostTreatmentZoneCode</c>.</summary>
+    [IsoAttr("I")]
+    public partial byte? PositionLostTreatmentZoneCode { get; set; }
+
+    /// <summary>The treatment zone used outside the field. ISO: TSK.J <c>OutOfFieldTreatmentZoneCode</c>.</summary>
+    [IsoAttr("J")]
+    public partial byte? OutOfFieldTreatmentZoneCode { get; set; }
+}
+
+/// <summary>The status of a task (TSK.G <c>TaskStatus</c>).</summary>
+public enum IsoTaskStatus : byte
+{
+    /// <summary>Planned, not started yet (version 3: <c>Initial</c>).</summary>
+    Planned = 1,
+
+    /// <summary>Running.</summary>
+    Running = 2,
+
+    /// <summary>Paused.</summary>
+    Paused = 3,
+
+    /// <summary>Completed (version 3: <c>Finished</c>).</summary>
+    Completed = 4,
+
+    /// <summary>A template for creating new tasks.</summary>
+    [IsoSince(IsoVersion.V4)]
+    Template = 5,
+
+    /// <summary>Canceled.</summary>
+    [IsoSince(IsoVersion.V4)]
+    Canceled = 6,
+}

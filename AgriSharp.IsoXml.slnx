@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/samples/">
+    <Project Path="samples/AgriSharp.IsoXml.Samples/AgriSharp.IsoXml.Samples.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/AgriSharp.IsoXml.Generators/AgriSharp.IsoXml.Generators.csproj" />
+    <Project Path="src/AgriSharp.IsoXml/AgriSharp.IsoXml.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AgriSharp.IsoXml.Tests/AgriSharp.IsoXml.Tests.csproj" />
+  </Folder>
+</Solution>

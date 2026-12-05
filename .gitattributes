@@ -1,0 +1,13 @@
+* text=auto
+
+*.cs      text diff=csharp
+*.csproj  text
+*.props   text
+*.targets text
+*.slnx    text
+*.md      text
+*.xml     text
+*.xsd     text
+
+*.bin     binary
+*.zip     binary
