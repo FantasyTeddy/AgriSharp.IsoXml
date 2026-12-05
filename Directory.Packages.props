@@ -10,6 +10,10 @@
     <PackageVersion Include="Microsoft.VisualStudio.Threading.Analyzers" Version="18.12.1" />
   </ItemGroup>
 
+  <ItemGroup Label="Polyfills for netstandard2.0">
+    <PackageVersion Include="Microsoft.Bcl.AsyncInterfaces" Version="10.0.15" />
+  </ItemGroup>
+
   <ItemGroup Label="Source generator">
     <!-- Kept below the compiler version of the oldest supported SDK/IDE; the generator only runs inside this repo. -->
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="4.14.0" />

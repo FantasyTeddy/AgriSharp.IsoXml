@@ -3,7 +3,7 @@ namespace AgriSharp.IsoXml.Diagnostics;
 /// <summary>
 /// The catalog of built-in diagnostics. IDs are grouped by check level:
 /// <c>ISOX1xxx</c> structure, <c>ISOX2xxx</c> references, <c>ISOX3xxx</c> semantics,
-/// <c>ISOX4xxx</c> compatibility.
+/// <c>ISOX4xxx</c> compatibility, <c>ISOX5xxx</c> the files of a set.
 /// </summary>
 public static class IsoXmlDiagnostics
 {
@@ -105,4 +105,129 @@ public static class IsoXmlDiagnostics
         "{0}.{1} references '{2}', which matches '{3}' only numerically",
         DiagnosticSeverity.Warning,
         DiagnosticCategory.Reference);
+
+    /// <summary>
+    /// ISOX5001: an XML file is not encoded as UTF-8, which the standard requires. It is read with the
+    /// encoding it declares (or with <see cref="LoadOptions.Encoding"/>) and written as UTF-8.
+    /// </summary>
+    public static DiagnosticDescriptor NonUtf8Encoding { get; } = new(
+        "ISOX5001",
+        "Not encoded as UTF-8",
+        "The file is encoded as {0}, not UTF-8; it is read as {0} and will be written as UTF-8",
+        DiagnosticSeverity.Info,
+        DiagnosticCategory.Files);
+
+    /// <summary>ISOX5002: the source contains more than one <c>TASKDATA.XML</c>; the one closest to the root is used.</summary>
+    public static DiagnosticDescriptor MultipleTaskDataFiles { get; } = new(
+        "ISOX5002",
+        "More than one TASKDATA.XML",
+        "The source contains {0} files named TASKDATA.XML; '{1}' is used",
+        DiagnosticSeverity.Warning,
+        DiagnosticCategory.Files);
+
+    /// <summary>
+    /// ISOX5003: a folder next to <c>TASKDATA.XML</c>. Files the standard references are always next to
+    /// <c>TASKDATA.XML</c>, so subfolders are not part of the set and are not saved with it.
+    /// </summary>
+    public static DiagnosticDescriptor SubfolderNotPartOfSet { get; } = new(
+        "ISOX5003",
+        "Subfolder is not part of the set",
+        "The folder '{0}' next to TASKDATA.XML is not part of the set and is not saved with it",
+        DiagnosticSeverity.Warning,
+        DiagnosticCategory.Files);
+
+    /// <summary>
+    /// ISOX5004: a file of the set cannot be used, e.g. because it exceeds a size limit or is damaged.
+    /// It is left out when the set is saved, except over the set's own source, where it is kept unchanged
+    /// (<see cref="UnavailableFileKept"/>).
+    /// </summary>
+    public static DiagnosticDescriptor FileUnavailable { get; } = new(
+        "ISOX5004",
+        "File not available",
+        "The file '{0}' is not available and is left out of the set: {1}",
+        DiagnosticSeverity.Error,
+        DiagnosticCategory.Files);
+
+    /// <summary>
+    /// ISOX5005: two files next to <c>TASKDATA.XML</c> have names that differ only in case. File names in task
+    /// data are matched ignoring case, so only the first is part of the set.
+    /// </summary>
+    public static DiagnosticDescriptor FileNamesDifferOnlyInCase { get; } = new(
+        "ISOX5005",
+        "File names differ only in case",
+        "The file '{0}' differs from '{1}' only in case; only '{1}' is part of the set",
+        DiagnosticSeverity.Warning,
+        DiagnosticCategory.Files);
+
+    /// <summary>
+    /// ISOX5006: an XML file that states no encoding or claims UTF-8 is not valid UTF-8. The encoding is not
+    /// guessed: each invalid place is replaced by U+FFFD, which a save writes permanently, so every save of the
+    /// set reports this again. Set <see cref="LoadOptions.Encoding"/> if the file's real encoding is known.
+    /// </summary>
+    public static DiagnosticDescriptor InvalidUtf8 { get; } = new(
+        "ISOX5006",
+        "Not valid UTF-8",
+        "The file '{0}' is not valid UTF-8 in {1} place(s), the first at byte {2}; each was replaced by U+FFFD, "
+            + "which saving writes permanently. If the file's encoding is known, load it with LoadOptions.Encoding set to it",
+        DiagnosticSeverity.Error,
+        DiagnosticCategory.Files);
+
+    /// <summary>
+    /// ISOX5007: a file read with <see cref="LoadOptions.Encoding"/> also contains valid multi-byte UTF-8
+    /// sequences, which text in an 8-bit encoding practically never does. It is most likely damaged UTF-8, and
+    /// its accented letters may now be garbled.
+    /// </summary>
+    public static DiagnosticDescriptor DamagedUtf8ReadWithEncoding { get; } = new(
+        "ISOX5007",
+        "Damaged UTF-8 read with the given encoding",
+        "The file '{0}' looks like damaged UTF-8 (first invalid byte at {1}), but is read as {2} as LoadOptions.Encoding specifies",
+        DiagnosticSeverity.Warning,
+        DiagnosticCategory.Files);
+
+    /// <summary>
+    /// ISOX5008: a single XML file (usually <c>TASKDATA.XML</c>) was loaded by its path and other files lie next to it. They are not part
+    /// of the set (only files it references are, and this version does not resolve references yet), so saving the set
+    /// elsewhere leaves them behind. Load the folder to include them.
+    /// </summary>
+    public static DiagnosticDescriptor FilesNextToSingleTaskData { get; } = new(
+        "ISOX5008",
+        "Files next to a single TASKDATA.XML are not part of the set",
+        "{0} file(s) next to '{1}' are not part of the set and are not saved with it elsewhere; load the folder to include them",
+        DiagnosticSeverity.Warning,
+        DiagnosticCategory.Files);
+
+    /// <summary>
+    /// ISOX5010: the set is saved as a single XML file, but it has other files, e.g. binary log data. They are not
+    /// written, so the saved set is incomplete. Save as a folder or zip file to keep them.
+    /// </summary>
+    public static DiagnosticDescriptor FilesNotSavedWithXml { get; } = new(
+        "ISOX5010",
+        "Files not saved with a single XML file",
+        "{0} file(s) of the set are not saved, because only the XML file is written; save as a folder or zip file to keep them",
+        DiagnosticSeverity.Error,
+        DiagnosticCategory.Files);
+
+    /// <summary>
+    /// ISOX5011: a file that is not available to the set (see <see cref="FileUnavailable"/>) is kept unchanged, because
+    /// the set is saved over the folder or zip file it was loaded from. Nothing is lost, but the file is still not part
+    /// of the set.
+    /// </summary>
+    public static DiagnosticDescriptor UnavailableFileKept { get; } = new(
+        "ISOX5011",
+        "Unavailable file kept unchanged",
+        "The file '{0}' is not available to the set ({1}); it is kept unchanged where the set is saved",
+        DiagnosticSeverity.Warning,
+        DiagnosticCategory.Files);
+
+    /// <summary>
+    /// ISOX5012: the set was saved over another set in a folder, but a file of that set which the new set does not
+    /// contain could not be removed. The new set is saved; the leftover file will be read as part of it when the folder
+    /// is loaded, so remove it.
+    /// </summary>
+    public static DiagnosticDescriptor LeftoverFileNotRemoved { get; } = new(
+        "ISOX5012",
+        "Leftover file not removed",
+        "The file '{0}' of the previous set in the folder could not be removed ({1}); it will be read as part of the set when the folder is loaded",
+        DiagnosticSeverity.Warning,
+        DiagnosticCategory.Files);
 }

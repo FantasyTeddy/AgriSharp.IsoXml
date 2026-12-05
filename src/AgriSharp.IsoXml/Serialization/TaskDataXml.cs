@@ -14,8 +14,7 @@ internal sealed record XmlReadResult(IsoTaskData Root, IReadOnlyList<Diagnostic>
 
 /// <summary>
 /// Reads and writes <c>TASKDATA.XML</c> synchronously from memory (files are loaded into memory
-/// asynchronously by the I/O layer, then parsed here). Prototype entry point; the public API
-/// (<c>TaskDataSet.LoadAsync</c>/<c>SaveAsync</c>) will be built on top.
+/// asynchronously by <see cref="TaskDataSet"/>, then parsed here).
 /// </summary>
 internal static class TaskDataXml
 {
@@ -35,7 +34,17 @@ internal static class TaskDataXml
         return Read(reader, filePath);
     }
 
+    /// <summary>Parses a file and resolves the references within it.</summary>
     public static XmlReadResult Read(TextReader input, string? filePath = null)
+    {
+        var result = Parse(input, filePath);
+        var diagnostics = new List<Diagnostic>(result.Diagnostics);
+        ReferenceResolver.Resolve(result.Root, diagnostics, filePath);
+        return new XmlReadResult(result.Root, diagnostics);
+    }
+
+    /// <summary>Parses a file without resolving references, which the caller does once for all files of a set.</summary>
+    public static XmlReadResult Parse(TextReader input, string? filePath = null)
     {
         var context = new ReadContext(filePath);
         try
@@ -52,7 +61,6 @@ internal static class TaskDataXml
 
             var root = new IsoTaskData();
             ReadElement(reader, root, context);
-            ReferenceResolver.Resolve(root, context.Diagnostics, filePath);
             return new XmlReadResult(root, context.Diagnostics);
         }
         catch (XmlException ex)

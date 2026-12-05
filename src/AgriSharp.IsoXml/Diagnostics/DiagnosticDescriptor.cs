@@ -30,6 +30,9 @@ public enum DiagnosticCategory
 
     /// <summary>Known quirks of terminals and other software.</summary>
     Compatibility,
+
+    /// <summary>The files of a set: which files belong to it, their names, encoding and whether they can be read.</summary>
+    Files,
 }
 
 /// <summary>

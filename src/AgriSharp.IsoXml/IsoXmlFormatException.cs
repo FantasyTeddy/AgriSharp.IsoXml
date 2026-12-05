@@ -4,10 +4,11 @@ using AgriSharp.IsoXml.Diagnostics;
 namespace AgriSharp.IsoXml;
 
 /// <summary>
-/// Thrown when a file cannot be read at all, e.g. because it is not well-formed XML or is not
-/// an ISOXML task data file. Problems that still allow a usable result are reported as diagnostics instead.
+/// Thrown when a file cannot be read at all, e.g. because it is not well-formed XML, is not an ISOXML task data
+/// file, or is damaged. Problems that still allow a usable result are reported as diagnostics instead; a set that
+/// is merely too large for the configured limits throws <see cref="IsoXmlLimitExceededException"/>.
 /// </summary>
-public sealed class IsoXmlFormatException : Exception
+public sealed class IsoXmlFormatException : IsoXmlException
 {
     /// <summary>Creates the exception.</summary>
     public IsoXmlFormatException()

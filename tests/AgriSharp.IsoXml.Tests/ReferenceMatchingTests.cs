@@ -40,7 +40,7 @@ public class ReferenceMatchingTests
     {
         var root = TaskDataXml.Read(Header + """<CTR A="CTR1" B="A" /><TSK A="TSK1" C="CTR01" G="1" /></ISO11783_TaskData>""").Root;
 
-        var output = XDocument.Parse(TaskDataXml.WriteToString(root, new XmlWriteOptions(XmlWriteMode.Normalize), out _));
+        var output = XDocument.Parse(TaskDataXml.WriteToString(root, new XmlWriteOptions(Normalize: true), out _));
 
         Assert.Equal("CTR1", (string?)output.Root!.Element("TSK")!.Attribute("C"));
     }

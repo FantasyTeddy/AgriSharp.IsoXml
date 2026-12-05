@@ -88,3 +88,5 @@ dotnet_diagnostic.CA1707.severity = none
 dotnet_diagnostic.CA1515.severity = none
 # Test methods are not suffixed with "Async"
 dotnet_diagnostic.VSTHRD200.severity = none
+# Tests prepare and inspect small files synchronously; the library itself stays fully asynchronous
+dotnet_diagnostic.VSTHRD103.severity = none

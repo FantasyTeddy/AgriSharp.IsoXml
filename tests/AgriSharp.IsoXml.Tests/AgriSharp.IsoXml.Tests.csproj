@@ -23,6 +23,12 @@
     <ProjectReference Include="..\..\samples\AgriSharp.IsoXml.Samples\AgriSharp.IsoXml.Samples.csproj" />
   </ItemGroup>
 
+  <!-- On .NET Framework, the zip types live in separate framework assemblies. -->
+  <ItemGroup Condition="'$(TargetFrameworkIdentifier)' == '.NETFramework'">
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.IO.Compression.FileSystem" />
+  </ItemGroup>
+
   <ItemGroup>
     <Using Include="Xunit" />
   </ItemGroup>

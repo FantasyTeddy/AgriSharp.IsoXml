@@ -77,7 +77,7 @@ public class SerializationTests
     {
         var root = TaskDataXml.Read(Messy).Root;
 
-        var output = XDocument.Parse(TaskDataXml.WriteToString(root, new XmlWriteOptions(XmlWriteMode.Normalize), out _));
+        var output = XDocument.Parse(TaskDataXml.WriteToString(root, new XmlWriteOptions(Normalize: true), out _));
 
         Assert.Equal(["CTR", "FRM", "TSK", "TSK", "VND"], output.Root!.Elements().Select(e => e.Name.LocalName));
         var tasks = output.Root.Elements("TSK").ToList();
@@ -235,6 +235,6 @@ public class SerializationTests
             element.ReplaceAttributes(attributes);
         }
 
-        return doc.Root!.ToString(SaveOptions.None);
+        return doc.Root!.ToString(System.Xml.Linq.SaveOptions.None);
     }
 }

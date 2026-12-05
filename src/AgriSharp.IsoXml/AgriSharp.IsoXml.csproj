@@ -20,6 +20,11 @@
     <PackageReference Include="PolySharp" PrivateAssets="all" />
   </ItemGroup>
 
+  <!-- IAsyncDisposable and ValueTask on netstandard2.0 -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.0'">
+    <PackageReference Include="Microsoft.Bcl.AsyncInterfaces" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\AgriSharp.IsoXml.Generators\AgriSharp.IsoXml.Generators.csproj"
                       OutputItemType="Analyzer"

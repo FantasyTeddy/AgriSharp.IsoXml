@@ -1,0 +1,678 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using AgriSharp.IsoXml.Diagnostics;
+using AgriSharp.IsoXml.Internal;
+using AgriSharp.IsoXml.Serialization;
+using AgriSharp.IsoXml.Storage;
+
+namespace AgriSharp.IsoXml;
+
+public sealed partial class TaskDataSet
+{
+    /// <summary>
+    /// Saves the set as a zip file if <paramref name="path"/> ends with <c>.zip</c>, as a single XML file if it ends
+    /// with <c>.xml</c>, and otherwise as a folder, the one that contains <c>TASKDATA.XML</c>. The zip file the set was
+    /// loaded from is saved as a zip whatever its extension.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// A folder save replaces the task data set in the folder, not the folder. A new or empty folder simply receives
+    /// the files. A folder with content is only used if it contains a <c>TASKDATA.XML</c>, and needs
+    /// <see cref="SaveOptions.Overwrite"/>; then the new files replace the old ones, ISOXML files (short names ending in
+    /// <c>.XML</c> or <c>.BIN</c>) that the new set does not contain are removed, and any other files and subfolders are
+    /// left alone. A zip file or XML file that exists is replaced as a whole, and needs <see cref="SaveOptions.Overwrite"/>
+    /// too.
+    /// </para>
+    /// <para>
+    /// Files are written under temporary names first, so a save that fails leaves the target as it was; only if the
+    /// final renames into a folder fail halfway can some new files stand next to the previous <c>TASKDATA.XML</c>, which
+    /// is renamed last.
+    /// </para>
+    /// <para>
+    /// Saving to the folder (or its <c>TASKDATA.XML</c>) or zip file the set was loaded from updates it, without
+    /// <see cref="SaveOptions.Overwrite"/>, and keeps every file that is not part of the set. In this version, a folder
+    /// gets only a new <c>TASKDATA.XML</c> (and files of the set that are missing are written); in a zip file, every entry that is not part of the set is
+    /// kept unchanged (by name: of several entries with the same name only the first is kept, and empty folder entries
+    /// are dropped).
+    /// </para>
+    /// <para>
+    /// A single XML file holds no other files of the set, such as binary log data; each save that leaves files out
+    /// reports <see cref="IsoXmlDiagnostics.FilesNotSavedWithXml"/>, an error, so <see cref="SaveOptions.Strict"/>
+    /// refuses it.
+    /// </para>
+    /// </remarks>
+    /// <exception cref="IOException">
+    /// The target exists, is not the set's own source and <see cref="SaveOptions.Overwrite"/> is not set; or it is a non-empty folder that holds no
+    /// <c>TASKDATA.XML</c>, or a folder where a file is expected (or the reverse); or a file could not be read or written.
+    /// </exception>
+    /// <exception cref="UnauthorizedAccessException">A file or folder may not be read or written.</exception>
+    /// <exception cref="InvalidOperationException">The set was loaded from a stream that has been closed since.</exception>
+    /// <exception cref="IsoXmlFormatException">A file of the set is damaged; nothing was written. Loading with <see cref="LoadOptions.Detach"/> leaves such files out, but saving back to the own zip file keeps every entry that is not part of the set, so a damaged one fails the save there.</exception>
+    /// <exception cref="IsoXmlLimitExceededException">Reading the set's files exceeds <see cref="LoadOptions.MaxSetSize"/>; nothing was written. Loading with <see cref="LoadOptions.Detach"/> leaves such files out.</exception>
+    /// <exception cref="IsoXmlDiagnosticsException">Saving reported errors and <see cref="SaveOptions.Strict"/> is set; nothing was written.</exception>
+    public async Task<SaveResult> SaveAsync(string path, SaveOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        Guard.NotNull(path);
+        options ??= SaveOptions.Default;
+        var fullPath = StoragePaths.Canonical(path);
+        // The own zip is written as a zip whatever its extension; only the zip itself needs no Overwrite.
+        var ownZip = IsOwnZip(fullPath);
+        var asZip = ownZip
+            || fullPath.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)
+            || (_origin is ZipTaskDataSource && string.Equals(fullPath, _originLocation, StringComparison.OrdinalIgnoreCase));
+        if (!asZip && fullPath.EndsWith(".xml", StringComparison.OrdinalIgnoreCase))
+        {
+            return await SaveXmlFileAsync(fullPath, options, cancellationToken).ConfigureAwait(false);
+        }
+
+        ITaskDataTarget target = asZip
+            ? new ZipTaskDataTarget(fullPath, options.Overwrite || ownZip)
+            : new DirectoryTaskDataTarget(fullPath, options.Overwrite);
+        List<Diagnostic> diagnostics;
+        try
+        {
+            var kind = KindOf(target);
+            (var xml, diagnostics) = PrepareSave(options, xmlOnly: false, keepsUnavailable: kind != SaveKind.New);
+            await SaveCoreAsync(target, kind, xml, cancellationToken).ConfigureAwait(false);
+            AddNotRemoved(target, diagnostics);
+        }
+        finally
+        {
+            await target.DisposeAsync().ConfigureAwait(false);
+        }
+
+        return new SaveResult(diagnostics);
+    }
+
+    /// <summary>
+    /// Saves the set back to where it was loaded from, updating it in place: the folder that holds its
+    /// <c>TASKDATA.XML</c> (whatever path was passed to <see cref="LoadAsync(string, LoadOptions?, CancellationToken)"/>),
+    /// the XML file, the zip file, or a source that is also a target, such as a <see cref="MemoryTaskDataStore"/>.
+    /// No <see cref="SaveOptions.Overwrite"/> is needed.
+    /// </summary>
+    /// <remarks>
+    /// The update follows the rules of <see cref="SaveAsync(string, SaveOptions?, CancellationToken)"/> for the set's
+    /// own source: every file that is not part of the set is kept.
+    /// </remarks>
+    /// <exception cref="InvalidOperationException">
+    /// The set was created in code, loaded from a stream (use <see cref="SaveZipAsync"/> or <see cref="SaveXmlAsync"/>),
+    /// or loaded from a source that cannot be written to.
+    /// </exception>
+    /// <exception cref="IOException">A file could not be read or written.</exception>
+    /// <exception cref="UnauthorizedAccessException">A file or folder may not be read or written.</exception>
+    /// <exception cref="IsoXmlFormatException">A file of the set is damaged; nothing was written. Loading with <see cref="LoadOptions.Detach"/> leaves such files out, but saving back to the own zip file keeps every entry that is not part of the set, so a damaged one fails the save there.</exception>
+    /// <exception cref="IsoXmlLimitExceededException">Reading the set's files exceeds <see cref="LoadOptions.MaxSetSize"/>; nothing was written. Loading with <see cref="LoadOptions.Detach"/> leaves such files out.</exception>
+    /// <exception cref="IsoXmlDiagnosticsException">Saving reported errors and <see cref="SaveOptions.Strict"/> is set; nothing was written.</exception>
+    public Task<SaveResult> SaveAsync(SaveOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        if (_origin is null)
+        {
+            throw new InvalidOperationException("The set was created in code, so there is nowhere to save it back to. Pass a path, stream or target.");
+        }
+
+        if (_loadedFromStream)
+        {
+            throw new InvalidOperationException(
+                "The set was loaded from a stream, which is not written back implicitly. Use SaveZipAsync or SaveXmlAsync with the stream.");
+        }
+
+        return _origin switch
+        {
+            // Saving to the own XML file updates the own folder; this also covers an XML file of another name.
+            DirectoryTaskDataSource => SaveAsync(Path.Combine(_originLocation!, FileNameOf(_taskDataOriginPath!)), options, cancellationToken),
+            ZipTaskDataSource { FilePath: { } zip } => SaveAsync(zip, options, cancellationToken),
+            ITaskDataTarget target => SaveAsync(target, options, cancellationToken),
+            _ => throw new InvalidOperationException(
+                "The set was loaded from a source that cannot be written to. Pass a path, stream or target."),
+        };
+    }
+
+    /// <summary>
+    /// Saves the set as a zip archive into <paramref name="stream"/> at its current position; the stream stays open.
+    /// The archive is written directly: if saving fails, the stream holds incomplete content and should be discarded.
+    /// A seekable stream is cut off after the archive, so that older, longer content does not remain behind it.
+    /// </summary>
+    /// <exception cref="ArgumentException"><paramref name="stream"/> is the stream the set was loaded from.</exception>
+    /// <exception cref="IOException">The stream or a file of the set could not be read or written.</exception>
+    /// <exception cref="InvalidOperationException">The set was loaded from a stream that has been closed since.</exception>
+    /// <exception cref="IsoXmlFormatException">A file of the set is damaged. Loading with <see cref="LoadOptions.Detach"/> leaves such files out.</exception>
+    /// <exception cref="IsoXmlLimitExceededException">Reading the set's files exceeds <see cref="LoadOptions.MaxSetSize"/>. Loading with <see cref="LoadOptions.Detach"/> leaves such files out.</exception>
+    /// <exception cref="IsoXmlDiagnosticsException">Saving reported errors and <see cref="SaveOptions.Strict"/> is set; nothing was written.</exception>
+    public async Task<SaveResult> SaveZipAsync(Stream stream, SaveOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        Guard.NotNull(stream);
+        ThrowIfSourceStream(stream, nameof(stream));
+        var (xml, diagnostics) = PrepareSave(options ?? SaveOptions.Default, xmlOnly: false, keepsUnavailable: false);
+        var target = new ZipTaskDataTarget(stream);
+        try
+        {
+            await WriteFilesAsync(target, xml, overOrigin: false, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            await target.DisposeAsync().ConfigureAwait(false);
+        }
+
+        return new SaveResult(diagnostics);
+    }
+
+    /// <summary>
+    /// Saves only <c>TASKDATA.XML</c> into <paramref name="stream"/> at its current position; the stream stays open.
+    /// A seekable stream is cut off after the XML, so that older, longer content does not remain behind it.
+    /// </summary>
+    /// <remarks>
+    /// The set's other files, such as binary log data, are not written; each save that leaves files out reports
+    /// <see cref="IsoXmlDiagnostics.FilesNotSavedWithXml"/>, an error, so <see cref="SaveOptions.Strict"/> refuses it.
+    /// </remarks>
+    /// <exception cref="ArgumentException"><paramref name="stream"/> is the stream the set reads its other files from.</exception>
+    /// <exception cref="IOException">The stream could not be written.</exception>
+    /// <exception cref="NotSupportedException">The stream is not writable.</exception>
+    /// <exception cref="IsoXmlDiagnosticsException">Saving reported errors and <see cref="SaveOptions.Strict"/> is set; nothing was written.</exception>
+    public async Task<SaveResult> SaveXmlAsync(Stream stream, SaveOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        Guard.NotNull(stream);
+        ThrowIfSourceStream(stream, nameof(stream));
+        var (xml, diagnostics) = PrepareSave(options ?? SaveOptions.Default, xmlOnly: true, keepsUnavailable: false);
+        using (xml)
+        {
+            await stream.WriteChunkAsync(xml.GetBuffer(), 0, (int)xml.Length, cancellationToken).ConfigureAwait(false);
+            await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
+            if (stream.CanSeek)
+            {
+                stream.SetLength(stream.Position);
+            }
+        }
+
+        return new SaveResult(diagnostics);
+    }
+
+    /// <summary>Saves the set into any target and commits it. The caller disposes the target.</summary>
+    /// <remarks>
+    /// <see cref="SaveOptions.Overwrite"/> does not apply; the built-in targets take their own <c>overwrite</c> parameter.
+    /// A built-in target that writes to the set's own source (the same folder, zip file or
+    /// <see cref="MemoryTaskDataStore"/>) updates it as <see cref="SaveAsync(string, SaveOptions?, CancellationToken)"/>
+    /// does, whatever its <c>overwrite</c> parameter, and so does any object that is both the source the set was loaded from and the target. Other targets
+    /// cannot be recognised: a custom target must not write over the set's own source.
+    /// </remarks>
+    /// <exception cref="ArgumentException"><paramref name="target"/> writes into the stream the set reads its files from.</exception>
+    /// <exception cref="IOException">A file could not be read or written, or the target may not be replaced.</exception>
+    /// <exception cref="UnauthorizedAccessException">A file or folder may not be read or written.</exception>
+    /// <exception cref="InvalidOperationException">The set was loaded from a stream that has been closed since.</exception>
+    /// <exception cref="IsoXmlFormatException">A file of the set is damaged. Loading with <see cref="LoadOptions.Detach"/> leaves such files out.</exception>
+    /// <exception cref="IsoXmlLimitExceededException">Reading the set's files exceeds <see cref="LoadOptions.MaxSetSize"/>. Loading with <see cref="LoadOptions.Detach"/> leaves such files out.</exception>
+    /// <exception cref="IsoXmlDiagnosticsException">Saving reported errors and <see cref="SaveOptions.Strict"/> is set; nothing was written.</exception>
+    public async Task<SaveResult> SaveAsync(ITaskDataTarget target, SaveOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        Guard.NotNull(target);
+        if (target is ZipTaskDataTarget { CallerStream: { } stream })
+        {
+            ThrowIfSourceStream(stream, nameof(target));
+        }
+
+        var kind = KindOf(target);
+        var (xml, diagnostics) = PrepareSave(options ?? SaveOptions.Default, xmlOnly: false, keepsUnavailable: kind != SaveKind.New);
+        try
+        {
+            await SaveCoreAsync(target, kind, xml, cancellationToken).ConfigureAwait(false);
+            AddNotRemoved(target, diagnostics);
+        }
+        catch when (target is MemoryTaskDataStore store)
+        {
+            // A store usually lives longer than one save; leftovers must not end up in the next commit.
+            store.DiscardPending();
+            throw;
+        }
+
+        return new SaveResult(diagnostics);
+    }
+
+    /// <summary>
+    /// Saves into a target, recognising the set's own source: its folder is updated in place, its zip file and any
+    /// target that is the source object itself keep their layout and the entries that are not part of the set.
+    /// </summary>
+    private async Task SaveCoreAsync(ITaskDataTarget target, SaveKind kind, MemoryStream xml, CancellationToken cancellationToken)
+    {
+        // The own folder and zip are written through fresh targets, which may replace them; the caller's target keeps
+        // its own rules and is never started.
+        if (kind == SaveKind.OwnFolder)
+        {
+            await UpdateOwnFolderAsync(((DirectoryTaskDataTarget)target).TargetPath, xml, cancellationToken).ConfigureAwait(false);
+        }
+        else if (kind == SaveKind.OverOrigin && target is ZipTaskDataTarget { FilePath: { } zip })
+        {
+            var ownZip = new ZipTaskDataTarget(zip, overwrite: true);
+            try
+            {
+                await WriteFilesAsync(ownZip, xml, overOrigin: true, cancellationToken).ConfigureAwait(false);
+            }
+            finally
+            {
+                await ownZip.DisposeAsync().ConfigureAwait(false);
+            }
+        }
+        else
+        {
+            await WriteFilesAsync(target, xml, overOrigin: kind == SaveKind.OverOrigin, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>Reports the files of a previous set in a folder that could not be removed.</summary>
+    private static void AddNotRemoved(ITaskDataTarget target, List<Diagnostic> diagnostics)
+    {
+        if (target is DirectoryTaskDataTarget folder)
+        {
+            diagnostics.AddRange(folder.NotRemoved.Select(f => Diagnostic.Create(
+                IsoXmlDiagnostics.LeftoverFileNotRemoved, new DiagnosticLocation(f.Name), f.Name, f.Reason)));
+        }
+    }
+
+    /// <summary>How a target relates to the set's own source.</summary>
+    private enum SaveKind
+    {
+        /// <summary>Not the own source: the set is written as a whole.</summary>
+        New,
+
+        /// <summary>The folder the set was loaded from: updated in place.</summary>
+        OwnFolder,
+
+        /// <summary>The own zip file or source object: rewritten keeping its layout and every other entry.</summary>
+        OverOrigin,
+    }
+
+    private SaveKind KindOf(ITaskDataTarget target) => target switch
+    {
+        DirectoryTaskDataTarget folder when IsOwnFolder(folder.TargetPath) => SaveKind.OwnFolder,
+        DirectoryTaskDataTarget folder when IsLoadFolderAboveTheSet(folder.TargetPath) => throw LoadFolderAboveTheSet(folder.TargetPath),
+
+        // An own zip that was deleted since loading (possible for a detached set) has nothing to keep.
+        ZipTaskDataTarget { FilePath: { } zip } when IsOwnZip(zip) && File.Exists(zip) => SaveKind.OverOrigin,
+        _ when ReferenceEquals(target, _origin) => SaveKind.OverOrigin,
+        _ => SaveKind.New,
+    };
+
+    /// <summary>Writes only TASKDATA.XML to a file, through a temporary file next to it.</summary>
+    private async Task<SaveResult> SaveXmlFileAsync(string fullPath, SaveOptions options, CancellationToken cancellationToken)
+    {
+        // The set's own TASKDATA.XML (in any case): the files of the set belong next to it, so this updates the own
+        // folder, writing TASKDATA.XML under the name it has.
+        var folder = Path.GetDirectoryName(fullPath)!;
+        if (string.Equals(Path.GetFileName(fullPath), FileNameOf(_taskDataOriginPath ?? string.Empty), StringComparison.OrdinalIgnoreCase)
+            && IsOriginFolder(folder))
+        {
+            var (ownXml, ownDiagnostics) = PrepareSave(options, xmlOnly: false, keepsUnavailable: true);
+            await UpdateOwnFolderAsync(folder, ownXml, cancellationToken).ConfigureAwait(false);
+            return new SaveResult(ownDiagnostics);
+        }
+
+        // A second TASKDATA.XML above the set would be loaded instead of it.
+        if (IsTaskDataName(Path.GetFileName(fullPath)) && IsLoadFolderAboveTheSet(folder))
+        {
+            throw LoadFolderAboveTheSet(folder);
+        }
+
+        var (xml, diagnostics) = PrepareSave(options, xmlOnly: true, keepsUnavailable: false);
+        using (xml)
+        {
+            if (Directory.Exists(fullPath))
+            {
+                throw new IOException($"'{fullPath}' is a folder, not a file.");
+            }
+
+            if (File.Exists(fullPath) && !options.Overwrite)
+            {
+                throw new IOException($"The file '{fullPath}' already exists. Set SaveOptions.Overwrite to replace it.");
+            }
+
+            _ = Directory.CreateDirectory(folder);
+            xml.Position = 0;
+            await ReplaceFileAsync(fullPath, xml, options.Overwrite, cancellationToken).ConfigureAwait(false);
+        }
+
+        return new SaveResult(diagnostics);
+    }
+
+    /// <summary>Refuses to write into the stream the set reads its other files from, which would destroy them.</summary>
+    private void ThrowIfSourceStream(Stream stream, string paramName)
+    {
+        if (_source is ZipTaskDataSource { SourceStream: { } sourceStream } && ReferenceEquals(sourceStream, stream))
+        {
+            throw new ArgumentException(
+                "The set cannot be saved into the stream it was loaded from, because its other files are still read from that stream. "
+                + "Save into another stream, or load with LoadOptions.Detach = true and set the stream's Position (e.g. to 0) before saving.",
+                paramName);
+        }
+    }
+
+    /// <summary>
+    /// Whether <paramref name="path"/> is the set's own folder: the folder it was loaded from, holding its
+    /// TASKDATA.XML. An XML file loaded under another name is not a task data folder, so its folder is not the set's.
+    /// </summary>
+    private bool IsOwnFolder(string path) => IsTaskDataName(FileNameOf(_taskDataOriginPath ?? string.Empty)) && IsOriginFolder(path);
+
+    /// <summary>
+    /// Whether <paramref name="path"/> is the folder that holds the XML file the set was loaded from. A path that is
+    /// spelled differently (in case, through a link or another drive mapping) is checked on the file system, so that
+    /// the own folder is never mistaken for another one: that would remove files the set does not carry, and the
+    /// reverse would update an unrelated folder in place.
+    /// </summary>
+    private bool IsOriginFolder(string path)
+    {
+        if (_origin is not DirectoryTaskDataSource || _originLocation is null)
+        {
+            return false;
+        }
+
+        // Only a folder that holds a file of the same name can be the own folder; others are not probed.
+        var canonical = StoragePaths.Canonical(path);
+        return string.Equals(canonical, _originLocation, StringComparison.Ordinal)
+            || (File.Exists(Path.Combine(canonical, FileNameOf(_taskDataOriginPath!))) && StoragePaths.IsSameFolder(canonical, _originLocation));
+    }
+
+    /// <summary>
+    /// Whether <paramref name="path"/> is the folder passed to load, which holds the set's folder further down (load
+    /// searches TASKDATA.XML at any depth). Saving there would put a second set next to the loaded one.
+    /// </summary>
+    private bool IsLoadFolderAboveTheSet(string path)
+    {
+        if (_origin is not DirectoryTaskDataSource source)
+        {
+            return false;
+        }
+
+        var root = StoragePaths.Canonical(source.RootPath);
+        var canonical = StoragePaths.Canonical(path);
+        if (string.Equals(root, _originLocation, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        // Only a folder that holds the set's folder at the same place can be the load folder; others are not probed.
+        return string.Equals(canonical, root, StringComparison.Ordinal)
+            || (Directory.Exists(Path.Combine(canonical, FolderOf(_taskDataOriginPath!).Replace('/', Path.DirectorySeparatorChar)))
+                && StoragePaths.IsSameFolder(canonical, root));
+    }
+
+    private IOException LoadFolderAboveTheSet(string path) => new(
+        $"The set was loaded from '{path}', but lies in '{_originLocation}'. Save it there, or call SaveAsync() without a location to save it back.");
+
+    /// <summary>
+    /// Whether <paramref name="path"/> is the zip file the set was loaded from. Case is ignored on every system: not
+    /// recognising the own zip would replace it as a whole and lose its entries that are not part of the set, while
+    /// mistaking another zip file for it, on a case-sensitive file system, replaces that file as it would anyway, only
+    /// with those entries added.
+    /// </summary>
+    private bool IsOwnZip(string path) =>
+        _origin is ZipTaskDataSource && _originLocation is not null && StoragePaths.IsSameFile(StoragePaths.Canonical(path), _originLocation);
+
+    /// <summary>Writes TASKDATA.XML into memory and collects the diagnostics, before anything is written to the target.</summary>
+    /// <param name="options">The save options.</param>
+    /// <param name="xmlOnly">Whether only TASKDATA.XML is written, leaving the set's other files out.</param>
+    /// <param name="keepsUnavailable">Whether the save goes over the own source, where unavailable files are kept unchanged.</param>
+    private (MemoryStream Xml, List<Diagnostic> Diagnostics) PrepareSave(SaveOptions options, bool xmlOnly, bool keepsUnavailable)
+    {
+        var xml = new MemoryStream();
+        var diagnostics = new List<Diagnostic>(TaskDataXml.Write(
+            TaskData, xml, new XmlWriteOptions(options.Normalize, options.DropUnknownContent, FilePath: TaskDataFileName)));
+
+        diagnostics.AddRange(_replacedText);
+        foreach (var file in _files.Where(f => !f.IsAvailable))
+        {
+            diagnostics.Add(Diagnostic.Create(
+                keepsUnavailable ? IsoXmlDiagnostics.UnavailableFileKept : IsoXmlDiagnostics.FileUnavailable,
+                new DiagnosticLocation(file.RelativePath),
+                file.RelativePath,
+                file.UnavailableReason));
+        }
+
+        var leftOut = _files.Count(f => f.IsAvailable);
+        if (xmlOnly && leftOut > 0)
+        {
+            diagnostics.Add(Diagnostic.Create(IsoXmlDiagnostics.FilesNotSavedWithXml, new DiagnosticLocation(TaskDataFileName), leftOut));
+        }
+
+        if (options.Strict)
+        {
+            _ = new SaveResult(diagnostics).ThrowIfErrors();
+        }
+
+        return (xml, diagnostics);
+    }
+
+    /// <summary>
+    /// Writes the set into a target. A new target gets TASKDATA.XML at its root and the available files next to it.
+    /// Over the set's own source (<paramref name="overOrigin"/>), the layout is kept: TASKDATA.XML and the set's
+    /// files at their original paths, and every other entry of the source copied unchanged, so nothing is lost.
+    /// </summary>
+    private async Task WriteFilesAsync(ITaskDataTarget target, MemoryStream xml, bool overOrigin, CancellationToken cancellationToken)
+    {
+        using (xml)
+        {
+            var taskDataPath = overOrigin ? _taskDataOriginPath! : TaskDataFileName;
+            var budget = new SizeBudget(_maxSetSize, "LoadOptions.MaxSetSize");
+            var unlimited = new SizeBudget(long.MaxValue, "LoadOptions.MaxSetSize");
+            var available = _files.Where(f => f.IsAvailable).ToList();
+            if (!overOrigin && (_source is null || available.Count == 0))
+            {
+                await WriteXmlAsync(target, taskDataPath, xml, cancellationToken).ConfigureAwait(false);
+                await target.CommitAsync(cancellationToken).ConfigureAwait(false);
+                return;
+            }
+
+            var setSession = await Batch.BeginAsync(_source!, cancellationToken).ConfigureAwait(false);
+            try
+            {
+                var written = new HashSet<string>(StringComparer.Ordinal);
+                if (overOrigin)
+                {
+                    var originSession = await Batch.BeginAsync(_origin!, cancellationToken).ConfigureAwait(false);
+                    try
+                    {
+                        var setFiles = available.ToDictionary(OriginPathOf, StringComparer.Ordinal);
+                        foreach (var entry in await _origin!.ListFilesAsync(cancellationToken).ConfigureAwait(false))
+                        {
+                            if (string.Equals(entry.Path, taskDataPath, StringComparison.Ordinal))
+                            {
+                                await WriteXmlAsync(target, taskDataPath, xml, cancellationToken).ConfigureAwait(false);
+                            }
+                            else if (setFiles.TryGetValue(entry.Path, out var file))
+                            {
+                                await CopySetFileAsync(setSession, file, target, entry.Path, budget, cancellationToken).ConfigureAwait(false);
+                            }
+                            else
+                            {
+                                // Not part of the set, or not available: kept as it is, whatever its size.
+                                try
+                                {
+                                    await CopyAsync(originSession, entry.Path, entry.Length, target, entry.Path, unlimited, cancellationToken).ConfigureAwait(false);
+                                }
+                                catch (IsoXmlFormatException ex)
+                                {
+                                    throw new IsoXmlFormatException(
+                                        ex.Message + $" It is not part of the set, but saving back to '{_originLocation}' keeps every such file unchanged, "
+                                        + "so it must be readable. Save the set elsewhere to leave it out.",
+                                        ex);
+                                }
+                            }
+
+                            _ = written.Add(entry.Path);
+                        }
+                    }
+                    finally
+                    {
+                        await originSession.DisposeAsync().ConfigureAwait(false);
+                    }
+                }
+
+                if (!written.Contains(taskDataPath))
+                {
+                    await WriteXmlAsync(target, taskDataPath, xml, cancellationToken).ConfigureAwait(false);
+                }
+
+                foreach (var file in available)
+                {
+                    var path = overOrigin ? OriginPathOf(file) : file.RelativePath;
+                    if (!written.Contains(path))
+                    {
+                        await CopySetFileAsync(setSession, file, target, path, budget, cancellationToken).ConfigureAwait(false);
+                    }
+                }
+            }
+            finally
+            {
+                await setSession.DisposeAsync().ConfigureAwait(false);
+            }
+
+            await target.CommitAsync(cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>
+    /// Updates the folder the set was loaded from in place: files of the set that are missing are written from the
+    /// set, then TASKDATA.XML is replaced under the name it has. Nothing else is touched or removed.
+    /// </summary>
+    private async Task UpdateOwnFolderAsync(string path, MemoryStream xml, CancellationToken cancellationToken)
+    {
+        var folder = new DirectoryTaskDataTarget(path, overwrite: true, updateInPlace: true);
+        using (xml)
+        await using (folder.ConfigureAwait(false))
+        {
+
+            // A set that reads its files from this folder has them here already; a detached set may hold files
+            // that were removed from the folder since.
+            if (!ReferenceEquals(_source, _origin))
+            {
+                var budget = new SizeBudget(_maxSetSize, "LoadOptions.MaxSetSize");
+                var session = await Batch.BeginAsync(_source!, cancellationToken).ConfigureAwait(false);
+                try
+                {
+                    foreach (var file in _files.Where(f => f.IsAvailable))
+                    {
+                        if (!File.Exists(StoragePaths.Resolve(folder.TargetPath, file.RelativePath)))
+                        {
+                            await CopyAsync(session, file.SourcePath, file.DeclaredLength, folder, file.RelativePath, budget, cancellationToken).ConfigureAwait(false);
+                        }
+                    }
+                }
+                finally
+                {
+                    await session.DisposeAsync().ConfigureAwait(false);
+                }
+            }
+
+            await WriteXmlAsync(folder, FileNameOf(_taskDataOriginPath!), xml, cancellationToken).ConfigureAwait(false);
+            await folder.CommitAsync(cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>Writes <paramref name="content"/> to a temporary file next to <paramref name="destination"/>, then moves it there.</summary>
+    private static async Task ReplaceFileAsync(string destination, Stream content, bool replace, CancellationToken cancellationToken)
+    {
+        var temp = Path.Combine(Path.GetDirectoryName(destination)!, StoragePaths.TempName(Path.GetFileName(destination)));
+        var keepTemp = false;
+        try
+        {
+            using (content)
+            {
+                var output = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, FileOptions.Asynchronous);
+                try
+                {
+                    await content.CopyToAsync(output, 81920, cancellationToken).ConfigureAwait(false);
+                }
+                finally
+                {
+                    await output.DisposeAsync().ConfigureAwait(false);
+                }
+            }
+
+            cancellationToken.ThrowIfCancellationRequested();
+            StoragePaths.MoveIntoPlace(temp, destination, replace);
+        }
+        catch (NewContentKeptException)
+        {
+            keepTemp = true;
+            throw;
+        }
+        finally
+        {
+            try
+            {
+                if (!keepTemp)
+                {
+                    File.Delete(temp);
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // A leftover temporary file is ignored when sets are loaded.
+            }
+        }
+    }
+
+    private static async Task WriteXmlAsync(ITaskDataTarget target, string path, MemoryStream xml, CancellationToken cancellationToken)
+    {
+        var output = await target.CreateAsync(path, cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await output.WriteChunkAsync(xml.GetBuffer(), 0, (int)xml.Length, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            await output.DisposeAsync().ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>
+    /// Copies a file of the set into a target. If a file read from the source is damaged or exceeds the size limit,
+    /// the save fails; the error says how to save the set without it.
+    /// </summary>
+    private async Task CopySetFileAsync(
+        IReadSession session, SetFile file, ITaskDataTarget target, string targetPath, SizeBudget budget, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await CopyAsync(session, file.SourcePath, file.DeclaredLength, target, targetPath, budget, cancellationToken).ConfigureAwait(false);
+        }
+        catch (IsoXmlFormatException ex) when (ReferenceEquals(_source, _origin))
+        {
+            throw new IsoXmlFormatException(ex.Message + DetachHint, ex);
+        }
+        catch (IsoXmlLimitExceededException ex) when (ReferenceEquals(_source, _origin))
+        {
+            throw new IsoXmlLimitExceededException(ex.Message + DetachHint, ex.LimitName, ex.Limit, ex);
+        }
+    }
+
+    private const string DetachHint =
+        " To save the set without such files, load it with LoadOptions.Detach = true, which leaves them out and reports them.";
+
+    /// <summary>Copies a file from a source into a target, checking its declared length and counting it against the budget.</summary>
+    private static async Task CopyAsync(
+        IReadSession session, string sourcePath, long? declaredLength, ITaskDataTarget target, string targetPath, SizeBudget budget, CancellationToken cancellationToken)
+    {
+        var input = await session.OpenReadAsync(sourcePath, cancellationToken).ConfigureAwait(false);
+        var counted = new CountingReadStream(input, sourcePath, declaredLength, long.MaxValue, "LoadOptions.MaxSetSize", budget);
+        try
+        {
+            var copy = await target.CreateAsync(targetPath, cancellationToken).ConfigureAwait(false);
+            try
+            {
+                await counted.CopyToAsync(copy, 81920, cancellationToken).ConfigureAwait(false);
+            }
+            finally
+            {
+                await copy.DisposeAsync().ConfigureAwait(false);
+            }
+        }
+        finally
+        {
+            await counted.DisposeAsync().ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>The path of a set file in the source it was loaded from: next to the original TASKDATA.XML.</summary>
+    private string OriginPathOf(SetFile file) => FolderOf(_taskDataOriginPath!) + file.RelativePath;
+}

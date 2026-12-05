@@ -6,19 +6,9 @@ using AgriSharp.IsoXml.Model;
 
 namespace AgriSharp.IsoXml.Serialization;
 
-/// <summary>How values and child order are written.</summary>
-internal enum XmlWriteMode
-{
-    /// <summary>The output equals the input except for whitespace and attribute order.</summary>
-    Preserve,
-
-    /// <summary>Canonical element order and standard formatting.</summary>
-    Normalize,
-}
-
 /// <summary>Options for writing one XML file.</summary>
 internal sealed record XmlWriteOptions(
-    XmlWriteMode Mode = XmlWriteMode.Preserve,
+    bool Normalize = false,
     bool DropUnknownContent = false,
     IsoVersion? Version = null,
     string? FilePath = null);
@@ -30,7 +20,7 @@ internal sealed class WriteContext(IsoVersion version, XmlWriteOptions options)
 
     public XmlWriteOptions Options { get; } = options;
 
-    public bool Preserve => Options.Mode == XmlWriteMode.Preserve;
+    public bool Preserve => !Options.Normalize;
 
     public List<Diagnostic> Diagnostics { get; } = [];
 
