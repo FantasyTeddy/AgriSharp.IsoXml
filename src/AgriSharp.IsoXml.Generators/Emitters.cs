@@ -94,6 +94,15 @@ internal static class ElementEmitter
                         c.Close();
                     }
 
+                    if (a.Kind == AttrKind.Double)
+                    {
+                        c.Open(a.NonNullable
+                            ? "if (!" + Ser + ".ValueFormat.IsFinite(value))"
+                            : "if (value is { } d && !" + Ser + ".ValueFormat.IsFinite(d))");
+                        c.Line("throw new global::System.ArgumentOutOfRangeException(nameof(value), value, \"Task data has no NaN or infinite values.\");");
+                        c.Close();
+                    }
+
                     if (a.Kind == AttrKind.String)
                     {
                         // Non-nullable string: guard callers without nullable analysis.
@@ -163,6 +172,7 @@ internal static class ElementEmitter
                 AttrKind.Id => Ser + ".ValueReader.ReadId(this, \"" + a.XmlName + "\", value, \"" + e.Code + "\", context)",
                 AttrKind.Ref => Ser + ".ValueReader.ReadRef<" + a.TargetType + ">(" + args + ")",
                 AttrKind.Enum => "global::" + a.Converter + ".Read(" + args + ")",
+                AttrKind.Double => Ser + ".ValueReader.ReadDouble(this, \"" + a.XmlName + "\", value, " + Digits(a) + ", context)",
                 _ => Ser + ".ValueReader.Read" + a.Kind + "(" + args + ")",
             };
             if (!a.NonNullable)
@@ -193,6 +203,8 @@ internal static class ElementEmitter
         c.Close();
         c.Line();
     }
+
+    private static string Digits(AttrModel a) => a.FractionDigits.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     private static void EmitMissingRequired(CodeBuilder c, ElementModel e)
     {
@@ -254,6 +266,8 @@ internal static class ElementEmitter
                 (AttrKind.Id, _) => a.FieldName + "?.ToString()",
                 (AttrKind.Enum, false) => a.FieldName + " is { } v_" + a.XmlName + " ? global::" + a.Converter + ".Format(v_" + a.XmlName + ") : null",
                 (AttrKind.Enum, true) => present + " ? global::" + a.Converter + ".Format(" + a.FieldName + ") : null",
+                (AttrKind.Double, false) => a.FieldName + " is { } v_" + a.XmlName + " ? " + Ser + ".ValueFormat.Format(v_" + a.XmlName + ", " + Digits(a) + ") : null",
+                (AttrKind.Double, true) => present + " ? " + Ser + ".ValueFormat.Format(" + a.FieldName + ", " + Digits(a) + ") : null",
                 (_, false) => a.FieldName + " is { } v_" + a.XmlName + " ? " + Ser + ".ValueFormat.Format(v_" + a.XmlName + ") : null",
                 (_, true) => present + " ? " + Ser + ".ValueFormat.Format(" + a.FieldName + ") : null",
             };

@@ -32,6 +32,12 @@ internal sealed class IsoAttrAttribute(string name) : Attribute
 
     /// <summary>The maximum length of a string value, or 0 if there is none.</summary>
     public int MaxLength { get; set; }
+
+    /// <summary>
+    /// For a <see cref="double"/> that maps an <c>xs:decimal</c>: the XSD's <c>fractionDigits</c>, to which the value is
+    /// rounded when written. -1 (the default) writes the shortest text that reads back as the same value.
+    /// </summary>
+    public int FractionDigits { get; set; } = -1;
 }
 
 /// <summary>Maps a partial <see cref="Model.IsoList{T}"/> property to child elements of the list's element type.</summary>

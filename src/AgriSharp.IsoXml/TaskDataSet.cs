@@ -17,8 +17,8 @@ namespace AgriSharp.IsoXml;
 /// <para>
 /// The other files are those directly next to <c>TASKDATA.XML</c>; subfolders are not part of the set.
 /// <see cref="Files"/> lists them, reads them, and adds, replaces or removes them.
-/// When a single XML file is loaded by its path, only the files it references belong to the set;
-/// this version does not resolve references to other files yet.
+/// When a single XML file is loaded by its path, only the files it references belong to the set: the files of its
+/// TimeLogs (<c>TLG</c>), grids (<c>GRD</c>) and attached files (<c>AFE</c>).
 /// </para>
 /// <para>
 /// A set is saved as a folder or a zip archive with <c>TASKDATA.XML</c> at its root, next to the other files, or as

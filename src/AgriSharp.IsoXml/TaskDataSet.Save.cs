@@ -425,9 +425,11 @@ public sealed partial class TaskDataSet
     /// <param name="keepsUnavailable">Whether the save goes over the own source, where unavailable files are kept unchanged.</param>
     private (MemoryStream Xml, List<Diagnostic> Diagnostics) PrepareSave(SaveOptions options, bool xmlOnly, bool keepsUnavailable)
     {
+        CorrectStatedLengths();
         var xml = new MemoryStream();
         var diagnostics = new List<Diagnostic>(TaskDataXml.Write(
             TaskData, xml, new XmlWriteOptions(options.Normalize, options.DropUnknownContent, FilePath: TaskDataFileName)));
+        ReportMissingFiles(diagnostics, TaskDataFileName);
 
         diagnostics.AddRange(_replacedText);
         foreach (var file in _files.Where(f => !f.IsAvailable))

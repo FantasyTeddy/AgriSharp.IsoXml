@@ -1,0 +1,143 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using AgriSharp.IsoXml.Diagnostics;
+using AgriSharp.IsoXml.Model;
+using AgriSharp.IsoXml.Serialization;
+using AgriSharp.IsoXml.Storage;
+
+namespace AgriSharp.IsoXml;
+
+public sealed partial class TaskDataSet
+{
+    /// <summary>
+    /// The files the model references: the header and binary file of each TimeLog, the binary file of each grid, and
+    /// each attached file. This is the only place that knows which elements reference files, so it must walk every
+    /// place where such an element can occur. An element without a file name (reported as a missing attribute)
+    /// references nothing. A name that cannot be a file name next to TASKDATA.XML is still listed, so that it is
+    /// reported as missing; it never matches a file.
+    /// </summary>
+    private static IEnumerable<FileReference> FileReferencesOf(IsoTaskData root)
+    {
+        foreach (var attached in root.AttachedFiles)
+        {
+            if (attached.FileNameWithExtension.Length > 0)
+            {
+                yield return new FileReference(attached, attached.FileNameWithExtension, attached);
+            }
+        }
+
+        foreach (var task in root.Tasks)
+        {
+            foreach (var timeLog in task.TimeLogs.Where(t => t.FileName.Length > 0))
+            {
+                yield return new FileReference(timeLog, timeLog.FileName + ".XML", LengthOf: null);
+                yield return new FileReference(timeLog, timeLog.FileName + ".BIN", timeLog);
+            }
+
+            foreach (var grid in task.Grids.Where(g => g.FileName.Length > 0))
+            {
+                yield return new FileReference(grid, grid.FileName + ".BIN", grid);
+            }
+        }
+    }
+
+    /// <summary>Why a referenced name cannot be a file next to TASKDATA.XML, or <see langword="null"/> if it can.</summary>
+    private static string? UnusableReason(string fileName) =>
+        StoragePaths.UnportableReason(fileName)
+        ?? (IsTaskDataName(fileName) ? "It is the name of the set's XML file." : null);
+
+    /// <summary>The file a reference names, matched ignoring case; a set never has two names that differ only in case.</summary>
+    private SetFile? FindReferencedFile(string fileName) => UnusableReason(fileName) is null ? FindFile(fileName) : null;
+
+    /// <summary>The referenced files with a stated length, the file if the set has it, and its actual length if known.</summary>
+    private IEnumerable<(FileReference Reference, SetFile? File, long? Actual)> StatedLengths() =>
+        FileReferencesOf(TaskData)
+            .Where(r => r.LengthOf?.FileLength is not null)
+            .Select(r => FindReferencedFile(r.FileName) is { IsAvailable: true } file
+                ? (r, file, Describe(file).Length)
+                : (r, (SetFile?)null, (long?)null));
+
+    /// <summary>Reports each referenced file the set does not contain: an error, as the set is incomplete.</summary>
+    private void ReportMissingFiles(List<Diagnostic> diagnostics, string taskDataPath)
+    {
+        foreach (var reference in FileReferencesOf(TaskData))
+        {
+            if (FindReferencedFile(reference.FileName) is not null)
+            {
+                continue;
+            }
+
+            var element = ElementLocation.Describe(reference.Element);
+            var remedy = UnusableReason(reference.FileName) is { } reason
+                ? $"'{reference.FileName}' cannot be the name of a file of the set: {reason.TrimEnd('.')}"
+                : $"add the file with TaskDataSet.Files.Set, or remove the {element}";
+            diagnostics.Add(Diagnostic.Create(
+                IsoXmlDiagnostics.ReferencedFileMissing, ElementLocation.For(reference.Element, taskDataPath), element, reference.FileName, remedy));
+        }
+    }
+
+    /// <summary>Reports each stated length that does not match its file: a warning, as the file may be damaged.</summary>
+    private void ReportLengthMismatches(List<Diagnostic> diagnostics, string taskDataPath)
+    {
+        foreach (var (reference, file, actual) in StatedLengths())
+        {
+            if (actual is { } length && length != reference.LengthOf!.FileLength)
+            {
+                diagnostics.Add(Diagnostic.Create(
+                    IsoXmlDiagnostics.FileLengthMismatch,
+                    ElementLocation.For(reference.Element, taskDataPath),
+                    ElementLocation.Describe(reference.Element),
+                    reference.LengthOf.FileLength!.Value,
+                    file!.RelativePath,
+                    length));
+            }
+        }
+    }
+
+    /// <summary>Sets each stated length to the actual length of its file, where it is known and can be stated.</summary>
+    private void CorrectStatedLengths()
+    {
+        foreach (var (reference, _, actual) in StatedLengths().ToList())
+        {
+            if (actual is { } length && length != reference.LengthOf!.FileLength && length <= MaxStatedLength)
+            {
+                reference.LengthOf.FileLength = (uint)length;
+            }
+        }
+    }
+
+    /// <summary>The largest length the standard allows in a file length attribute.</summary>
+    private const long MaxStatedLength = 4294967294;
+
+    /// <summary>
+    /// The files next to a single XML file loaded by its path that it references, matched ignoring case (an exact match
+    /// first). Other files next to it are not part of the set.
+    /// </summary>
+    private static List<SetFile> ReferencedFilesNextTo(IsoTaskData root, IReadOnlyList<string> namesNextTo)
+    {
+        var files = new List<SetFile>();
+        foreach (var name in FileReferencesOf(root).Select(r => r.FileName).Where(n => UnusableReason(n) is null))
+        {
+            if (files.Any(f => string.Equals(f.RelativePath, name, StringComparison.OrdinalIgnoreCase)))
+            {
+                continue;
+            }
+
+            var match = namesNextTo.FirstOrDefault(n => string.Equals(n, name, StringComparison.Ordinal))
+                ?? namesNextTo.FirstOrDefault(n => string.Equals(n, name, StringComparison.OrdinalIgnoreCase));
+            if (match is not null)
+            {
+                files.Add(new SetFile(match, match, declaredLength: null));
+            }
+        }
+
+        return files;
+    }
+
+    /// <summary>A file that an element references.</summary>
+    /// <param name="Element">The element, e.g. a TLG.</param>
+    /// <param name="FileName">The file name with extension, as the element names it.</param>
+    /// <param name="LengthOf">The element, if its file length attribute refers to this file.</param>
+    private readonly record struct FileReference(IsoElement Element, string FileName, IStatesFileLength? LengthOf);
+}

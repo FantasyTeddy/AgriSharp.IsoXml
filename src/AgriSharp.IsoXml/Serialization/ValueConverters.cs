@@ -1,4 +1,6 @@
+using System;
 using System.Globalization;
+using System.Text;
 using System.Xml;
 using AgriSharp.IsoXml.Diagnostics;
 using AgriSharp.IsoXml.Model;
@@ -82,6 +84,26 @@ internal static class ValueReader
         return null;
     }
 
+    /// <summary>
+    /// Reads a number. <paramref name="fractionDigits"/> is the XSD's <c>fractionDigits</c> of an <c>xs:decimal</c>, or
+    /// -1 for an <c>xs:double</c>; it decides the canonical spelling, so that other spellings are kept as written.
+    /// </summary>
+    public static double? ReadDouble(IsoElement e, string attribute, string text, int fractionDigits, ReadContext context)
+    {
+        // xs:decimal has no exponent; neither allows surrounding whitespace, as for the integer types.
+        var style = fractionDigits == ValueFormat.Shortest
+            ? NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint | NumberStyles.AllowExponent
+            : NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint;
+        if (double.TryParse(text, style, CultureInfo.InvariantCulture, out var value) && ValueFormat.IsFinite(value))
+        {
+            ReadContext.KeepRawIfDifferent(e, attribute, text, ValueFormat.Format(value, fractionDigits));
+            return value;
+        }
+
+        context.ReportInvalid(e, attribute, text, fractionDigits == ValueFormat.Shortest ? "double" : "decimal");
+        return null;
+    }
+
     /// <summary>Reads the element's own ID; the type code must match the element.</summary>
     public static IsoId? ReadId(IsoElement e, string attribute, string text, string expectedCode, ReadContext context)
     {
@@ -124,6 +146,111 @@ internal static class ValueFormat
     public static string Format(long value) => value.ToString(CultureInfo.InvariantCulture);
 
     public static string Format(ulong value) => value.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>The <c>fractionDigits</c> value that stands for an <c>xs:double</c>: the shortest text that reads back.</summary>
+    public const int Shortest = -1;
+
+    /// <summary>Whether a number can be written: <c>NaN</c> and infinities are not used in task data.</summary>
+    public static bool IsFinite(double value) => !double.IsNaN(value) && !double.IsInfinity(value);
+
+    /// <summary>
+    /// Formats a finite number without exponent, as many task data readers do not accept one: rounded to at most
+    /// <paramref name="fractionDigits"/> for an <c>xs:decimal</c>, or for an <c>xs:double</c>
+    /// (<see cref="Shortest"/>) the shortest text that reads back as the same value. A decimal keeps 15 significant
+    /// digits, the precision of a double, so that the text is the same on every runtime.
+    /// </summary>
+    public static string Format(double value, int fractionDigits)
+    {
+        string text;
+        if (fractionDigits == Shortest)
+        {
+            text = ExpandExponent(ShortestRoundTrip(value));
+        }
+        else if (Math.Abs(value) < 7.9e27)
+        {
+            var rounded = Math.Round((decimal)value, Math.Min(fractionDigits, 28), MidpointRounding.AwayFromZero);
+            text = rounded.ToString("F" + Math.Min(fractionDigits, 28).ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
+            if (fractionDigits > 0)
+            {
+                text = text.TrimEnd('0').TrimEnd('.');
+            }
+        }
+        else
+        {
+            // Beyond decimal's range a value has no fraction digits a double could hold.
+            text = ExpandExponent(ShortestRoundTrip(value));
+        }
+
+        return text == "-0" ? "0" : text;
+    }
+
+    private static string ShortestRoundTrip(double value)
+    {
+#if NETCOREAPP3_0_OR_GREATER
+        return value.ToString("R", CultureInfo.InvariantCulture);
+#else
+        // "R" of .NET Framework does not always read back; try 15 digits, then 17, which always do.
+        var text = value.ToString("G15", CultureInfo.InvariantCulture);
+        return double.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture).Equals(value)
+            ? text
+            : value.ToString("G17", CultureInfo.InvariantCulture);
+#endif
+    }
+
+    /// <summary>Rewrites a number such as <c>-1.5E-05</c> as <c>-0.000015</c>.</summary>
+    private static string ExpandExponent(string text)
+    {
+        var e = text.IndexOfAny(['E', 'e']);
+        if (e < 0)
+        {
+            return text;
+        }
+
+        // The digits of the mantissa, and where the decimal point sits among them.
+        var negative = text[0] == '-';
+        var digits = new StringBuilder();
+        var point = -1;
+        for (var i = negative ? 1 : 0; i < e; i++)
+        {
+            if (text[i] == '.')
+            {
+                point = digits.Length;
+            }
+            else
+            {
+                _ = digits.Append(text[i]);
+            }
+        }
+
+        if (point < 0)
+        {
+            point = digits.Length;
+        }
+
+        var exponentSign = text[e + 1] == '-' ? -1 : 1;
+        var exponent = 0;
+        for (var i = text[e + 1] is '-' or '+' ? e + 2 : e + 1; i < text.Length; i++)
+        {
+            exponent = (exponent * 10) + (text[i] - '0');
+        }
+
+        point += exponentSign * exponent;
+        var result = new StringBuilder(negative ? "-" : string.Empty);
+        if (point <= 0)
+        {
+            _ = result.Append("0.").Append('0', -point).Append(digits);
+        }
+        else if (point >= digits.Length)
+        {
+            _ = result.Append(digits).Append('0', point - digits.Length);
+        }
+        else
+        {
+            _ = result.Append(digits.ToString(0, point)).Append('.').Append(digits.ToString(point, digits.Length - point));
+        }
+
+        return result.ToString();
+    }
 }
 
 /// <summary>Writes attribute values. Called by generated code.</summary>

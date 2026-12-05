@@ -186,14 +186,14 @@ public static class IsoXmlDiagnostics
         DiagnosticCategory.Files);
 
     /// <summary>
-    /// ISOX5008: a single XML file (usually <c>TASKDATA.XML</c>) was loaded by its path and other files lie next to it. They are not part
-    /// of the set (only files it references are, and this version does not resolve references yet), so saving the set
-    /// elsewhere leaves them behind. Load the folder to include them.
+    /// ISOX5008: a single XML file (usually <c>TASKDATA.XML</c>) was loaded by its path and files lie next to it that it
+    /// does not reference. They are not part of the set (only the files of its TimeLogs, grids and attached files are),
+    /// so saving the set elsewhere leaves them behind. Load the folder to include them.
     /// </summary>
     public static DiagnosticDescriptor FilesNextToSingleTaskData { get; } = new(
         "ISOX5008",
         "Files next to a single TASKDATA.XML are not part of the set",
-        "{0} file(s) next to '{1}' are not part of the set and are not saved with it elsewhere; load the folder to include them",
+        "{0} file(s) next to '{1}' are not referenced by it, so they are not part of the set and are not saved with it elsewhere; load the folder to include them",
         DiagnosticSeverity.Warning,
         DiagnosticCategory.Files);
 
@@ -229,6 +229,29 @@ public static class IsoXmlDiagnostics
         "ISOX5012",
         "Leftover file not removed",
         "The file '{0}' could not be removed from the folder ({1}); it will be read as part of the set when the folder is loaded",
+        DiagnosticSeverity.Warning,
+        DiagnosticCategory.Files);
+
+    /// <summary>
+    /// ISOX5013: an element references a file that the set does not contain, e.g. a TimeLog whose <c>.BIN</c> file is
+    /// missing. Reported when loading and on every save, since the saved set is incomplete. Add the file with
+    /// <see cref="TaskDataSetFiles.Set(string, byte[])"/>, or remove the element.
+    /// </summary>
+    public static DiagnosticDescriptor ReferencedFileMissing { get; } = new(
+        "ISOX5013",
+        "Referenced file missing",
+        "{0} references the file '{1}', which the set does not contain; {2}",
+        DiagnosticSeverity.Error,
+        DiagnosticCategory.Files);
+
+    /// <summary>
+    /// ISOX5014: an element states a file length that differs from the length of the file, which may be damaged or
+    /// replaced. Saving sets the stated length to the actual one, unless it is longer than an attribute can state.
+    /// </summary>
+    public static DiagnosticDescriptor FileLengthMismatch { get; } = new(
+        "ISOX5014",
+        "Stated file length differs",
+        "{0} states a length of {1} bytes for '{2}', but the file has {3} bytes; saving states the actual length, if it is at most 4294967294 bytes",
         DiagnosticSeverity.Warning,
         DiagnosticCategory.Files);
 }

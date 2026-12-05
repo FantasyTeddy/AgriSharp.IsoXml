@@ -147,6 +147,7 @@ internal static class ModelParser
                 case SpecialType.System_UInt32: kind = AttrKind.UInt32; break;
                 case SpecialType.System_Int64: kind = AttrKind.Int64; break;
                 case SpecialType.System_UInt64: kind = AttrKind.UInt64; break;
+                case SpecialType.System_Double: kind = AttrKind.Double; break;
                 default:
                     diagnostics.Add(Error("ISOXGEN003", $"Property '{property.Name}' has unsupported type '{propertyType}'.", property));
                     return null;
@@ -168,6 +169,13 @@ internal static class ModelParser
             return null;
         }
 
+        var fractionDigits = data.NamedArguments.FirstOrDefault(a => a.Key == "FractionDigits").Value.Value is int digits ? digits : -1;
+        if (fractionDigits != -1 && (kind != AttrKind.Double || fractionDigits < 0))
+        {
+            diagnostics.Add(Error("ISOXGEN009", $"Property '{property.Name}': FractionDigits applies only to a double, and must not be negative.", property));
+            return null;
+        }
+
         var bit = nullable ? -1 : nextBit++;
         var setter = property.SetMethod;
         return new AttrModel(
@@ -184,7 +192,8 @@ internal static class ModelParser
             setter is not null && setter.DeclaredAccessibility != property.DeclaredAccessibility ? Keyword(setter.DeclaredAccessibility) : null,
             setter is not null,
             !nullable,
-            bit);
+            bit,
+            fractionDigits);
     }
 
     private static ChildModel? ParseChild(IPropertySymbol property, List<DiagnosticInfo> diagnostics)

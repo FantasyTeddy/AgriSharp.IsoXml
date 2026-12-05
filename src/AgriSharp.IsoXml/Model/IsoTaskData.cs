@@ -42,6 +42,10 @@ public sealed partial class IsoTaskData : IsoElement
     [IsoAttr("lang", Since = IsoVersion.V4, MaxLength = 32)]
     public partial string? Language { get; set; }
 
+    /// <summary>The attached files (<c>AFE</c>, version 4).</summary>
+    [IsoChild]
+    public partial IsoList<IsoAttachedFile> AttachedFiles { get; }
+
     /// <summary>The customers (<c>CTR</c>).</summary>
     [IsoChild]
     public partial IsoList<IsoCustomer> Customers { get; }

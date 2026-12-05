@@ -20,6 +20,7 @@ internal enum AttrKind
     UInt32,
     Int64,
     UInt64,
+    Double,
     Id,
     Ref,
     Enum,
@@ -49,7 +50,8 @@ internal sealed record AttrModel(
     string? SetterAccessibility,
     bool HasSetter,
     bool NonNullable,
-    int Bit)
+    int Bit,
+    int FractionDigits)
 {
     /// <summary>The presence bit as a C# expression, e.g. <c>1u &lt;&lt; 2</c>; only for non-nullable attributes.</summary>
     public string Mask => "(1u << " + Bit.ToString(System.Globalization.CultureInfo.InvariantCulture) + ")";

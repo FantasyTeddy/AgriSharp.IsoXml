@@ -17,8 +17,8 @@ public sealed partial class TaskDataSet
     /// Loads a set from a folder, a zip file, or a single XML file. In a folder or archive, the
     /// <c>TASKDATA.XML</c> closest to the root is used, at any depth, together with the files next to it.
     /// A single XML file (a path ending in <c>.xml</c>, usually <c>TASKDATA.XML</c>, but any name is accepted) is the
-    /// set's <c>TASKDATA.XML</c> and brings only the files it references; this version does not resolve references to
-    /// other files yet, so it brings none. Load the folder to include them.
+    /// set's <c>TASKDATA.XML</c> and brings only the files next to it that it references: the TimeLogs, grids and
+    /// attached files. Load the folder to include the other files.
     /// </summary>
     /// <exception cref="FileNotFoundException">The path does not exist.</exception>
     /// <exception cref="ArgumentException">The path is a file that is neither a zip file nor an XML file (ending in <c>.xml</c>).</exception>
@@ -149,21 +149,18 @@ public sealed partial class TaskDataSet
 
         TaskDataFile taskDataFile;
         List<SetFile> files;
+        List<string>? namesNextTo = null;
         if (singleTaskData is not null)
         {
-            // Files referenced from TASKDATA.XML belong here; the model does not know any file references yet.
+            // The files it references belong to the set; they are chosen once the XML is read.
             taskDataFile = singleTaskData;
             files = [];
             if (source is DirectoryTaskDataSource folder)
             {
-                var nextTo = Directory.EnumerateFiles(folder.RootPath)
+                namesNextTo = Directory.EnumerateFiles(folder.RootPath)
                     .Select(f => Path.GetFileName(f)!)
-                    .Count(name => !string.Equals(name, taskDataFile.Path, StringComparison.Ordinal) && !StoragePaths.IsInTempFolder(name));
-                if (nextTo > 0)
-                {
-                    diagnostics.Add(Diagnostic.Create(
-                        IsoXmlDiagnostics.FilesNextToSingleTaskData, new DiagnosticLocation(taskDataFile.Path), nextTo, taskDataFile.Path));
-                }
+                    .Where(name => !string.Equals(name, taskDataFile.Path, StringComparison.Ordinal) && !StoragePaths.IsInTempFolder(name))
+                    .ToList();
             }
         }
         else
@@ -213,6 +210,17 @@ public sealed partial class TaskDataSet
         // References are resolved once for the whole set, so that later all XML files of a set take part.
         ReferenceResolver.Resolve(parsed.Root, diagnostics, taskDataFile.Path);
 
+        if (namesNextTo is not null)
+        {
+            files = ReferencedFilesNextTo(parsed.Root, namesNextTo);
+            var notReferenced = namesNextTo.Count(n => !files.Any(f => string.Equals(f.RelativePath, n, StringComparison.Ordinal)));
+            if (notReferenced > 0)
+            {
+                diagnostics.Add(Diagnostic.Create(
+                    IsoXmlDiagnostics.FilesNextToSingleTaskData, new DiagnosticLocation(taskDataFile.Path), notReferenced, taskDataFile.Path));
+            }
+        }
+
         var readFrom = options.Detach
             ? await DetachAsync(source, files, options.MaxSetSize - bytes.Count, diagnostics, cancellationToken).ConfigureAwait(false)
             : source;
@@ -222,6 +230,9 @@ public sealed partial class TaskDataSet
         {
             set._replacedText.Add(replacedText);
         }
+
+        set.ReportMissingFiles(diagnostics, taskDataFile.Path);
+        set.ReportLengthMismatches(diagnostics, taskDataFile.Path);
 
         var result = new LoadResult(set, diagnostics);
         return options.Strict ? result.ThrowIfErrors() : result;
