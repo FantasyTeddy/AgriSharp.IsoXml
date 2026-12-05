@@ -57,6 +57,8 @@ internal static class ElementEmitter
         EmitProperties(c, e);
         EmitMetadata(c, e);
         EmitReadAttribute(c, e);
+        EmitMissingRequired(c, e);
+        EmitKnownNames(c, e);
         EmitWriteAttributes(c, e);
         EmitChildren(c, e);
         EmitReferences(c, e);
@@ -70,14 +72,15 @@ internal static class ElementEmitter
     {
         foreach (var a in e.Attributes)
         {
-            c.Line("private " + a.PropertyType + " " + a.FieldName + ";");
+            var initializer = a.NonNullable && a.Kind == AttrKind.String ? " = string.Empty" : string.Empty;
+            c.Line("private " + a.PropertyType + " " + a.FieldName + initializer + ";");
             c.Line();
             c.Open(a.Accessibility + " partial " + a.PropertyType + " " + a.PropertyName);
             c.Line("get => " + a.FieldName + ";");
             if (a.HasSetter)
             {
                 var setter = (a.SetterAccessibility is null ? string.Empty : a.SetterAccessibility + " ") + "set";
-                if (a.Kind == AttrKind.String)
+                if (a.Kind == AttrKind.String && !a.NonNullable)
                 {
                     c.Line(setter + " => " + a.FieldName + " = value;");
                 }
@@ -91,8 +94,26 @@ internal static class ElementEmitter
                         c.Close();
                     }
 
-                    c.Line(a.FieldName + " = value;");
-                    c.Line("ClearRawValue(\"" + a.XmlName + "\");");
+                    if (a.Kind == AttrKind.String)
+                    {
+                        // Non-nullable string: guard callers without nullable analysis.
+                        c.Line(a.FieldName + " = value ?? throw new global::System.ArgumentNullException(nameof(value));");
+                    }
+                    else
+                    {
+                        c.Line(a.FieldName + " = value;");
+                    }
+
+                    if (a.NonNullable)
+                    {
+                        c.Line("PresenceMask |= " + a.Mask + ";");
+                    }
+
+                    if (a.Kind != AttrKind.String)
+                    {
+                        c.Line("ClearRawValue(\"" + a.XmlName + "\");");
+                    }
+
                     c.Close();
                 }
             }
@@ -144,10 +165,74 @@ internal static class ElementEmitter
                 AttrKind.Enum => "global::" + a.Converter + ".Read(" + args + ")",
                 _ => Ser + ".ValueReader.Read" + a.Kind + "(" + args + ")",
             };
-            c.Line("    " + a.FieldName + " = " + read + ";");
+            if (!a.NonNullable)
+            {
+                c.Line("    " + a.FieldName + " = " + read + ";");
+            }
+            else if (a.Kind == AttrKind.String)
+            {
+                c.Line("    " + a.FieldName + " = value;");
+                c.Line("    PresenceMask |= " + a.Mask + ";");
+            }
+            else
+            {
+                // Missing or invalid values leave the default and the bit clear; the raw text is kept by the reader.
+                c.Line("    if (" + read + " is { } r_" + a.XmlName + ")");
+                c.Line("    {");
+                c.Line("        " + a.FieldName + " = r_" + a.XmlName + ";");
+                c.Line("        PresenceMask |= " + a.Mask + ";");
+                c.Line("    }");
+            }
+
             c.Line("    return true;");
         }
 
+        c.Line("default:");
+        c.Line("    return false;");
+        c.Close();
+        c.Close();
+        c.Line();
+    }
+
+    private static void EmitMissingRequired(CodeBuilder c, ElementModel e)
+    {
+        c.Open("internal override void ReportMissingRequiredAttributes(" + Ser + ".ReadContext context)");
+        foreach (var a in e.Attributes.Where(a => a.Required))
+        {
+            var unset = a.NonNullable ? "(PresenceMask & " + a.Mask + ") == 0" : a.FieldName + " is null";
+            c.Open("if (" + unset + " && GetRawValue(\"" + a.XmlName + "\") is null)");
+            c.Line("context.Report(global::AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.MissingRequiredAttribute, \"" + e.Code + "\", \"" + a.XmlName + "\");");
+            c.Close();
+        }
+
+        c.Close();
+        c.Line();
+    }
+
+    private static void EmitKnownNames(CodeBuilder c, ElementModel e)
+    {
+        EmitNameSwitch(c, "IsKnownAttribute", "name", e.Attributes.Select(a => a.XmlName));
+        EmitNameSwitch(c, "IsKnownChildCode", "code", e.Children.Select(ch => ch.Code));
+    }
+
+    private static void EmitNameSwitch(CodeBuilder c, string method, string parameter, System.Collections.Generic.IEnumerable<string> names)
+    {
+        c.Open("internal override bool " + method + "(string " + parameter + ")");
+        if (!names.Any())
+        {
+            c.Line("return false;");
+            c.Close();
+            c.Line();
+            return;
+        }
+
+        c.Open("switch (" + parameter + ")");
+        foreach (var name in names)
+        {
+            c.Line("case \"" + name + "\":");
+        }
+
+        c.Line("    return true;");
         c.Line("default:");
         c.Line("    return false;");
         c.Close();
@@ -161,12 +246,16 @@ internal static class ElementEmitter
         foreach (var a in e.Attributes)
         {
             var required = a.Required ? "true" : "false";
-            var formatted = a.Kind switch
+            var present = "(PresenceMask & " + a.Mask + ") != 0";
+            var formatted = (a.Kind, a.NonNullable) switch
             {
-                AttrKind.String => a.FieldName,
-                AttrKind.Id => a.FieldName + "?.ToString()",
-                AttrKind.Enum => a.FieldName + " is { } v_" + a.XmlName + " ? global::" + a.Converter + ".Format(v_" + a.XmlName + ") : null",
-                _ => a.FieldName + " is { } v_" + a.XmlName + " ? " + Ser + ".ValueFormat.Format(v_" + a.XmlName + ") : null",
+                (AttrKind.String, false) => a.FieldName,
+                (AttrKind.String, true) => present + " ? " + a.FieldName + " : null",
+                (AttrKind.Id, _) => a.FieldName + "?.ToString()",
+                (AttrKind.Enum, false) => a.FieldName + " is { } v_" + a.XmlName + " ? global::" + a.Converter + ".Format(v_" + a.XmlName + ") : null",
+                (AttrKind.Enum, true) => present + " ? global::" + a.Converter + ".Format(" + a.FieldName + ") : null",
+                (_, false) => a.FieldName + " is { } v_" + a.XmlName + " ? " + Ser + ".ValueFormat.Format(v_" + a.XmlName + ") : null",
+                (_, true) => present + " ? " + Ser + ".ValueFormat.Format(" + a.FieldName + ") : null",
             };
             var write = a.Kind == AttrKind.Ref
                 ? Ser + ".ValueWriter.WriteRef(writer, this, \"" + a.XmlName + "\", " + a.FieldName + ", " + required + ", context)"
@@ -185,7 +274,9 @@ internal static class ElementEmitter
 
             if (a.Kind == AttrKind.Enum)
             {
-                c.Open("if (" + a.FieldName + " is { } s_" + a.XmlName + " && global::" + a.Converter + ".GetSince(s_" + a.XmlName + ") > context.Version)");
+                c.Open(a.NonNullable
+                    ? "if (" + present + " && " + a.FieldName + " is var s_" + a.XmlName + " && global::" + a.Converter + ".GetSince(s_" + a.XmlName + ") > context.Version)"
+                    : "if (" + a.FieldName + " is { } s_" + a.XmlName + " && global::" + a.Converter + ".GetSince(s_" + a.XmlName + ") > context.Version)");
                 c.Line("context.ReportNotInVersion(this, \"Value \" + s_" + a.XmlName + ".ToString() + \" of " + e.Code + "." + a.XmlName + "\", global::" + a.Converter + ".GetSince(s_" + a.XmlName + "));");
                 c.Close();
             }

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Text;
+using System.Xml.Linq;
 using AgriSharp.IsoXml.Diagnostics;
 using AgriSharp.IsoXml.Model;
 
@@ -13,6 +14,8 @@ internal sealed record UnknownAttribute(string Prefix, string LocalName, string 
     public bool IsNamespaceDeclaration => NamespaceUri == XmlnsNamespace;
 
     public string DisplayName => Prefix.Length > 0 ? Prefix + ":" + LocalName : LocalName;
+
+    public XName Name => XName.Get(LocalName, NamespaceUri);
 }
 
 /// <summary>Visits every reference property of an element; used for resolving, remapping and searching references.</summary>

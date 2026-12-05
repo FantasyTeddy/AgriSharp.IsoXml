@@ -165,8 +165,13 @@ internal static class ValueWriter
         string? text;
         if (reference.Target is { } target)
         {
-            // Spell the ID exactly like the target's own ID attribute is written.
-            text = target.FormatIdForReference(context.Preserve);
+            // Keep the spelling read from the file while it still denotes the target's ID (this also keeps
+            // references that matched only numerically unchanged); otherwise spell the ID like the target's
+            // own ID attribute is written.
+            var raw = context.Preserve ? e.GetRawValue(attribute) : null;
+            text = raw is not null && target.Id is { } targetId && IsoId.TryParse(raw, out var rawId) && rawId == targetId
+                ? raw
+                : target.FormatIdForReference(context.Preserve);
             if (text is null)
             {
                 context.Report(e, IsoXmlDiagnostics.ReferenceTargetWithoutId, e.ElementCode, attribute);

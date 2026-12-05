@@ -12,7 +12,7 @@ public sealed partial class IsoFarm : IsoElement, IIsoIdentifiable
 
     /// <summary>The name. ISO: FRM.B <c>FarmDesignator</c>.</summary>
     [IsoAttr("B", Required = true, MaxLength = 32)]
-    public partial string? Designator { get; set; }
+    public partial string Designator { get; set; }
 
     /// <summary>The street. ISO: FRM.C <c>FarmStreet</c>.</summary>
     [IsoAttr("C", MaxLength = 32)]

@@ -68,7 +68,7 @@ internal static class TaskDataXml
     {
         options ??= new XmlWriteOptions();
         var version = options.Version
-            ?? (root.VersionMajor is IsoVersion.V3 or IsoVersion.V4 ? root.VersionMajor.Value : IsoVersion.V4);
+            ?? (root.VersionMajor is IsoVersion.V3 or IsoVersion.V4 ? root.VersionMajor : IsoVersion.V4);
         var context = new WriteContext(version, options);
 
         var settings = new XmlWriterSettings
@@ -124,6 +124,8 @@ internal static class TaskDataXml
 
             reader.MoveToElement();
         }
+
+        element.ReportMissingRequiredAttributes(context);
 
         if (reader.IsEmptyElement)
         {
@@ -198,7 +200,9 @@ internal static class TaskDataXml
             {
                 if (!attribute.IsNamespaceDeclaration)
                 {
-                    writer.WriteAttributeString(attribute.Prefix, attribute.LocalName, attribute.NamespaceUri, attribute.Value);
+                    // Attributes added through the API have no prefix; the writer then finds or declares one.
+                    var prefix = attribute.Prefix.Length > 0 ? attribute.Prefix : null;
+                    writer.WriteAttributeString(prefix, attribute.LocalName, attribute.NamespaceUri, attribute.Value);
                 }
             }
         }
@@ -227,6 +231,7 @@ internal static class TaskDataXml
                 }
             }
 
+            WriteAddedUnknownElements(writer, element, keepUnknown);
             return;
         }
 
@@ -264,6 +269,21 @@ internal static class TaskDataXml
             {
                 WriteElement(writer, queue.Dequeue(), context);
             }
+        }
+
+        WriteAddedUnknownElements(writer, element, keepUnknown);
+    }
+
+    private static void WriteAddedUnknownElements(XmlWriter writer, IsoElement element, bool keepUnknown)
+    {
+        if (!keepUnknown)
+        {
+            return;
+        }
+
+        foreach (var added in element.AddedUnknownElements)
+        {
+            added.WriteTo(writer);
         }
     }
 }

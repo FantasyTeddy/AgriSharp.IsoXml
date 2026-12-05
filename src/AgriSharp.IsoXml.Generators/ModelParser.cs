@@ -41,6 +41,7 @@ internal static class ModelParser
         }
 
         var attributes = new List<AttrModel>();
+        var nextBit = 0;
         var children = new List<ChildModel>();
         var enums = new List<EnumModel>();
 
@@ -62,7 +63,7 @@ internal static class ModelParser
 
             if (attrData is not null)
             {
-                var parsed = ParseAttribute(property, attrData, enums, diagnostics);
+                var parsed = ParseAttribute(property, attrData, enums, diagnostics, ref nextBit);
                 if (parsed is not null)
                 {
                     attributes.Add(parsed);
@@ -78,6 +79,11 @@ internal static class ModelParser
             }
         }
 
+        if (nextBit > 32)
+        {
+            diagnostics.Add(Error("ISOXGEN008", $"Model class '{type.Name}' has more than 32 required non-nullable attributes.", type));
+        }
+
         return new ElementModel(
             type.ContainingNamespace.ToDisplayString(),
             type.Name,
@@ -89,65 +95,80 @@ internal static class ModelParser
             new EquatableArray<DiagnosticInfo>(diagnostics));
     }
 
-    private static AttrModel? ParseAttribute(IPropertySymbol property, AttributeData data, List<EnumModel> enums, List<DiagnosticInfo> diagnostics)
+    private static AttrModel? ParseAttribute(IPropertySymbol property, AttributeData data, List<EnumModel> enums, List<DiagnosticInfo> diagnostics, ref int nextBit)
     {
         var xmlName = data.ConstructorArguments[0].Value as string ?? string.Empty;
         var required = data.NamedArguments.FirstOrDefault(a => a.Key == "Required").Value.Value is true;
         var propertyType = property.Type.ToDisplayString(TypeFormat);
 
+        // Unwrap Nullable<T>; for reference types the nullable annotation decides.
+        ITypeSymbol valueType = property.Type;
+        bool nullable;
+        if (property.Type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } wrapper)
+        {
+            valueType = wrapper.TypeArguments[0];
+            nullable = true;
+        }
+        else
+        {
+            nullable = !property.Type.IsValueType && property.Type.NullableAnnotation == NullableAnnotation.Annotated;
+        }
+
         AttrKind kind;
         string? targetType = null;
         string? converter = null;
 
-        if (property.Type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable)
+        if (valueType.TypeKind == TypeKind.Enum && valueType is INamedTypeSymbol enumType)
         {
-            var inner = nullable.TypeArguments[0];
-            if (inner.TypeKind == TypeKind.Enum && inner is INamedTypeSymbol enumType)
-            {
-                kind = AttrKind.Enum;
-                converter = ModelParser.Namespace + "." + enumType.Name + "Converter";
-                enums.Add(ParseEnum(enumType));
-            }
-            else if (inner.ToDisplayString() == IsoIdType)
-            {
-                kind = AttrKind.Id;
-            }
-            else
-            {
-                switch (inner.SpecialType)
-                {
-                    case SpecialType.System_Byte: kind = AttrKind.Byte; break;
-                    case SpecialType.System_UInt16: kind = AttrKind.UInt16; break;
-                    case SpecialType.System_Int32: kind = AttrKind.Int32; break;
-                    case SpecialType.System_UInt32: kind = AttrKind.UInt32; break;
-                    case SpecialType.System_Int64: kind = AttrKind.Int64; break;
-                    case SpecialType.System_UInt64: kind = AttrKind.UInt64; break;
-                    default:
-                        diagnostics.Add(Error("ISOXGEN003", $"Property '{property.Name}' has unsupported type '{propertyType}'.", property));
-                        return null;
-                }
-            }
+            kind = AttrKind.Enum;
+            converter = Namespace + "." + enumType.Name + "Converter";
+            enums.Add(ParseEnum(enumType));
         }
-        else if (property.Type.NullableAnnotation != NullableAnnotation.Annotated)
+        else if (valueType.ToDisplayString() == IsoIdType)
         {
-            diagnostics.Add(Error("ISOXGEN004", $"Property '{property.Name}' must be nullable: a value may be missing or invalid in a file.", property));
-            return null;
+            kind = AttrKind.Id;
         }
-        else if (property.Type.SpecialType == SpecialType.System_String)
+        else if (valueType.SpecialType == SpecialType.System_String)
         {
             kind = AttrKind.String;
         }
-        else if (property.Type is INamedTypeSymbol { IsGenericType: true } named && named.OriginalDefinition.ToDisplayString() == RefType)
+        else if (valueType is INamedTypeSymbol { IsGenericType: true } named && named.OriginalDefinition.ToDisplayString() == RefType)
         {
             kind = AttrKind.Ref;
             targetType = named.TypeArguments[0].ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
         }
         else
         {
-            diagnostics.Add(Error("ISOXGEN003", $"Property '{property.Name}' has unsupported type '{propertyType}'.", property));
+            switch (valueType.SpecialType)
+            {
+                case SpecialType.System_Byte: kind = AttrKind.Byte; break;
+                case SpecialType.System_UInt16: kind = AttrKind.UInt16; break;
+                case SpecialType.System_Int32: kind = AttrKind.Int32; break;
+                case SpecialType.System_UInt32: kind = AttrKind.UInt32; break;
+                case SpecialType.System_Int64: kind = AttrKind.Int64; break;
+                case SpecialType.System_UInt64: kind = AttrKind.UInt64; break;
+                default:
+                    diagnostics.Add(Error("ISOXGEN003", $"Property '{property.Name}' has unsupported type '{propertyType}'.", property));
+                    return null;
+            }
+        }
+
+        // Required value attributes are non-nullable, with presence tracked in a bit; optional attributes,
+        // IDs (assigned on save) and references (no "empty reference" exists) are nullable.
+        var mustBeNullable = !required || kind is AttrKind.Id or AttrKind.Ref;
+        if (mustBeNullable && !nullable)
+        {
+            diagnostics.Add(Error("ISOXGEN004", $"Property '{property.Name}' must be nullable: it is optional, an ID or a reference.", property));
             return null;
         }
 
+        if (!mustBeNullable && nullable)
+        {
+            diagnostics.Add(Error("ISOXGEN007", $"Property '{property.Name}' must not be nullable: required attributes use their default value when missing.", property));
+            return null;
+        }
+
+        var bit = nullable ? -1 : nextBit++;
         var setter = property.SetMethod;
         return new AttrModel(
             property.Name,
@@ -161,7 +182,9 @@ internal static class ModelParser
             GetSince(data),
             Keyword(property.DeclaredAccessibility),
             setter is not null && setter.DeclaredAccessibility != property.DeclaredAccessibility ? Keyword(setter.DeclaredAccessibility) : null,
-            setter is not null);
+            setter is not null,
+            !nullable,
+            bit);
     }
 
     private static ChildModel? ParseChild(IPropertySymbol property, List<DiagnosticInfo> diagnostics)

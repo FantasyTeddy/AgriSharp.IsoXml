@@ -25,7 +25,7 @@ public sealed partial class IsoTask : IsoElement, IIsoIdentifiable
 
     /// <summary>The status. ISO: TSK.G <c>TaskStatus</c>.</summary>
     [IsoAttr("G", Required = true)]
-    public partial IsoTaskStatus? Status { get; set; }
+    public partial IsoTaskStatus Status { get; set; }
 
     /// <summary>The treatment zone used by default. ISO: TSK.H <c>DefaultTreatmentZoneCode</c>.</summary>
     [IsoAttr("H")]

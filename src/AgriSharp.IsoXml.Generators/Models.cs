@@ -47,7 +47,13 @@ internal sealed record AttrModel(
     int Since,
     string Accessibility,
     string? SetterAccessibility,
-    bool HasSetter);
+    bool HasSetter,
+    bool NonNullable,
+    int Bit)
+{
+    /// <summary>The presence bit as a C# expression, e.g. <c>1u &lt;&lt; 2</c>; only for non-nullable attributes.</summary>
+    public string Mask => "(1u << " + Bit.ToString(System.Globalization.CultureInfo.InvariantCulture) + ")";
+}
 
 internal sealed record ChildModel(
     string PropertyName,

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using AgriSharp.IsoXml.Diagnostics;
 using AgriSharp.IsoXml.Model;
@@ -5,12 +6,19 @@ using AgriSharp.IsoXml.Model;
 namespace AgriSharp.IsoXml.Serialization;
 
 /// <summary>
-/// Resolves all unresolved references in a tree. The ID index is built for one pass and then
+/// Resolves all unresolved references in a tree. The ID indexes are built for one pass and then
 /// discarded, so there is no permanent index to keep up to date.
 /// </summary>
+/// <remarks>
+/// XML matches IDs by their exact text, so <c>CTR1</c> and <c>CTR01</c> are different IDs. A reference is
+/// therefore first looked up by its exact text. Only if that fails is it matched by type code and number;
+/// such a match resolves the reference but is reported, because software that compares IDs as text would
+/// treat the reference as broken.
+/// </remarks>
 internal sealed class ReferenceResolver : IReferenceVisitor
 {
-    private readonly Dictionary<IsoId, IsoElement> _index = [];
+    private readonly Dictionary<string, IsoElement> _byText = new(StringComparer.Ordinal);
+    private readonly Dictionary<IsoId, IsoElement> _byNumber = [];
     private readonly List<Diagnostic> _diagnostics;
     private readonly string? _filePath;
 
@@ -28,17 +36,7 @@ internal sealed class ReferenceResolver : IReferenceVisitor
 
         foreach (var element in elements)
         {
-            if (element is IIsoIdentifiable { Id: { } id })
-            {
-                if (resolver._index.TryGetValue(id, out _))
-                {
-                    diagnostics.Add(Diagnostic.Create(IsoXmlDiagnostics.DuplicateId, ElementLocation.For(element, filePath), id));
-                }
-                else
-                {
-                    resolver._index.Add(id, element);
-                }
-            }
+            resolver.Index(element);
         }
 
         foreach (var element in elements)
@@ -56,20 +54,69 @@ internal sealed class ReferenceResolver : IReferenceVisitor
         }
 
         var id = reference.Id!.Value;
-        if (!_index.TryGetValue(id, out var found))
+        var text = owner.GetRawValue(attribute) ?? id.ToString();
+
+        if (_byText.TryGetValue(text, out var exact))
         {
-            Report(IsoXmlDiagnostics.UnresolvedReference, owner, attribute, id);
-            return reference;
+            return Accept(exact, owner, attribute, reference, text);
         }
 
+        if (_byNumber.TryGetValue(id, out var numeric))
+        {
+            var resolved = Accept(numeric, owner, attribute, reference, text);
+            if (resolved.IsResolved)
+            {
+                Report(IsoXmlDiagnostics.ReferenceMatchedNumerically, owner, attribute, text, IdText(numeric));
+            }
+
+            return resolved;
+        }
+
+        Report(IsoXmlDiagnostics.UnresolvedReference, owner, attribute, text);
+        return reference;
+    }
+
+    private Ref<T> Accept<T>(IsoElement found, IsoElement owner, string attribute, Ref<T> reference, string text)
+        where T : IsoElement, IIsoIdentifiable
+    {
         if (found is T target)
         {
             return Ref.To(target);
         }
 
-        Report(IsoXmlDiagnostics.ReferenceTypeMismatch, owner, attribute, id, found.ElementCode, typeof(T).Name);
+        Report(IsoXmlDiagnostics.ReferenceTypeMismatch, owner, attribute, text, found.ElementCode, typeof(T).Name);
         return reference;
     }
+
+    private void Index(IsoElement element)
+    {
+        if (element is not IIsoIdentifiable { Id: { } id })
+        {
+            return;
+        }
+
+        var text = IdText(element);
+        if (_byText.TryGetValue(text, out _))
+        {
+            _diagnostics.Add(Diagnostic.Create(IsoXmlDiagnostics.DuplicateId, ElementLocation.For(element, _filePath), text));
+            return;
+        }
+
+        _byText.Add(text, element);
+
+        if (_byNumber.TryGetValue(id, out var first))
+        {
+            _diagnostics.Add(Diagnostic.Create(
+                IsoXmlDiagnostics.IdsDifferOnlyInSpelling, ElementLocation.For(element, _filePath), text, IdText(first)));
+        }
+        else
+        {
+            _byNumber.Add(id, element);
+        }
+    }
+
+    /// <summary>The ID as written in the file, or its canonical form for IDs set in code.</summary>
+    private static string IdText(IsoElement element) => element.FormatIdForReference(preserve: true) ?? string.Empty;
 
     private void Report(DiagnosticDescriptor descriptor, IsoElement owner, string attribute, params object?[] args)
     {

@@ -12,7 +12,7 @@ public sealed partial class IsoCustomer : IsoElement, IIsoIdentifiable
 
     /// <summary>The last name or company name. ISO: CTR.B <c>CustomerLastName</c> (version 3: <c>CustomerDesignator</c>).</summary>
     [IsoAttr("B", Required = true, MaxLength = 32)]
-    public partial string? LastName { get; set; }
+    public partial string LastName { get; set; }
 
     /// <summary>The first name. ISO: CTR.C <c>CustomerFirstName</c>.</summary>
     [IsoAttr("C", MaxLength = 32)]

@@ -86,4 +86,23 @@ public static class IsoXmlDiagnostics
         "{0}.{1} references an element that has no ID",
         DiagnosticSeverity.Error,
         DiagnosticCategory.Reference);
+
+    /// <summary>ISOX2005: two IDs are spelled differently but have the same number, e.g. <c>CTR1</c> and <c>CTR01</c>.</summary>
+    public static DiagnosticDescriptor IdsDifferOnlyInSpelling { get; } = new(
+        "ISOX2005",
+        "IDs differ only in spelling",
+        "The IDs '{0}' and '{1}' have the same number; references that match only numerically resolve to '{1}'",
+        DiagnosticSeverity.Warning,
+        DiagnosticCategory.Reference);
+
+    /// <summary>
+    /// ISOX2006: a reference matches an ID only numerically, e.g. <c>CTR01</c> referencing <c>CTR1</c>.
+    /// It is resolved, but software that compares IDs as text would treat it as broken.
+    /// </summary>
+    public static DiagnosticDescriptor ReferenceMatchedNumerically { get; } = new(
+        "ISOX2006",
+        "Reference matches only numerically",
+        "{0}.{1} references '{2}', which matches '{3}' only numerically",
+        DiagnosticSeverity.Warning,
+        DiagnosticCategory.Reference);
 }
