@@ -18,8 +18,18 @@ internal static class ModelParser
     private const string SinceAttribute = Namespace + ".IsoSinceAttribute";
     private const string IsoIdType = "AgriSharp.IsoXml.Model.IsoId";
     private const string RefType = "AgriSharp.IsoXml.Model.Ref<T>";
+
     private const string IsoListType = "AgriSharp.IsoXml.Model.IsoList<T>";
     private const int DefaultSince = 3;
+
+    // Value types of the model that the reader and writer handle like numbers: parsed, kept raw if written differently.
+    private static readonly Dictionary<string, AttrKind> ValueTypes = new()
+    {
+        ["AgriSharp.IsoXml.Model.IsoDdi"] = AttrKind.Ddi,
+        ["AgriSharp.IsoXml.Model.IsoName"] = AttrKind.Name,
+        ["AgriSharp.IsoXml.Model.IsoStructureLabel"] = AttrKind.StructureLabel,
+        ["AgriSharp.IsoXml.Model.IsoLocalizationLabel"] = AttrKind.LocalizationLabel,
+    };
 
     private static readonly SymbolDisplayFormat TypeFormat = SymbolDisplayFormat.FullyQualifiedFormat
         .AddMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier);
@@ -127,6 +137,10 @@ internal static class ModelParser
         else if (valueType.ToDisplayString() == IsoIdType)
         {
             kind = AttrKind.Id;
+        }
+        else if (ValueTypes.TryGetValue(valueType.ToDisplayString(), out var valueKind))
+        {
+            kind = valueKind;
         }
         else if (valueType.SpecialType == SpecialType.System_String)
         {
@@ -239,6 +253,7 @@ internal static class ModelParser
             type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
             type.Name,
             type.EnumUnderlyingType?.ToDisplayString() ?? "int",
+            type.GetAttributes().Any(a => a.AttributeClass?.ToDisplayString() == "System.FlagsAttribute"),
             new EquatableArray<EnumMemberModel>(members));
     }
 

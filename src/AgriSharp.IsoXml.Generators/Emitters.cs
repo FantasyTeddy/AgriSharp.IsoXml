@@ -129,6 +129,13 @@ internal static class ElementEmitter
 
             c.Close();
             c.Line();
+
+            if (a.NonNullable)
+            {
+                // Whether the value was read or set; a missing or invalid value leaves the default.
+                c.Line("internal bool Has" + a.PropertyName + " => (PresenceMask & " + a.Mask + ") != 0;");
+                c.Line();
+            }
         }
 
         foreach (var ch in e.Children)
@@ -294,6 +301,15 @@ internal static class ElementEmitter
                 c.Line("context.ReportNotInVersion(this, \"Value \" + s_" + a.XmlName + ".ToString() + \" of " + e.Code + "." + a.XmlName + "\", global::" + a.Converter + ".GetSince(s_" + a.XmlName + "));");
                 c.Close();
             }
+
+            if (a.Kind == AttrKind.StructureLabel)
+            {
+                // Version 3 allows exactly 7 bytes; version 4 up to 39.
+                var label = a.NonNullable ? "(" + present + " ? " + a.FieldName + ".Length : 0)" : "(" + a.FieldName + "?.Length ?? 0)";
+                c.Open("if (" + label + " > 7 && context.Version < global::AgriSharp.IsoXml.IsoVersion.V4)");
+                c.Line("context.ReportNotInVersion(this, \"A structure label of \" + " + label + ".ToString(global::System.Globalization.CultureInfo.InvariantCulture) + \" bytes in " + e.Code + "." + a.XmlName + "\", global::AgriSharp.IsoXml.IsoVersion.V4);");
+                c.Close();
+            }
         }
 
         c.Close();
@@ -409,6 +425,21 @@ internal static class EnumEmitter
         c.Line("public static string Format(" + e.FullName + " value) => ((" + e.UnderlyingType + ")value).ToString(global::System.Globalization.CultureInfo.InvariantCulture);");
         c.Line();
 
+        if (e.IsFlags)
+        {
+            EmitFlagsChecks(c, e);
+        }
+        else
+        {
+            EmitValueChecks(c, e);
+        }
+
+        c.Close();
+        return c.ToString();
+    }
+
+    private static void EmitValueChecks(CodeBuilder c, EnumModel e)
+    {
         c.Open("public static bool IsDefined(" + e.FullName + " value)");
         c.Open("switch (value)");
         foreach (var m in e.Members)
@@ -433,8 +464,34 @@ internal static class EnumEmitter
         c.Line("default: return global::AgriSharp.IsoXml.IsoVersion.V3;");
         c.Close();
         c.Close();
-
-        c.Close();
-        return c.ToString();
     }
+
+    // A [Flags] enum: a value is defined if it sets no bit outside the members, and needs the latest version any of its
+    // set bits needs.
+    private static void EmitFlagsChecks(CodeBuilder c, EnumModel e)
+    {
+        var mask = e.Members.Aggregate(0UL, (m, member) => m | Bits(member));
+        c.Line("public static bool IsDefined(" + e.FullName + " value) => ((ulong)value & ~" + Hex(mask) + ") == 0;");
+        c.Line();
+
+        c.Open("public static global::AgriSharp.IsoXml.IsoVersion GetSince(" + e.FullName + " value)");
+        c.Line("var since = global::AgriSharp.IsoXml.IsoVersion.V3;");
+        foreach (var m in e.Members.Where(m => m.Since > 3 && Bits(m) != 0))
+        {
+            var version = "(global::AgriSharp.IsoXml.IsoVersion)" + m.Since;
+            c.Open("if (((ulong)value & " + Hex(Bits(m)) + ") != 0 && since < " + version + ")");
+            c.Line("since = " + version + ";");
+            c.Close();
+        }
+
+        c.Line("return since;");
+        c.Close();
+    }
+
+    private static ulong Bits(EnumMemberModel m) =>
+        ulong.TryParse(m.Value, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var bits)
+            ? bits
+            : unchecked((ulong)long.Parse(m.Value, System.Globalization.CultureInfo.InvariantCulture));
+
+    private static string Hex(ulong value) => "0x" + value.ToString("X", System.Globalization.CultureInfo.InvariantCulture) + "UL";
 }

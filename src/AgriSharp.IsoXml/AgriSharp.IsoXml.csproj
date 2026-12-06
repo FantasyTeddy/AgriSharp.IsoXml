@@ -20,9 +20,10 @@
     <PackageReference Include="PolySharp" PrivateAssets="all" />
   </ItemGroup>
 
-  <!-- IAsyncDisposable and ValueTask on netstandard2.0 -->
+  <!-- IAsyncDisposable, ValueTask and Span on netstandard2.0 -->
   <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.0'">
     <PackageReference Include="Microsoft.Bcl.AsyncInterfaces" />
+    <PackageReference Include="System.Memory" />
   </ItemGroup>
 
   <ItemGroup>

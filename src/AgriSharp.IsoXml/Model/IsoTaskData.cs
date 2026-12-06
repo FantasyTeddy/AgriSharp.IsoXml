@@ -50,6 +50,10 @@ public sealed partial class IsoTaskData : IsoElement
     [IsoChild]
     public partial IsoList<IsoCustomer> Customers { get; }
 
+    /// <summary>The devices (<c>DVC</c>).</summary>
+    [IsoChild]
+    public partial IsoList<IsoDevice> Devices { get; }
+
     /// <summary>The farms (<c>FRM</c>).</summary>
     [IsoChild]
     public partial IsoList<IsoFarm> Farms { get; }

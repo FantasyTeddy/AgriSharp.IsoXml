@@ -290,6 +290,7 @@ public sealed partial class TaskDataSet
             if (placement.FileOfReference(reference) is { IsReadable: true } file && merged.Add(file))
             {
                 Move(file.Contents.Customers, root.Customers, file);
+                Move(file.Contents.Devices, root.Devices, file);
                 Move(file.Contents.Farms, root.Farms, file);
                 Move(file.Contents.Tasks, root.Tasks, file);
                 if (file.Contents.GetChildElements().Any())

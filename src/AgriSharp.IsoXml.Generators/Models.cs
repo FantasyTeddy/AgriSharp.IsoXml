@@ -24,6 +24,10 @@ internal enum AttrKind
     Id,
     Ref,
     Enum,
+    Ddi,
+    Name,
+    StructureLabel,
+    LocalizationLabel,
 }
 
 internal sealed record ElementModel(
@@ -68,6 +72,7 @@ internal sealed record EnumModel(
     string FullName,
     string Name,
     string UnderlyingType,
+    bool IsFlags,
     EquatableArray<EnumMemberModel> Members);
 
 internal sealed record EnumMemberModel(string Name, string Value, int Since);

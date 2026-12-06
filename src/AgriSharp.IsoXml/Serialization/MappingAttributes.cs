@@ -38,6 +38,13 @@ internal sealed class IsoAttrAttribute(string name) : Attribute
     /// rounded when written. -1 (the default) writes the shortest text that reads back as the same value.
     /// </summary>
     public int FractionDigits { get; set; } = -1;
+
+    /// <summary>
+    /// The <see cref="FractionDigits"/> of an <c>xs:decimal</c> for which the XSD gives none. The value is read and
+    /// written without exponent, as an <c>xs:decimal</c>, with up to 28 fraction digits; like every decimal it keeps 15
+    /// significant digits, the precision of a double.
+    /// </summary>
+    public const int AnyFractionDigits = 28;
 }
 
 /// <summary>Maps a partial <see cref="Model.IsoList{T}"/> property to child elements of the list's element type.</summary>

@@ -84,6 +84,32 @@ internal static class ValueReader
         return null;
     }
 
+    public static IsoDdi? ReadDdi(IsoElement e, string attribute, string text, ReadContext context) =>
+        IsoDdi.TryParse(text, out var value) ? Parsed(e, attribute, text, value, value.ToString()) : Invalid<IsoDdi>(e, attribute, text, context, "hexBinary (2 bytes)");
+
+    public static IsoName? ReadName(IsoElement e, string attribute, string text, ReadContext context) =>
+        IsoName.TryParse(text, out var value) ? Parsed(e, attribute, text, value, value.ToString()) : Invalid<IsoName>(e, attribute, text, context, "hexBinary (8 bytes)");
+
+    public static IsoStructureLabel? ReadStructureLabel(IsoElement e, string attribute, string text, ReadContext context) =>
+        IsoStructureLabel.TryParse(text, out var value) ? Parsed(e, attribute, text, value, value.ToString()) : Invalid<IsoStructureLabel>(e, attribute, text, context, "structure label");
+
+    public static IsoLocalizationLabel? ReadLocalizationLabel(IsoElement e, string attribute, string text, ReadContext context) =>
+        IsoLocalizationLabel.TryParse(text, out var value) ? Parsed(e, attribute, text, value, value.ToString()) : Invalid<IsoLocalizationLabel>(e, attribute, text, context, "localization label");
+
+    private static T? Parsed<T>(IsoElement e, string attribute, string text, T value, string canonical)
+        where T : struct
+    {
+        ReadContext.KeepRawIfDifferent(e, attribute, text, canonical);
+        return value;
+    }
+
+    private static T? Invalid<T>(IsoElement e, string attribute, string text, ReadContext context, string typeName)
+        where T : struct
+    {
+        context.ReportInvalid(e, attribute, text, typeName);
+        return null;
+    }
+
     /// <summary>
     /// Reads a number. <paramref name="fractionDigits"/> is the XSD's <c>fractionDigits</c> of an <c>xs:decimal</c>, or
     /// -1 for an <c>xs:double</c>; it decides the canonical spelling, so that other spellings are kept as written.
@@ -146,6 +172,15 @@ internal static class ValueFormat
     public static string Format(long value) => value.ToString(CultureInfo.InvariantCulture);
 
     public static string Format(ulong value) => value.ToString(CultureInfo.InvariantCulture);
+
+    public static string Format(IsoDdi value) => value.ToString();
+
+    public static string Format(IsoName value) => value.ToString();
+
+    // The default label has no bytes and is not a label: it is written as missing.
+    public static string? Format(IsoStructureLabel value) => value.Length == 0 ? null : value.ToString();
+
+    public static string? Format(IsoLocalizationLabel value) => value.Length == 0 ? null : value.ToString();
 
     /// <summary>The <c>fractionDigits</c> value that stands for an <c>xs:double</c>: the shortest text that reads back.</summary>
     public const int Shortest = -1;

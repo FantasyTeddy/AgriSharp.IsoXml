@@ -107,6 +107,51 @@ public static class IsoXmlDiagnostics
         DiagnosticCategory.Reference);
 
     /// <summary>
+    /// ISOX2007: a reference by object ID within a device points to an object that does not exist. Reported by
+    /// <see cref="Model.IsoDevice.GetElementTree"/>.
+    /// </summary>
+    public static DiagnosticDescriptor UnresolvedObjectId { get; } = new(
+        "ISOX2007",
+        "Unresolved object ID",
+        "{0}.{1} references object ID {2}, which does not exist in {3}",
+        DiagnosticSeverity.Error,
+        DiagnosticCategory.Reference);
+
+    /// <summary>
+    /// ISOX2008: a reference by object ID within a device points to an object of the wrong type. Reported by
+    /// <see cref="Model.IsoDevice.GetElementTree"/>.
+    /// </summary>
+    public static DiagnosticDescriptor ObjectTypeMismatch { get; } = new(
+        "ISOX2008",
+        "Reference to wrong object type",
+        "{0}.{1} references object ID {2}, which in {3} is a {4}, not a {5}",
+        DiagnosticSeverity.Error,
+        DiagnosticCategory.Reference);
+
+    /// <summary>
+    /// ISOX2009: two objects of a device have the same object ID. The first object keeps it, taking the lists in the
+    /// order device elements, properties, process data, value presentations. Reported by
+    /// <see cref="Model.IsoDevice.GetElementTree"/>.
+    /// </summary>
+    public static DiagnosticDescriptor DuplicateObjectId { get; } = new(
+        "ISOX2009",
+        "Duplicate object ID",
+        "The object ID {0} is used more than once in {1}; references resolve to the first object",
+        DiagnosticSeverity.Error,
+        DiagnosticCategory.Reference);
+
+    /// <summary>
+    /// ISOX2010: device elements whose parents form a cycle; reported once per cycle, at the element where the tree cuts
+    /// it. Reported by <see cref="Model.IsoDevice.GetElementTree"/>.
+    /// </summary>
+    public static DiagnosticDescriptor DeviceElementCycle { get; } = new(
+        "ISOX2010",
+        "Device element cycle",
+        "{0} closes a cycle of parent object IDs in {1}; the element tree treats it as a top-level element",
+        DiagnosticSeverity.Error,
+        DiagnosticCategory.Reference);
+
+    /// <summary>
     /// ISOX5001: an XML file is not encoded as UTF-8, which the standard requires. It is read with the
     /// encoding it declares (or with <see cref="LoadOptions.Encoding"/>) and written as UTF-8.
     /// </summary>
