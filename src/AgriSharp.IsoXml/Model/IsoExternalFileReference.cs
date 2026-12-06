@@ -40,7 +40,15 @@ internal sealed partial class IsoExternalFileContents : IsoElement
     [IsoChild]
     internal partial IsoList<IsoFarm> Farms { get; }
 
+    /// <summary>The products (<c>PDT</c>).</summary>
+    [IsoChild]
+    internal partial IsoList<IsoProduct> Products { get; }
+
     /// <summary>The tasks (<c>TSK</c>).</summary>
     [IsoChild]
     internal partial IsoList<IsoTask> Tasks { get; }
+
+    /// <summary>The value presentations (<c>VPN</c>).</summary>
+    [IsoChild]
+    internal partial IsoList<IsoValuePresentation> ValuePresentations { get; }
 }

@@ -4,8 +4,14 @@ namespace AgriSharp.IsoXml.Model;
 
 /// <summary>
 /// A grid of a task (<c>GRD</c>): a raster of cells over the field, for example application rates. Its cells are stored in
-/// the binary file <c>GRDnnnnn.BIN</c>, which is in <see cref="TaskDataSet.Files"/>.
+/// the binary file <c>GRDnnnnn.BIN</c>, which is in <see cref="TaskDataSet.Files"/>. Read and write the cells with
+/// <see cref="TaskDataSet.ReadGridCellsAsync"/>, <see cref="TaskDataSet.CreateZoneGridCells"/>,
+/// <see cref="TaskDataSet.CreateValueGridCells"/> and <see cref="TaskDataSet.SetGridCells"/>.
 /// </summary>
+/// <remarks>
+/// ISO 11783-10 (Annex D.27): positions are WGS84; a task has at most one grid; each grid has its own binary file,
+/// whose name is unique in the task data set.
+/// </remarks>
 [IsoElement("GRD")]
 public sealed partial class IsoGrid : IsoElement, IStatesFileLength
 {

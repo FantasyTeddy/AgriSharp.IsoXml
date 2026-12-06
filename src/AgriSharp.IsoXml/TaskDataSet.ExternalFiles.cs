@@ -292,7 +292,9 @@ public sealed partial class TaskDataSet
                 Move(file.Contents.Customers, root.Customers, file);
                 Move(file.Contents.Devices, root.Devices, file);
                 Move(file.Contents.Farms, root.Farms, file);
+                Move(file.Contents.Products, root.Products, file);
                 Move(file.Contents.Tasks, root.Tasks, file);
+                Move(file.Contents.ValuePresentations, root.ValuePresentations, file);
                 if (file.Contents.GetChildElements().Any())
                 {
                     throw new InvalidOperationException($"An element of '{file.FileName}' was not merged; every list of XFC must be merged.");

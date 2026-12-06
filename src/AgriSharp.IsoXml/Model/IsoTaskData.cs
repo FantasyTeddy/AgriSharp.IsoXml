@@ -58,9 +58,17 @@ public sealed partial class IsoTaskData : IsoElement
     [IsoChild]
     public partial IsoList<IsoFarm> Farms { get; }
 
+    /// <summary>The products (<c>PDT</c>).</summary>
+    [IsoChild]
+    public partial IsoList<IsoProduct> Products { get; }
+
     /// <summary>The tasks (<c>TSK</c>).</summary>
     [IsoChild]
     public partial IsoList<IsoTask> Tasks { get; }
+
+    /// <summary>The value presentations (<c>VPN</c>).</summary>
+    [IsoChild]
+    public partial IsoList<IsoValuePresentation> ValuePresentations { get; }
 
     /// <summary>The references to external files (<c>XFR</c>), managed by the set.</summary>
     [IsoChild]

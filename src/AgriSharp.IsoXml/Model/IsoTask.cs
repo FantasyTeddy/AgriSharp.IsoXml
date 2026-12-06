@@ -3,7 +3,7 @@ using AgriSharp.IsoXml.Serialization;
 namespace AgriSharp.IsoXml.Model;
 
 /// <summary>A task (<c>TSK</c>).</summary>
-/// <remarks>Prototype: most child elements of a task (TZN, TIM, …) are not mapped yet and are preserved as unknown content.</remarks>
+/// <remarks>Prototype: some child elements of a task (TIM, OTP, …) are not mapped yet and are preserved as unknown content.</remarks>
 [IsoElement("TSK")]
 public sealed partial class IsoTask : IsoElement, IIsoIdentifiable
 {
@@ -38,6 +38,10 @@ public sealed partial class IsoTask : IsoElement, IIsoIdentifiable
     /// <summary>The treatment zone used outside the field. ISO: TSK.J <c>OutOfFieldTreatmentZoneCode</c>.</summary>
     [IsoAttr("J")]
     public partial byte? OutOfFieldTreatmentZoneCode { get; set; }
+
+    /// <summary>The treatment zones (<c>TZN</c>): the values to apply, by zone code.</summary>
+    [IsoChild]
+    public partial IsoList<IsoTreatmentZone> TreatmentZones { get; }
 
     /// <summary>The TimeLogs (<c>TLG</c>).</summary>
     [IsoChild]

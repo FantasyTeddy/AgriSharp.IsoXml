@@ -124,36 +124,39 @@ public sealed partial class TaskDataSet
         }
     }
 
+    /// <summary>The name for a new TimeLog (the schema's pattern is TLG and five digits).</summary>
+    private string FreeTimeLogName() =>
+        FreeNumberedName("TLG", TaskData.Tasks.SelectMany(t => t.TimeLogs).Select(t => t.FileName), ".XML", ".BIN");
+
     /// <summary>
-    /// The name for a new TimeLog (the schema's pattern is TLG and five digits): one above the highest number that a
-    /// TimeLog of the set or a file of the set (TLGnnnnn with any extension) uses, so names sort in creation order;
-    /// once TLG99999 is taken, the lowest free number.
+    /// A name of the prefix and five digits for new files with the given extensions: one above the highest number that an
+    /// element (<paramref name="names"/>) or a file of the set (with any extension) uses, so names sort in creation
+    /// order; once 99999 is taken, the lowest free number.
     /// </summary>
-    private string FreeTimeLogName()
+    private string FreeNumberedName(string prefix, IEnumerable<string> names, params string[] extensions)
     {
         var used = new HashSet<int>(
-            TaskData.Tasks.SelectMany(t => t.TimeLogs).Select(t => t.FileName)
-                .Concat(SetFiles.Select(f => Path.GetFileNameWithoutExtension(f.RelativePath)))
-                .Select(TimeLogNumber)
+            names.Concat(SetFiles.Select(f => Path.GetFileNameWithoutExtension(f.RelativePath)))
+                .Select(n => NumberOf(prefix, n))
                 .Where(n => n > 0));
         var next = used.Count == 0 ? 1 : used.Max() + 1;
         var candidates = Enumerable.Range(next, Math.Max(0, 100_000 - next)).Concat(Enumerable.Range(1, 99_999));
         foreach (var number in candidates)
         {
-            var name = "TLG" + number.ToString("D5", CultureInfo.InvariantCulture);
-            if (!used.Contains(number) && IsFreeFileName(name + ".XML") && IsFreeFileName(name + ".BIN"))
+            var name = prefix + number.ToString("D5", CultureInfo.InvariantCulture);
+            if (!used.Contains(number) && extensions.All(e => IsFreeFileName(name + e)))
             {
                 return name;
             }
         }
 
-        throw new InvalidOperationException("Every TimeLog name from TLG00001 to TLG99999 is taken.");
+        throw new InvalidOperationException($"Every name from {prefix}00001 to {prefix}99999 is taken.");
     }
 
-    /// <summary>The number of a name TLGnnnnn (ignoring case), or 0 for any other name.</summary>
-    private static int TimeLogNumber(string name) =>
-        name.Length == 8 && name.StartsWith("TLG", StringComparison.OrdinalIgnoreCase) && name.Skip(3).All(c => c is >= '0' and <= '9')
-            ? name.Skip(3).Aggregate(0, (number, digit) => (number * 10) + (digit - '0'))
+    /// <summary>The number of a name of the prefix and five digits (ignoring case), or 0 for any other name.</summary>
+    private static int NumberOf(string prefix, string name) =>
+        name.Length == prefix.Length + 5 && name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) && name.Skip(prefix.Length).All(c => c is >= '0' and <= '9')
+            ? name.Skip(prefix.Length).Aggregate(0, (number, digit) => (number * 10) + (digit - '0'))
             : 0;
 
     private bool IsFreeFileName(string name) => FindFile(name) is null && FileNameProblem(name) is null;

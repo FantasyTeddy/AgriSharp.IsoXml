@@ -7,8 +7,8 @@ namespace AgriSharp.IsoXml.Model;
 /// number of decimals and a unit.
 /// </summary>
 /// <remarks>
-/// Implementations (ISOv4Plugin and isoxml-go agree) show (raw value + <see cref="Offset"/>) × <see cref="Scale"/>; this
-/// library has not checked the formula against ISO 11783-10.
+/// ISO 11783-10 (Annex D.25) defines the presented value as (raw value + <see cref="Offset"/>) × <see cref="Scale"/>,
+/// rounded to <see cref="NumberOfDecimals"/> decimals.
 /// </remarks>
 [IsoElement("DVP")]
 public sealed partial class IsoDeviceValuePresentation : IsoElement
@@ -36,7 +36,8 @@ public sealed partial class IsoDeviceValuePresentation : IsoElement
     /// <summary>
     /// Returns a raw value as the device presents it: (<paramref name="raw"/> + <see cref="Offset"/>) ×
     /// <see cref="Scale"/>, to show with <see cref="NumberOfDecimals"/> decimals and the unit
-    /// <see cref="UnitDesignator"/>. The formula comes from implementations (ISOv4Plugin and isoxml-go agree).
+    /// <see cref="UnitDesignator"/> (ISO 11783-10, Annex D.25). The value is not rounded; ISO 11783-10 rounds the
+    /// presented value to <see cref="NumberOfDecimals"/> decimals.
     /// </summary>
     /// <returns>
     /// The value, or <see langword="null"/> if the offset or scale is missing or invalid, or the scale is not positive

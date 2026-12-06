@@ -152,6 +152,29 @@ public static class IsoXmlDiagnostics
         DiagnosticCategory.Reference);
 
     /// <summary>
+    /// ISOX2011: cells of a grid of type 1 name a treatment zone code that no zone of the task has; reported once per
+    /// code. Reported by <see cref="TaskDataSet.ReadGridCellsAsync"/>.
+    /// </summary>
+    public static DiagnosticDescriptor GridCellZoneMissing { get; } = new(
+        "ISOX2011",
+        "Grid cell names a missing treatment zone",
+        "{0} cells name the treatment zone {1}, which {2} does not have; the first is at row {3}, column {4}",
+        DiagnosticSeverity.Error,
+        DiagnosticCategory.Reference);
+
+    /// <summary>
+    /// ISOX2012: several treatment zones of a task have the same code, so the code names none of them: cells of a grid of
+    /// type 1 with it have no zone, and a grid of type 2 with it as template code cannot be read. Reported by
+    /// <see cref="TaskDataSet.ReadGridCellsAsync"/>.
+    /// </summary>
+    public static DiagnosticDescriptor DuplicateTreatmentZoneCode { get; } = new(
+        "ISOX2012",
+        "Duplicate treatment zone code",
+        "The treatment zone code {0} is used more than once in {1}; grid cells with it name no zone",
+        DiagnosticSeverity.Error,
+        DiagnosticCategory.Reference);
+
+    /// <summary>
     /// ISOX5001: an XML file is not encoded as UTF-8, which the standard requires. It is read with the
     /// encoding it declares (or with <see cref="LoadOptions.Encoding"/>) and written as UTF-8.
     /// </summary>

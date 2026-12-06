@@ -43,9 +43,8 @@ public sealed partial class IsoDeviceProcessData : IsoElement
 
 /// <summary>The properties of a device process data (DPD.C <c>DeviceProcessDataProperty</c>), a set of bits.</summary>
 /// <remarks>
-/// The schema defines only the range, 0 to 7 (version 3: 0 to 3). The meaning of the bits comes from implementations
-/// (isoxml-go and the dev4Agriculture library agree); this library has not checked it against ISO 11783-10. Values with
-/// other bits are kept and reported when read.
+/// The schema allows 0 to 7 (version 3: 0 to 3). ISO 11783-10 (Annex D.23) defines the bits; the control source bit
+/// was introduced in version 4. Values with other bits are kept and reported when read.
 /// </remarks>
 [Flags]
 public enum IsoProcessDataProperties : byte
@@ -69,9 +68,8 @@ public enum IsoProcessDataProperties : byte
 /// bits.
 /// </summary>
 /// <remarks>
-/// The schema defines only the range, 0 to 31. The meaning of the bits comes from implementations (isoxml-go and the
-/// dev4Agriculture library agree); this library has not checked it against ISO 11783-10. Values with other bits are kept
-/// and reported when read.
+/// The schema allows 0 to 31. ISO 11783-10 (Annex D.23) defines the bits. Values with other bits are kept and reported
+/// when read.
 /// </remarks>
 [Flags]
 public enum IsoTriggerMethods : byte
