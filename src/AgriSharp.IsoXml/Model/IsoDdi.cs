@@ -20,6 +20,15 @@ public readonly struct IsoDdi : IEquatable<IsoDdi>, IComparable<IsoDdi>
     /// <summary>The number of the DDI.</summary>
     public ushort Value { get; }
 
+    /// <summary>
+    /// Whether the DDI is in the range manufacturers define themselves, <c>E000</c> to <c>FFFE</c> (the data
+    /// dictionary's entry "Proprietary DDI Range"). Its meaning depends on the device's manufacturer.
+    /// </summary>
+    public bool IsProprietary => Value is >= 0xE000 and <= 0xFFFE;
+
+    /// <summary>Whether the DDI is <c>FFFF</c>, which the data dictionary lists as reserved.</summary>
+    public bool IsReserved => Value == 0xFFFF;
+
     /// <summary>Parses a DDI written as four hexadecimal digits, such as <c>0043</c>.</summary>
     /// <exception cref="FormatException"><paramref name="text"/> is not four hexadecimal digits.</exception>
     public static IsoDdi Parse(string text)

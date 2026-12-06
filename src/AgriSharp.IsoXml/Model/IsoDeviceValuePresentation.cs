@@ -32,4 +32,20 @@ public sealed partial class IsoDeviceValuePresentation : IsoElement
     /// <summary>The unit to show, e.g. <c>l/ha</c>. ISO: DVP.E <c>UnitDesignator</c>.</summary>
     [IsoAttr("E", MaxLength = 32)]
     public partial string? UnitDesignator { get; set; }
+
+    /// <summary>
+    /// Returns a raw value as the device presents it: (<paramref name="raw"/> + <see cref="Offset"/>) ×
+    /// <see cref="Scale"/>, to show with <see cref="NumberOfDecimals"/> decimals and the unit
+    /// <see cref="UnitDesignator"/>. The formula comes from implementations (ISOv4Plugin and isoxml-go agree).
+    /// </summary>
+    /// <returns>
+    /// The value, or <see langword="null"/> if the offset or scale is missing or invalid, or the scale is not positive
+    /// (the schema requires at least 0.000000001).
+    /// </returns>
+    /// <remarks>
+    /// The value in the dictionary's unit, which does not depend on the device, comes from
+    /// <see cref="DataDictionary.DdiEntry.GetScaledValue"/>.
+    /// </remarks>
+    public double? GetDisplayValue(long raw) =>
+        HasOffset && HasScale && Scale > 0 ? ((double)raw + Offset) * Scale : null;
 }

@@ -29,6 +29,7 @@ public sealed class DeviceElementTree
 {
     private readonly Dictionary<ushort, DeviceElementNode> _byObjectId;
     private readonly Dictionary<IsoElement, DeviceElementNode> _byElement;
+    private readonly Dictionary<IsoId, DeviceElementNode> _byId;
 
     internal DeviceElementTree(
         IsoDevice device,
@@ -36,6 +37,7 @@ public sealed class DeviceElementTree
         IReadOnlyList<DeviceElementNode> elements,
         Dictionary<ushort, DeviceElementNode> byObjectId,
         Dictionary<IsoElement, DeviceElementNode> byElement,
+        Dictionary<IsoId, DeviceElementNode> byId,
         IReadOnlyList<Diagnostic> diagnostics)
     {
         Device = device;
@@ -43,6 +45,7 @@ public sealed class DeviceElementTree
         Elements = elements;
         _byObjectId = byObjectId;
         _byElement = byElement;
+        _byId = byId;
         Diagnostics = diagnostics;
     }
 
@@ -67,6 +70,17 @@ public sealed class DeviceElementTree
     /// keeps it (see <see cref="IsoXmlDiagnostics.DuplicateObjectId"/>) must be an element.
     /// </returns>
     public DeviceElementNode? FindElement(ushort objectId) => _byObjectId.TryGetValue(objectId, out var node) ? node : null;
+
+    /// <summary>
+    /// Finds the element of this device with an ID (<c>DET.A</c>), e.g. the device element a TimeLog value names; with
+    /// a duplicate ID, the first element that has it (the tree does not report duplicate IDs).
+    /// </summary>
+    /// <remarks>
+    /// IDs are unique within the task data, not per device, and a TimeLog value names the element only: to find it, ask
+    /// the tree of each device in <see cref="IsoTaskData.Devices"/> until one has it.
+    /// </remarks>
+    /// <returns>The element, or <see langword="null"/> if no element of this device has the ID.</returns>
+    public DeviceElementNode? FindElement(IsoId id) => _byId.TryGetValue(id, out var node) ? node : null;
 
     /// <summary>Finds the node of a device element of <see cref="Device"/>.</summary>
     /// <returns>The node, or <see langword="null"/> if the element was not part of the device when the tree was built.</returns>
@@ -107,6 +121,44 @@ public sealed class DeviceElementNode
 
     /// <summary>The properties the element references (<c>DOR</c>), in the order of its references.</summary>
     public IReadOnlyList<DevicePropertyNode> Properties => _propertiesView!;
+
+    /// <summary>
+    /// Finds the first process data with a DDI among those the element references, e.g. the one a TimeLog value of
+    /// the element with that DDI belongs to.
+    /// </summary>
+    /// <returns>The process data, or <see langword="null"/> if the element references none with the DDI.</returns>
+    /// <remarks>
+    /// Implementations (ISOv4Plugin and isoxml-go) tie a TimeLog value to the element's process data this way. isoxml-go,
+    /// following IO-Tool, falls back to a property with the DDI if there is no process data: see
+    /// <see cref="FindProperty"/>.
+    /// </remarks>
+    public DeviceProcessDataNode? FindProcessData(IsoDdi ddi)
+    {
+        foreach (var data in _processData)
+        {
+            if (data.ProcessData.HasDdi && data.ProcessData.Ddi == ddi)
+            {
+                return data;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Finds the first property with a DDI among those the element references.</summary>
+    /// <returns>The property, or <see langword="null"/> if the element references none with the DDI.</returns>
+    public DevicePropertyNode? FindProperty(IsoDdi ddi)
+    {
+        foreach (var property in _properties)
+        {
+            if (property.Property.HasDdi && property.Property.Ddi == ddi)
+            {
+                return property;
+            }
+        }
+
+        return null;
+    }
 
     internal List<DeviceElementNode> ChildList => _children;
 

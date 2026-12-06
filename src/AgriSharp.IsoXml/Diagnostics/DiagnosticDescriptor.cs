@@ -33,6 +33,9 @@ public enum DiagnosticCategory
 
     /// <summary>The files of a set: which files belong to it, their names, encoding and whether they can be read.</summary>
     Files,
+
+    /// <summary>Reading a DDI data dictionary, such as the isobus.net export.</summary>
+    DataDictionary,
 }
 
 /// <summary>

@@ -16,6 +16,7 @@ internal sealed class DeviceElementTreeBuilder
     private readonly Dictionary<ushort, IsoElement> _objects = [];
     private readonly Dictionary<ushort, DeviceElementNode> _elementsByObjectId = [];
     private readonly Dictionary<IsoElement, DeviceElementNode> _elementsByElement = new(ByReference);
+    private readonly Dictionary<IsoId, DeviceElementNode> _elementsById = [];
     private readonly Dictionary<IsoElement, IsoDeviceValuePresentation?> _presentations = new(ByReference);
     private readonly List<Diagnostic> _diagnostics = [];
 
@@ -69,6 +70,10 @@ internal sealed class DeviceElementTreeBuilder
             var node = new DeviceElementNode(element);
             nodes.Add(node);
             _elementsByElement[element] = node;
+            if (element.Id is { } id && !_elementsById.ContainsKey(id))
+            {
+                _elementsById[id] = node;
+            }
             if (element.HasObjectId && _objects.TryGetValue(element.ObjectId, out var first) && ReferenceEquals(first, element))
             {
                 _elementsByObjectId[element.ObjectId] = node;
@@ -88,6 +93,7 @@ internal sealed class DeviceElementTreeBuilder
             nodes.AsReadOnly(),
             _elementsByObjectId,
             _elementsByElement,
+            _elementsById,
             _diagnostics.AsReadOnly());
     }
 

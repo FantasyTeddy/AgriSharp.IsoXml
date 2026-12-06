@@ -3,7 +3,7 @@ namespace AgriSharp.IsoXml.Diagnostics;
 /// <summary>
 /// The catalog of built-in diagnostics. IDs are grouped by check level:
 /// <c>ISOX1xxx</c> structure, <c>ISOX2xxx</c> references, <c>ISOX3xxx</c> semantics,
-/// <c>ISOX4xxx</c> compatibility, <c>ISOX5xxx</c> the files of a set.
+/// <c>ISOX4xxx</c> compatibility, <c>ISOX5xxx</c> the files of a set, <c>ISOX6xxx</c> the DDI data dictionary.
 /// </summary>
 public static class IsoXmlDiagnostics
 {
@@ -434,4 +434,49 @@ public static class IsoXmlDiagnostics
         "The TimeLog '{0}' ends with bytes that hold no readable record and were not read: {1}",
         DiagnosticSeverity.Warning,
         DiagnosticCategory.Files);
+
+    /// <summary>
+    /// ISOX6001: a field of a DDI export entry cannot be read; it is left empty. Reported by
+    /// <see cref="DataDictionary.DdiDictionary.LoadIsobusNetExportAsync"/>.
+    /// </summary>
+    public static DiagnosticDescriptor DdiExportFieldUnreadable { get; } = new(
+        "ISOX6001",
+        "DDI export field unreadable",
+        "DD Entity {0}: the {1} '{2}' cannot be read; it is left empty",
+        DiagnosticSeverity.Warning,
+        DiagnosticCategory.DataDictionary);
+
+    /// <summary>
+    /// ISOX6002: an entry of a DDI export has no readable DDI number; it is skipped. Reported by
+    /// <see cref="DataDictionary.DdiDictionary.LoadIsobusNetExportAsync"/>.
+    /// </summary>
+    public static DiagnosticDescriptor DdiExportEntryUnreadable { get; } = new(
+        "ISOX6002",
+        "DDI export entry unreadable",
+        "The entry '{0}' has no readable DDI number; it is skipped",
+        DiagnosticSeverity.Warning,
+        DiagnosticCategory.DataDictionary);
+
+    /// <summary>
+    /// ISOX6003: a DDI appears more than once in a DDI export; the first entry is used. Reported by
+    /// <see cref="DataDictionary.DdiDictionary.LoadIsobusNetExportAsync"/>.
+    /// </summary>
+    public static DiagnosticDescriptor DdiExportDuplicateEntry { get; } = new(
+        "ISOX6003",
+        "Duplicate DDI export entry",
+        "DD Entity {0} appears more than once; the first entry is used",
+        DiagnosticSeverity.Warning,
+        DiagnosticCategory.DataDictionary);
+
+    /// <summary>
+    /// ISOX6004: a field name of a DDI export entry is not where the export puts it; the fields from the one before
+    /// it on are left empty, since their text cannot be told apart. Reported by
+    /// <see cref="DataDictionary.DdiDictionary.LoadIsobusNetExportAsync"/>.
+    /// </summary>
+    public static DiagnosticDescriptor DdiExportFieldMissing { get; } = new(
+        "ISOX6004",
+        "DDI export field missing",
+        "DD Entity {0}: the field '{1}' is missing; the fields from '{2}' on are left empty",
+        DiagnosticSeverity.Warning,
+        DiagnosticCategory.DataDictionary);
 }

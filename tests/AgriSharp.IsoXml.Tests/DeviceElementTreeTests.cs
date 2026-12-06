@@ -193,6 +193,65 @@ public sealed class DeviceElementTreeTests
     }
 
     [Fact]
+    public void Elements_are_found_by_id_and_their_data_by_ddi()
+    {
+        var tree = Device(Sprayer).GetElementTree();
+
+        var device = tree.FindElement(IsoId.Parse("DET1"))!;
+        Assert.Same(tree.Roots[0], device);
+        Assert.Null(tree.FindElement(IsoId.Parse("DET9")));
+        Assert.Equal(new IsoDdi(0x0074), device.FindProcessData(new IsoDdi(0x0074))!.ProcessData.Ddi);
+        Assert.Null(device.FindProcessData(new IsoDdi(0x0043)));         // a property, not process data
+        Assert.Equal(24000, device.FindProperty(new IsoDdi(0x0043))!.Property.Value);
+        Assert.Null(device.FindProperty(new IsoDdi(0x0074)));
+    }
+
+    [Fact]
+    public void The_first_element_with_an_id_and_the_first_data_with_a_ddi_are_found()
+    {
+        var xml = Sprayer.With(
+            """<DET A="DET5" B="5" """, """<DET A="DET1" B="5" """,
+            """<DOR A="10"/><DOR A="20"/>""", """<DOR A="12"/><DOR A="10"/><DOR A="11"/>""",
+            """<DPD A="11" B="0001" """, """<DPD A="11" B="0074" """);
+
+        var tree = Device(xml).GetElementTree();
+
+        Assert.Equal("Sprayer", tree.FindElement(IsoId.Parse("DET1"))!.Element.Designator);
+        Assert.Equal(10, tree.Roots[0].FindProcessData(new IsoDdi(0x0074))!.ProcessData.ObjectId);
+    }
+
+    [Fact]
+    public void Process_data_without_a_valid_ddi_is_not_found()
+    {
+        var tree = Device(Sprayer.With("""<DPD A="12" B="00A1" """, """<DPD A="12" B="XYZ" """)).GetElementTree();
+
+        var section = tree.FindElement(3)!;
+        Assert.Single(section.ProcessData);
+        Assert.Null(section.FindProcessData(default));
+    }
+
+    [Fact]
+    public void A_timelog_value_is_traced_to_its_presentation()
+    {
+        var value = new TimeLogs.TimeLogValueDefinition(new IsoDdi(0x0074), IsoId.Parse("DET1"));
+        var tree = Device(Sprayer).GetElementTree();
+
+        var data = tree.FindElement(value.DeviceElementId!.Value)!.FindProcessData(value.Ddi!.Value)!;
+
+        Assert.Equal(12.345, data.ValuePresentation!.GetDisplayValue(12345)!.Value, 9);
+        Assert.Equal("m", data.ValuePresentation.UnitDesignator);
+    }
+
+    [Fact]
+    public void A_display_value_is_the_raw_value_plus_offset_times_scale()
+    {
+        Assert.Equal(-2.5, new IsoDeviceValuePresentation { Offset = -10, Scale = 0.5 }.GetDisplayValue(5));
+        Assert.Null(new IsoDeviceValuePresentation { Offset = 0 }.GetDisplayValue(5));
+        Assert.Null(new IsoDeviceValuePresentation { Scale = 0.5 }.GetDisplayValue(5));
+        Assert.Null(new IsoDeviceValuePresentation { Offset = 0, Scale = 0 }.GetDisplayValue(5));
+    }
+
+    [Fact]
     public void An_empty_device_has_an_empty_tree()
     {
         var tree = new IsoDevice().GetElementTree();
