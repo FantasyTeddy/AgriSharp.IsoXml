@@ -83,13 +83,13 @@ public sealed class TimeLogRecord
 {
     internal TimeLogRecord(
         long offset,
-        IsoDateTime time,
+        DateTime time,
         GeoPosition? position,
         IsoPositionStatus? positionStatus,
         double? pdop,
         double? hdop,
         byte? satellites,
-        IsoDateTime? gpsUtcTime,
+        DateTime? gpsUtcTime,
         IReadOnlyList<TimeLogValue> values,
         TimeLogIssue issue,
         int skippedBytes)
@@ -111,10 +111,12 @@ public sealed class TimeLogRecord
     public long ByteOffset { get; }
 
     /// <summary>
-    /// The time of the record, as the task controller's clock showed it. Its <see cref="IsoDateTime.Offset"/> is
-    /// <see langword="null"/>: the file does not state the task controller's time zone.
+    /// The time of the record, as the task controller's clock showed it, with <see cref="DateTimeKind.Unspecified"/>: the
+    /// file does not state the clock's time zone. Implementations report that task controllers log local time, and some
+    /// writers UTC; the times of the task's <c>TIM</c> elements in the task data are usually on the same clock. Use
+    /// <c>new DateTimeOffset(record.Time, offset)</c> once the offset is known.
     /// </summary>
-    public IsoDateTime Time { get; }
+    public DateTime Time { get; }
 
     /// <summary>
     /// The position, or <see langword="null"/> if the TimeLog logs no latitude and longitude, or the record was
@@ -134,8 +136,11 @@ public sealed class TimeLogRecord
     /// <summary>The number of satellites, if logged.</summary>
     public byte? Satellites { get; }
 
-    /// <summary>The GPS time in UTC, if both its time of day and its date are logged.</summary>
-    public IsoDateTime? GpsUtcTime { get; }
+    /// <summary>
+    /// The GPS time (PTN <c>GpsUtcTime</c> and <c>GpsUtcDate</c>), with <see cref="DateTimeKind.Utc"/>, if both are logged or
+    /// fixed by the header.
+    /// </summary>
+    public DateTime? GpsUtcTime { get; }
 
     /// <summary>The values logged in the record, in the order they are stored.</summary>
     public IReadOnlyList<TimeLogValue> Values { get; }
@@ -193,7 +198,7 @@ public sealed class TimeLogState
     public TimeLogRecord Record { get; }
 
     /// <summary>The time of the record.</summary>
-    public IsoDateTime Time => Record.Time;
+    public DateTime Time => Record.Time;
 
     /// <summary>The position of the last record that had one, or <see langword="null"/> if none had yet.</summary>
     public GeoPosition? Position { get; }

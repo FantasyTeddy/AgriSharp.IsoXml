@@ -209,12 +209,16 @@ public sealed partial class TaskDataSet
     /// <summary>Throws if a file of this name lies next to a single XML file loaded by its path without being part of the set.</summary>
     private void CheckNotNextToSet(string name, string paramName)
     {
-        if (_namesNotInSet.FirstOrDefault(n => string.Equals(n, name, StringComparison.OrdinalIgnoreCase)) is { } existing)
+        if (NotNextToSetProblem(name) is { } problem)
         {
-            throw new ArgumentException(
-                $"A file '{existing}' lies next to the set's XML file without being part of the set; saving the set back would overwrite it.", paramName);
+            throw new ArgumentException(problem, paramName);
         }
     }
+
+    private string? NotNextToSetProblem(string name) =>
+        _namesNotInSet.FirstOrDefault(n => string.Equals(n, name, StringComparison.OrdinalIgnoreCase)) is { } existing
+            ? $"A file '{existing}' lies next to the set's XML file without being part of the set; saving the set back would overwrite it."
+            : null;
 
     private void CheckTopLevel(IsoElement element, string paramName)
     {

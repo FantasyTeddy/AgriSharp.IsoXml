@@ -1,5 +1,8 @@
 using System;
+using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using AgriSharp.IsoXml.Diagnostics;
@@ -74,6 +77,86 @@ public sealed partial class TaskDataSet
             binaryPath,
             token => OpenContentAsync(TimeLogFile(binaryName), session: null, budget: null, token));
     }
+
+    /// <summary>
+    /// Starts writing a new TimeLog for a task of the set, e.g.
+    /// <c>await using var log = set.CreateTimeLog(task, header); await log.WriteAsync(entry); await log.CommitAsync();</c>.
+    /// Nothing changes in the set until <see cref="PendingTimeLog.CommitAsync"/>.
+    /// </summary>
+    /// <param name="task">A task in <see cref="TaskData"/>.</param>
+    /// <param name="header">The header, which states what each record holds; one header can serve several TimeLogs.</param>
+    /// <returns>The TimeLog being written, kept in memory until it is committed.</returns>
+    /// <exception cref="ArgumentException">
+    /// The task is not part of the set, or the header was read from a file and breaks the schema (see
+    /// <see cref="TimeLogWriter(Stream, TimeLogHeader, bool)"/>).
+    /// </exception>
+    public PendingTimeLog CreateTimeLog(IsoTask task, TimeLogHeader header)
+    {
+        Guard.NotNull(task);
+        Guard.NotNull(header);
+        CheckTaskOfSet(task, nameof(task));
+        header.ThrowIfNotWritable(nameof(header));
+        return new PendingTimeLog(this, task, header);
+    }
+
+    /// <summary>Adds a written TimeLog to a task: its TLG element, with the next free name, and its two files.</summary>
+    internal IsoTimeLog AddTimeLog(IsoTask task, TimeLogHeader header, ArraySegment<byte> binary)
+    {
+        if (!ReferenceEquals(task.Parent, TaskData))
+        {
+            throw new InvalidOperationException("The task is no longer part of the set.");
+        }
+
+        var name = FreeTimeLogName();
+        var timeLog = new IsoTimeLog { FileName = name, FileLength = checked((uint)binary.Count), Type = IsoTimeLogType.Binary };
+        var headerContent = new ArraySegment<byte>(header.ToXml());
+        SetFileContent(name + ".XML", f => f.Replace(headerContent));
+        SetFileContent(name + ".BIN", f => f.Replace(binary));
+        task.TimeLogs.Add(timeLog);
+        return timeLog;
+    }
+
+    private void CheckTaskOfSet(IsoTask task, string paramName)
+    {
+        if (!ReferenceEquals(task.Parent, TaskData))
+        {
+            throw new ArgumentException("The task is not part of the set's task data.", paramName);
+        }
+    }
+
+    /// <summary>
+    /// The name for a new TimeLog (the schema's pattern is TLG and five digits): one above the highest number that a
+    /// TimeLog of the set or a file of the set (TLGnnnnn with any extension) uses, so names sort in creation order;
+    /// once TLG99999 is taken, the lowest free number.
+    /// </summary>
+    private string FreeTimeLogName()
+    {
+        var used = new HashSet<int>(
+            TaskData.Tasks.SelectMany(t => t.TimeLogs).Select(t => t.FileName)
+                .Concat(SetFiles.Select(f => Path.GetFileNameWithoutExtension(f.RelativePath)))
+                .Select(TimeLogNumber)
+                .Where(n => n > 0));
+        var next = used.Count == 0 ? 1 : used.Max() + 1;
+        var candidates = Enumerable.Range(next, Math.Max(0, 100_000 - next)).Concat(Enumerable.Range(1, 99_999));
+        foreach (var number in candidates)
+        {
+            var name = "TLG" + number.ToString("D5", CultureInfo.InvariantCulture);
+            if (!used.Contains(number) && IsFreeFileName(name + ".XML") && IsFreeFileName(name + ".BIN"))
+            {
+                return name;
+            }
+        }
+
+        throw new InvalidOperationException("Every TimeLog name from TLG00001 to TLG99999 is taken.");
+    }
+
+    /// <summary>The number of a name TLGnnnnn (ignoring case), or 0 for any other name.</summary>
+    private static int TimeLogNumber(string name) =>
+        name.Length == 8 && name.StartsWith("TLG", StringComparison.OrdinalIgnoreCase) && name.Skip(3).All(c => c is >= '0' and <= '9')
+            ? name.Skip(3).Aggregate(0, (number, digit) => (number * 10) + (digit - '0'))
+            : 0;
+
+    private bool IsFreeFileName(string name) => FindFile(name) is null && FileNameProblem(name) is null;
 
     private SetFile TimeLogFile(string name)
     {

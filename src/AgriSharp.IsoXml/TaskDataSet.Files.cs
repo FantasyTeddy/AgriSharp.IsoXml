@@ -109,28 +109,37 @@ public sealed partial class TaskDataSet
     /// <summary>Throws if <paramref name="name"/> cannot be the name of another file of the set.</summary>
     internal void CheckFileName(string name, string paramName)
     {
+        if (FileNameProblem(name) is { } problem)
+        {
+            throw new ArgumentException(problem, paramName);
+        }
+    }
+
+    /// <summary>Why <paramref name="name"/> cannot be the name of another file of the set, or <see langword="null"/> if it can.</summary>
+    internal string? FileNameProblem(string name)
+    {
         if (StoragePaths.UnportableReason(name) is { } reason)
         {
-            throw new ArgumentException($"'{name}' cannot be the name of a file of the set. {reason}", paramName);
+            return $"'{name}' cannot be the name of a file of the set. {reason}";
         }
 
         if (IsTaskDataName(name)
             || (_taskDataOriginPath is not null && string.Equals(name, FileNameOf(_taskDataOriginPath), StringComparison.OrdinalIgnoreCase)))
         {
-            throw new ArgumentException($"'{name}' is the name of the set's XML file, which is written from TaskData.", paramName);
+            return $"'{name}' is the name of the set's XML file, which is written from TaskData.";
         }
 
-        CheckNotNextToSet(name, paramName);
+        if (NotNextToSetProblem(name) is { } notInSet)
+        {
+            return notInSet;
+        }
+
         if (IsExternalFileName(name))
         {
-            throw new ArgumentException(
-                $"'{name}' is the name of an external file of the set, which is written from TaskData (see TaskDataSet.ExternalFiles).", paramName);
+            return $"'{name}' is the name of an external file of the set, which is written from TaskData (see TaskDataSet.ExternalFiles).";
         }
 
-        if (StoragePaths.IsTempName(name))
-        {
-            throw new ArgumentException($"'{name}' is a name reserved for temporary files of a save.", paramName);
-        }
+        return StoragePaths.IsTempName(name) ? $"'{name}' is a name reserved for temporary files of a save." : null;
     }
 
     /// <summary>Reads a stream into memory for a file of the set, within <see cref="LoadOptions.MaxSetSize"/>.</summary>

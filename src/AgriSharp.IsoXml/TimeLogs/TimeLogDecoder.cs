@@ -75,7 +75,7 @@ internal sealed class TimeLogDecoder(Stream stream, TimeLogHeader header)
             var truncated = false;
             foreach (var (_, field, size) in TimeLogFormat.Layout)
             {
-                if ((header.LoggedPositionFields & field) == 0)
+                if ((header.LoggedFields & field) == 0)
                 {
                     continue;
                 }
@@ -143,7 +143,7 @@ internal sealed class TimeLogDecoder(Stream stream, TimeLogHeader header)
     /// <summary>The position fields of one record, logged or fixed by the header.</summary>
     private struct RawPosition(TimeLogHeader header)
     {
-        private TimeLogPositionFields _fields = header.FixedPositionFields;
+        private TimeLogPositionFields _fields = header.FixedFields;
         private FixedPositionValues _values = header.FixedPosition;
 
         public void Read(TimeLogPositionFields field, Buffer buffer)
@@ -165,7 +165,7 @@ internal sealed class TimeLogDecoder(Stream stream, TimeLogHeader header)
 
         public readonly TimeLogRecord ToRecord(long offset, DateTime time, IReadOnlyList<TimeLogValue> values, TimeLogIssue issue, int skipped) => new(
             offset,
-            new IsoDateTime(time),
+            time,
             Has(TimeLogPositionFields.North) && Has(TimeLogPositionFields.East)
                 ? new GeoPosition(_values.North, _values.East, Has(TimeLogPositionFields.Up) ? _values.Up / 1000.0 : null)
                 : null,
@@ -174,7 +174,7 @@ internal sealed class TimeLogDecoder(Stream stream, TimeLogHeader header)
             Has(TimeLogPositionFields.Hdop) ? _values.Hdop : null,
             Has(TimeLogPositionFields.Satellites) ? _values.Satellites : null,
             Has(TimeLogPositionFields.GpsUtcTime) && Has(TimeLogPositionFields.GpsUtcDate)
-                ? new IsoDateTime(TimeLogFormat.TimeOf(_values.GpsUtcDate, _values.GpsUtcTime), TimeSpan.Zero)
+                ? DateTime.SpecifyKind(TimeLogFormat.TimeOf(_values.GpsUtcDate, _values.GpsUtcTime), DateTimeKind.Utc)
                 : null,
             values,
             issue,

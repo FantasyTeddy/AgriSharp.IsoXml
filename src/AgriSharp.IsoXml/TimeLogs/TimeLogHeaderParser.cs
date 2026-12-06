@@ -142,25 +142,25 @@ internal static class TimeLogHeaderParser
             case TimeLogPositionFields.East when double.TryParse(text, Decimal, culture, out var east) && east is >= -180 and <= 180:
                 values = values with { East = east };
                 return true;
-            case TimeLogPositionFields.Up when int.TryParse(text, Integer, culture, out var up):
+            case TimeLogPositionFields.Up when long.TryParse(text, Integer, culture, out var up):
                 values = values with { Up = up };
                 return true;
             case TimeLogPositionFields.Status when IsStatus(text, out var status):
                 values = values with { Status = status };
                 return true;
-            case TimeLogPositionFields.Pdop when double.TryParse(text, Decimal, culture, out var pdop) && pdop is >= 0 and <= 99.9:
+            case TimeLogPositionFields.Pdop when double.TryParse(text, Decimal, culture, out var pdop) && TimeLogFormat.IsDop(pdop):
                 values = values with { Pdop = pdop };
                 return true;
-            case TimeLogPositionFields.Hdop when double.TryParse(text, Decimal, culture, out var hdop) && hdop is >= 0 and <= 99.9:
+            case TimeLogPositionFields.Hdop when double.TryParse(text, Decimal, culture, out var hdop) && TimeLogFormat.IsDop(hdop):
                 values = values with { Hdop = hdop };
                 return true;
-            case TimeLogPositionFields.Satellites when byte.TryParse(text, Integer, culture, out var satellites) && satellites <= 254:
+            case TimeLogPositionFields.Satellites when byte.TryParse(text, Integer, culture, out var satellites) && TimeLogFormat.IsSatellites(satellites):
                 values = values with { Satellites = satellites };
                 return true;
-            case TimeLogPositionFields.GpsUtcTime when uint.TryParse(text, Integer, culture, out var time) && time <= 4_294_967_294:
+            case TimeLogPositionFields.GpsUtcTime when uint.TryParse(text, Integer, culture, out var time) && TimeLogFormat.IsGpsTime(time):
                 values = values with { GpsUtcTime = time };
                 return true;
-            case TimeLogPositionFields.GpsUtcDate when ushort.TryParse(text, Integer, culture, out var date) && date <= 65_534:
+            case TimeLogPositionFields.GpsUtcDate when ushort.TryParse(text, Integer, culture, out var date) && TimeLogFormat.IsGpsDate(date):
                 values = values with { GpsUtcDate = date };
                 return true;
             default:

@@ -33,10 +33,7 @@ public sealed class TimeLogTests
 
         Assert.Equal("TLG00001", log.Name);
         Assert.Empty(log.Diagnostics);
-        Assert.Equal(
-            TimeLogPositionFields.North | TimeLogPositionFields.East | TimeLogPositionFields.Up | TimeLogPositionFields.Status,
-            log.Header.LoggedPositionFields);
-        Assert.Equal(TimeLogPositionFields.None, log.Header.FixedPositionFields);
+        Assert.Equal("LLLL-----", Shape(log.Header.Position));
         Assert.Equal(2, log.Header.ValueDefinitions.Count);
         var rate = log.Header.ValueDefinitions[1];
         Assert.Equal(1, rate.Index);
@@ -59,8 +56,8 @@ public sealed class TimeLogTests
 
         Assert.Equal(2, records.Count);
         var first = records[0];
-        Assert.Equal(new IsoDateTime(Day.AddHours(8)), first.Time);
-        Assert.Null(first.Time.Offset);
+        Assert.Equal(Day.AddHours(8), first.Time);
+        Assert.Equal(DateTimeKind.Unspecified, first.Time.Kind);
         Assert.Equal(new GeoPosition(47.5, 8.5, 432.1), first.Position);
         Assert.Equal(IsoPositionStatus.RtkFixedInteger, first.PositionStatus);
         Assert.Null(first.Pdop);
@@ -93,7 +90,7 @@ public sealed class TimeLogTests
         Assert.Equal(3, second);
         Assert.True(states[0].TryGetValue(reader.Header.ValueDefinitions[1], out var earlier));
         Assert.Equal(2, earlier);
-        Assert.Equal(Day.AddSeconds(1), states[1].Time.Value);
+        Assert.Equal(Day.AddSeconds(1), states[1].Time);
     }
 
     [Fact]
@@ -105,12 +102,15 @@ public sealed class TimeLogTests
 
         var record = Assert.Single(await ReadAsync(log));
 
-        Assert.Equal(TimeLogPositionFields.Status | TimeLogPositionFields.Pdop | TimeLogPositionFields.Satellites, log.Header.FixedPositionFields);
+        Assert.Equal("LL-FF-FLL", Shape(log.Header.Position));
+        Assert.Equal(TimeLogField.Fixed(IsoPositionStatus.RtkFixedInteger), log.Header.Position.PositionStatus);
+        Assert.Equal(1.5, log.Header.Position.Pdop.FixedValue);
         Assert.Equal(new GeoPosition(1, 2), record.Position);
         Assert.Equal(IsoPositionStatus.RtkFixedInteger, record.PositionStatus);
         Assert.Equal(1.5, record.Pdop);
         Assert.Equal((byte)12, record.Satellites);
-        Assert.Equal(new IsoDateTime(new DateTime(2025, 12, 5, 1, 0, 0), TimeSpan.Zero), record.GpsUtcTime);
+        Assert.Equal(new DateTime(2025, 12, 5, 1, 0, 0, DateTimeKind.Utc), record.GpsUtcTime);
+        Assert.Equal(DateTimeKind.Utc, record.GpsUtcTime!.Value.Kind);
     }
 
     [Fact]
@@ -140,7 +140,7 @@ public sealed class TimeLogTests
         var record = Assert.Single(await ReadAsync(log));
 
         Assert.Null(record.Position);
-        Assert.Equal(new IsoDateTime(new DateTime(2025, 12, 5, 1, 0, 0, 500), TimeSpan.Zero), record.GpsUtcTime);
+        Assert.Equal(new DateTime(2025, 12, 5, 1, 0, 0, 500, DateTimeKind.Utc), record.GpsUtcTime);
     }
 
     [Fact]
@@ -155,7 +155,7 @@ public sealed class TimeLogTests
         Assert.Equal(0, record.ByteOffset);
         Assert.Equal(0, record.SkippedBytes);
         Assert.Equal(TimeLogIssue.Truncated, record.Issue);
-        Assert.NotEqual(Day, record.Time.Value);
+        Assert.NotEqual(Day, record.Time);
     }
 
     [Fact]
@@ -549,7 +549,7 @@ public sealed class TimeLogTests
         var log = await OpenAsync($"""<TIM A="" D="4"><PTN C="" {attribute}="{value}"/></TIM>""", []);
 
         Assert.Equal("ISOX5019", Assert.Single(log.Diagnostics).Code);
-        Assert.Equal(TimeLogPositionFields.None, log.Header.FixedPositionFields);
+        Assert.Equal("--L------", Shape(log.Header.Position));
     }
 
     [Fact]
@@ -558,7 +558,7 @@ public sealed class TimeLogTests
         var log = await OpenAsync("""<TIM A="" D="4"><PTN A="" B=""/><PTN A=""/><PTN B=""/></TIM>""", []);
 
         Assert.Equal(["TIM/PTN[1]", "TIM/PTN[2]"], log.Diagnostics.Select(d => d.Location.ElementPath));
-        Assert.Equal(TimeLogPositionFields.North | TimeLogPositionFields.East, log.Header.LoggedPositionFields);
+        Assert.Equal("LL-------", Shape(log.Header.Position));
     }
 
     [Theory]
@@ -578,16 +578,16 @@ public sealed class TimeLogTests
     }
 
     [Theory]
-    [InlineData("G", "+12", TimeLogPositionFields.Satellites)]
-    [InlineData("E", "-0.0", TimeLogPositionFields.Pdop)]
-    [InlineData("D", "15", TimeLogPositionFields.Status)]
-    [InlineData("C", "-5", TimeLogPositionFields.Up)]
-    public async Task Fixed_position_values_follow_the_schema_lexical_rules(string attribute, string value, TimeLogPositionFields field)
+    [InlineData("G", "+12", "LL----F--")]
+    [InlineData("E", "-0.0", "LL--F----")]
+    [InlineData("D", "15", "LL-F-----")]
+    [InlineData("C", "-5", "LLF------")]
+    public async Task Fixed_position_values_follow_the_schema_lexical_rules(string attribute, string value, string shape)
     {
         await using var reader = await OpenAsync($"""<TIM A="" D="4"><PTN A="" B="" {attribute}="{value}"/></TIM>""", []);
 
         Assert.Empty(reader.Diagnostics);
-        Assert.Equal(field, reader.Header.FixedPositionFields);
+        Assert.Equal(shape, Shape(reader.Header.Position));
     }
 
     [Fact]
@@ -596,7 +596,7 @@ public sealed class TimeLogTests
         var log = await OpenAsync("""<TIM A="" D="4"><PTN xmlns="" A="" B=""/></TIM>""", []);
 
         Assert.Empty(log.Diagnostics);
-        Assert.Equal(TimeLogPositionFields.North | TimeLogPositionFields.East, log.Header.LoggedPositionFields);
+        Assert.Equal("LL-------", Shape(log.Header.Position));
     }
 
     [Fact]
@@ -746,6 +746,11 @@ public sealed class TimeLogTests
 
     private static byte[] Time(DateTime time) =>
         [.. Int32((int)time.TimeOfDay.TotalMilliseconds), .. UInt16((ushort)(time.Date - new DateTime(1980, 1, 1)).TotalDays)];
+
+    /// <summary>The states of the position fields A to I: L logged, F fixed, - absent.</summary>
+    internal static string Shape(TimeLogPositionLayout p) => string.Concat(
+        new[] { p.Latitude.State, p.Longitude.State, p.Altitude.State, p.PositionStatus.State, p.Pdop.State, p.Hdop.State, p.Satellites.State, p.GpsUtcTime.State, p.GpsUtcDate.State }
+            .Select(state => state switch { TimeLogFieldState.Logged => 'L', TimeLogFieldState.Fixed => 'F', _ => '-' }));
 
     private static byte[] Int32(int value) => BitConverter.GetBytes(value);
 
