@@ -28,10 +28,6 @@ internal sealed partial class IsoExternalFileContents : IsoElement
 {
     internal const string XmlName = "XFC";
 
-    /// <summary>The attached files (<c>AFE</c>, version 4).</summary>
-    [IsoChild]
-    internal partial IsoList<IsoAttachedFile> AttachedFiles { get; }
-
     /// <summary>The customers (<c>CTR</c>).</summary>
     [IsoChild]
     internal partial IsoList<IsoCustomer> Customers { get; }

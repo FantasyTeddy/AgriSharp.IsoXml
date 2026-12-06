@@ -14,10 +14,10 @@ public sealed partial class TaskDataSet
 {
     private const string Codes = "BSN|CCG|CCT|CLD|CPC|CTP|CTR|DVC|FRM|OTQ|PDT|PFD|PGP|TSK|VPN|WKR";
     private static readonly Regex ExternalFileNameV3 = new("^(CCG|CCT|CLD|CPC|CTP|CTR|DVC|FRM|OTQ|PDT|PFD|PGP|TSK|VPN|WKR)[0-9]{5}$", RegexOptions.CultureInvariant);
-    private static readonly Regex ExternalFileNameV4 = new("^(AFE|" + Codes + ")[0-9]{5}$", RegexOptions.CultureInvariant);
+    private static readonly Regex ExternalFileNameV4 = new("^(" + Codes + ")[0-9]{5}$", RegexOptions.CultureInvariant);
 
     /// <summary>The names a loaded reference may use: any version's, in any case, as files are matched ignoring case.</summary>
-    private static readonly Regex ExternalFileNameLoaded = new("^(AFE|" + Codes + ")[0-9]{5}$", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
+    private static readonly Regex ExternalFileNameLoaded = new("^(" + Codes + ")[0-9]{5}$", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
 
     /// <summary>Knows which element codes an external file can hold.</summary>
     private static readonly IsoExternalFileContents ExternalFileKinds = new();
@@ -127,6 +127,11 @@ public sealed partial class TaskDataSet
     /// </summary>
     /// <param name="fileName">The file name without extension, e.g. <c>TSK00001</c>; case is ignored.</param>
     /// <returns>Whether the set had an external file of this name.</returns>
+    /// <exception cref="InvalidOperationException">
+    /// The file holds an element that an external file may not hold but <c>TASKDATA.XML</c> defines, such as an
+    /// attached file (<c>AFE</c>); as unknown content of <c>TASKDATA.XML</c> it would be read as a known element. The set
+    /// is unchanged.
+    /// </exception>
     public bool RemoveExternalFile(string fileName)
     {
         Guard.NotNull(fileName);
@@ -280,7 +285,6 @@ public sealed partial class TaskDataSet
             var reference = placement.LoadedReferences[references++];
             if (placement.FileOfReference(reference) is { IsReadable: true } file && merged.Add(file))
             {
-                Move(file.Contents.AttachedFiles, root.AttachedFiles, file);
                 Move(file.Contents.Customers, root.Customers, file);
                 Move(file.Contents.Farms, root.Farms, file);
                 Move(file.Contents.Tasks, root.Tasks, file);

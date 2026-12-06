@@ -462,19 +462,24 @@ public sealed class ExternalFileTests : IDisposable
     }
 
     [Fact]
-    public async Task Attached_files_can_be_kept_in_an_external_file()
+    public async Task Attached_files_are_not_external_file_content()
     {
         var source = new MemoryTaskDataStore();
-        source.SetFile("TASKDATA.XML", Encoding.UTF8.GetBytes(Root + """<XFR A="AFE00001" B="1"/><CTR A="CTR1" B="Miller"/></ISO11783_TaskData>"""));
-        source.SetFile("AFE00001.XML", Encoding.UTF8.GetBytes("""<XFC><AFE A="LINKLIST.XML" B="2" C="1" D="1" F="3"/></XFC>"""));
-        source.SetFile("LINKLIST.XML", [1, 2, 3]);
-        var set = (await TaskDataSet.LoadAsync(source, cancellationToken: Ct)).TaskDataSet;
+        source.SetFile("TASKDATA.XML", Encoding.UTF8.GetBytes(Root + """<XFR A="AFE00001" B="1"/><XFR A="CTR00001" B="1"/></ISO11783_TaskData>"""));
+        source.SetFile("AFE00001.XML", Encoding.UTF8.GetBytes("""<XFC/>"""));
+        source.SetFile("CTR00001.XML", Encoding.UTF8.GetBytes("""<XFC><CTR A="CTR1" B="Miller"/><AFE A="LINKLIST.XML" B="2" C="1" D="1"/></XFC>"""));
+        var result = await TaskDataSet.LoadAsync(source, cancellationToken: Ct);
+        var set = result.TaskDataSet;
+        var target = new MemoryTaskDataStore();
+        await set.SaveAsync(target, cancellationToken: Ct);
 
-        var attached = Assert.Single(set.TaskData.AttachedFiles);
-        Assert.Equal("AFE00001", set.GetExternalFile(attached));
-        Assert.True(set.RemoveExternalFile("AFE00001"));
-        Assert.Null(set.GetExternalFile(attached));
-        Assert.Empty(set.ExternalFiles);
+        _ = Assert.Single(result.Diagnostics, d => d.Code == "ISOX5018");
+        Assert.Empty(set.TaskData.AttachedFiles);
+        Assert.Contains("""<AFE A="LINKLIST.XML" """, Text(target, "CTR00001.XML"), StringComparison.Ordinal);
+        _ = Assert.Throws<ArgumentException>(() => set.MoveToExternalFile(new IsoAttachedFile(), "CTR00001"));
+        _ = Assert.Throws<ArgumentException>(() => set.MoveToExternalFile(set.TaskData.Customers[0], "AFE00002"));
+        _ = Assert.Throws<InvalidOperationException>(() => set.RemoveExternalFile("CTR00001"));
+        Assert.Equal("CTR00001", set.GetExternalFile(set.TaskData.Customers[0]));
     }
 
     [Fact]
