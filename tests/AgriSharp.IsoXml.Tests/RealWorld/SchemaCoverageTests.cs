@@ -1,0 +1,190 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Threading.Tasks;
+using System.Xml.Linq;
+using AgriSharp.IsoXml.Model;
+using AgriSharp.IsoXml.Serialization;
+
+namespace AgriSharp.IsoXml.Tests.RealWorld;
+
+/// <summary>
+/// The model against the ISO 11783-10 schemas (TaskFile V3-3, TaskFile V4-3 with Common V4-3), in the copy isoxml-js
+/// keeps, downloaded like the other test files. Every typed element exists there since the typed version; every typed
+/// attribute exists there with the same required status per version and since the typed version; every value of a typed
+/// integer enumeration is a value of each version that defines values, since the typed version; and every element and
+/// attribute the schemas define is typed or listed in <c>schema-not-typed.txt</c>. Not compared: attribute types,
+/// lengths, ranges and patterns, and child elements and their cardinality.
+/// </summary>
+public sealed class SchemaCoverageTests
+{
+    private static readonly XNamespace Xs = "http://www.w3.org/2001/XMLSchema";
+
+    [Fact]
+    public async Task The_model_matches_the_schemas_and_covers_them_or_lists_what_is_not_typed()
+    {
+        await TestFiles.RequireAsync();
+        var v3 = ReadSchema("ISO11783_TaskFile_V3-3.xsd");
+        var v4 = ReadSchema("ISO11783_TaskFile_V4-3.xsd", "ISO11783_Common_V4-3.xsd");
+        var notTyped = ReadNotTyped();
+        var problems = new List<string>();
+
+        var model = typeof(IsoElement).Assembly.GetTypes()
+            .Select(t => (Type: t, Element: t.GetCustomAttribute<IsoElementAttribute>()))
+            .Where(x => x.Element is not null && x.Element.Code != "XFC") // the external file root has a schema of its own
+            .ToDictionary(x => x.Element!.Code, x => (x.Type, x.Element!));
+
+        foreach (var entry in model.OrderBy(m => m.Key, StringComparer.Ordinal))
+        {
+            var code = entry.Key;
+            var (type, element) = entry.Value;
+            v3.TryGetValue(code, out var inV3);
+            v4.TryGetValue(code, out var inV4);
+            if (inV3 is null && inV4 is null)
+            {
+                problems.Add($"{code}: typed, but no schema defines it");
+                continue;
+            }
+
+            var since = inV3 is not null ? IsoVersion.V3 : IsoVersion.V4;
+            if (element.Since != since)
+            {
+                problems.Add($"{code}: typed since {element.Since}, the schemas define it since {since}");
+            }
+
+            var attributes = type.GetProperties(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)
+                .Select(p => (Property: p, Attr: p.GetCustomAttribute<IsoAttrAttribute>()))
+                .Where(x => x.Attr is not null)
+                .ToList();
+            foreach (var (property, attr) in attributes)
+            {
+                CheckAttribute(code, property, attr!, Find(inV3, attr!.Name), Find(inV4, attr.Name), since, problems);
+            }
+
+            var typedNames = new HashSet<string>(attributes.Select(a => a.Attr!.Name), StringComparer.Ordinal);
+            foreach (var name in (inV3?.Keys ?? Enumerable.Empty<string>()).Union(inV4?.Keys ?? Enumerable.Empty<string>()).Where(n => !typedNames.Contains(n)))
+            {
+                if (!notTyped.Remove($"{code}.{name}"))
+                {
+                    problems.Add($"{code}.{name}: defined by the schemas, neither typed nor listed as not typed");
+                }
+            }
+        }
+
+        foreach (var code in v3.Keys.Union(v4.Keys).Where(c => !model.ContainsKey(c)))
+        {
+            if (!notTyped.Remove(code))
+            {
+                problems.Add($"{code}: defined by the schemas, neither typed nor listed as not typed");
+            }
+        }
+
+        problems.AddRange(notTyped.Select(n => $"{n}: listed as not typed, but it is typed or the schemas do not define it"));
+        Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems.OrderBy(p => p, StringComparer.Ordinal)));
+    }
+
+    private static SchemaAttribute? Find(Dictionary<string, SchemaAttribute>? attributes, string name) =>
+        attributes is not null && attributes.TryGetValue(name, out var attribute) ? attribute : null;
+
+    private static void CheckAttribute(
+        string code, PropertyInfo property, IsoAttrAttribute attr, SchemaAttribute? inV3, SchemaAttribute? inV4, IsoVersion elementSince, List<string> problems)
+    {
+        var name = $"{code}.{attr.Name}";
+        if (inV3 is null && inV4 is null)
+        {
+            problems.Add($"{name}: typed, but no schema defines it");
+            return;
+        }
+
+        foreach (var (version, schema) in new[] { ("V3", inV3), ("V4", inV4) })
+        {
+            if (schema is not null && schema.Required != attr.Required)
+            {
+                problems.Add($"{name}: typed as {(attr.Required ? "required" : "optional")}, {version} defines it as {(schema.Required ? "required" : "optional")}");
+            }
+        }
+
+        // An attribute of an element added in V4 may be typed since V3, the default: it cannot occur earlier anyway.
+        var since = inV3 is not null ? IsoVersion.V3 : IsoVersion.V4;
+        if (attr.Since != since && !(elementSince == IsoVersion.V4 && attr.Since == IsoVersion.V3))
+        {
+            problems.Add($"{name}: typed since {attr.Since}, the schemas define it since {since}");
+        }
+
+        // The version number's values are the versions themselves, not values added in a version.
+        var enumType = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
+        if (!enumType.IsEnum || enumType.GetCustomAttribute<FlagsAttribute>() is not null || enumType == typeof(IsoVersion))
+        {
+            return;
+        }
+
+        var values = (inV3?.Values ?? []).Union(inV4?.Values ?? []).ToList();
+        if (values.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var field in enumType.GetFields(BindingFlags.Public | BindingFlags.Static))
+        {
+            var value = Convert.ToInt64(field.GetValue(null), CultureInfo.InvariantCulture);
+            var fieldSince = field.GetCustomAttribute<IsoSinceAttribute>()?.Version ?? IsoVersion.V3;
+            if (!values.Contains(value))
+            {
+                problems.Add($"{name}: {enumType.Name}.{field.Name} ({value}) is not a value the schemas define");
+            }
+            else if (inV3 is not null && fieldSince != (inV3.Values.Contains(value) ? IsoVersion.V3 : IsoVersion.V4))
+            {
+                problems.Add($"{name}: {enumType.Name}.{field.Name} ({value}) is typed since {fieldSince}, the schemas differ");
+            }
+            else if (inV4 is { Values.Count: > 0 } && !inV4.Values.Contains(value))
+            {
+                problems.Add($"{name}: {enumType.Name}.{field.Name} ({value}) is not a value V4 defines");
+            }
+        }
+
+        var defined = enumType.GetFields(BindingFlags.Public | BindingFlags.Static).Select(f => Convert.ToInt64(f.GetValue(null), CultureInfo.InvariantCulture));
+        problems.AddRange(values.Except(defined).Select(v => $"{name}: the schemas define the value {v}, which {enumType.Name} lacks"));
+    }
+
+    /// <summary>The elements of schema files: code → attribute name → required status and integer enumeration values.</summary>
+    private static Dictionary<string, Dictionary<string, SchemaAttribute>> ReadSchema(params string[] files)
+    {
+        var result = new Dictionary<string, Dictionary<string, SchemaAttribute>>(StringComparer.Ordinal);
+        foreach (var file in files)
+        {
+            var entry = TestFiles.Files.Single(f => f.Source.Name == "isoxml-js" && f.Path == file);
+            var root = XDocument.Load(TestFiles.LocalPath(entry)).Root!;
+            foreach (var element in root.Elements(Xs + "element"))
+            {
+                var attributes = element.Descendants(Xs + "attribute").ToDictionary(
+                    a => (string)a.Attribute("name")!,
+                    a => new SchemaAttribute(
+                        (string?)a.Attribute("use") == "required",
+                        a.Descendants(Xs + "enumeration")
+                            .Select(e => long.TryParse((string)e.Attribute("value")!, NumberStyles.Integer, CultureInfo.InvariantCulture, out var v) ? v : (long?)null)
+                            .Where(v => v is not null).Select(v => v!.Value).ToList()),
+                    StringComparer.Ordinal);
+                var code = (string)element.Attribute("name")!;
+                if (result.ContainsKey(code))
+                {
+                    throw new InvalidDataException($"{file} defines {code} again.");
+                }
+
+                result.Add(code, attributes);
+            }
+        }
+
+        return result;
+    }
+
+    private static HashSet<string> ReadNotTyped() => new(
+        File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "RealWorld", "schema-not-typed.txt"))
+            .Select(l => l.Split('#')[0].Trim())
+            .Where(l => l.Length > 0),
+        StringComparer.Ordinal);
+
+    private sealed record SchemaAttribute(bool Required, List<long> Values);
+}

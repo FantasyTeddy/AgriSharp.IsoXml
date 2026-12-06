@@ -34,6 +34,9 @@ namespace AgriSharp.IsoXml;
 /// saves there without a path.
 /// </para>
 /// <para>
+/// XML comments and processing instructions are not data: loading ignores them, and saving does not write them back.
+/// </para>
+/// <para>
 /// A set is not thread-safe: do not use one set from several threads at the same time.
 /// </para>
 /// </remarks>

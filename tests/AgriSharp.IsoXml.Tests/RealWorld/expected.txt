@@ -1,0 +1,260 @@
+# What each public task data set gives, reviewed one by one. A line is an outcome and its count; text after # says
+# why it is expected: a problem in the file, or a known limit of the library.
+
+[isoxml-dotnet/CodingData/Partfields]
+load ISOX1004 Unknown element x52  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
+
+[isoxml-dotnet/ExternalFiles/AFE.zip]
+load ISOX1003 Unknown attribute x2  # attributes not typed yet or of a vendor; kept
+load ISOX1004 Unknown element x12  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
+load ISOX5018 Invalid external file name  # XFR names AFE00000; no agreed schema copy allows AFE external files
+timelog ISOX5022 TimeLog records with the same time x3  # records repeat a time, as real recordings do
+
+[isoxml-dotnet/ExternalFiles/MissingExternals]
+load ISOX2001 Unresolved reference  # the reference into the missing external file
+load ISOX5015 External file missing  # deliberately broken: the external file is missing
+save ISOX5015 External file missing  # still missing when saving
+
+[isoxml-dotnet/ExternalFiles/MultipleExternals]
+
+[isoxml-dotnet/ExternalFiles/NoExternals]
+
+[isoxml-dotnet/ExternalFiles/OneExternal]
+
+[isoxml-dotnet/Grid/Type1]
+grid ISOX2011 Grid cell names a missing treatment zone x22  # test file: cells name zones the task does not have
+load ISOX5014 Stated file length differs  # the stated file length is wrong; saving states the actual one
+roundtrip changed TASKDATA.XML: /ISO11783_TaskData/TSK[1]/GRD[1]/@H value  # the corrected file length (GRD.H)
+
+[isoxml-dotnet/Grid/Type1_Invalid]
+grid refused IsoXmlFormatException  # deliberately broken: the grid file has the wrong size
+load ISOX5014 Stated file length differs  # the stated file length is wrong; saving states the actual one
+roundtrip changed TASKDATA.XML: /ISO11783_TaskData/TSK[1]/GRD[1]/@H value  # the corrected file length (GRD.H)
+
+[isoxml-dotnet/Grid/Type2]
+load ISOX5014 Stated file length differs  # the stated file length is wrong; saving states the actual one
+roundtrip changed TASKDATA.XML: /ISO11783_TaskData/TSK[1]/GRD[1]/@H value  # the corrected file length (GRD.H)
+
+[isoxml-dotnet/Grid/Type2_Invalid]
+grid refused IsoXmlFormatException  # deliberately broken: the grid file has the wrong size
+load ISOX5014 Stated file length differs  # the stated file length is wrong; saving states the actual one
+roundtrip changed TASKDATA.XML: /ISO11783_TaskData/TSK[1]/GRD[1]/@H value  # the corrected file length (GRD.H)
+
+[isoxml-dotnet/Grid/Type2_ReadValue]
+
+[isoxml-dotnet/IDList/Valid]
+load ISOX1003 Unknown attribute  # attributes not typed yet or of a vendor; kept
+load ISOX1004 Unknown element x5  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
+
+[isoxml-dotnet/IDList/WrongIds]
+load ISOX1003 Unknown attribute x3  # attributes not typed yet or of a vendor; kept
+load ISOX1004 Unknown element x5  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
+load ISOX2001 Unresolved reference x3  # deliberately broken: references to IDs that do not exist
+
+[isoxml-dotnet/LinkList/ValidLinkList]
+load ISOX5014 Stated file length differs  # the stated file length is wrong; saving states the actual one
+roundtrip changed TASKDATA.XML: /ISO11783_TaskData/AFE[1]/@F value  # the corrected file length (AFE.F)
+
+[isoxml-dotnet/LinkList/ValidLinkList_MultipleLinks]
+load ISOX5014 Stated file length differs  # the stated file length is wrong; saving states the actual one
+roundtrip changed TASKDATA.XML: /ISO11783_TaskData/AFE[1]/@F value  # the corrected file length (AFE.F)
+
+[isoxml-dotnet/LoadFromStream/AllFieldsMoved_Or_Simplified_Out.zip]
+load ISOX1004 Unknown element x22  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
+
+[isoxml-dotnet/LoadFromStream/Another-single-ACP.zip]
+load ISOX1003 Unknown attribute x189  # attributes not typed yet or of a vendor; kept
+load ISOX1004 Unknown element x103  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
+timelog ISOX5022 TimeLog records with the same time x12  # records repeat a time, as real recordings do
+
+[isoxml-dotnet/LoadFromStream/CorruptStream.zip]
+load refused IsoXmlFormatException  # deliberately broken: a damaged zip file
+
+[isoxml-dotnet/LoadFromStream/InvalidArchive.zip]
+load refused IsoXmlFormatException  # deliberately broken: not a zip file
+
+[isoxml-dotnet/LoadFromStream/MultiFields.zip]
+load ISOX1004 Unknown element x40  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
+
+[isoxml-dotnet/LoadFromStream/MultiSubFolder.zip]
+load ISOX1001 Invalid attribute value  # DVC.G holds an FF byte after the first, which the schema's pattern forbids
+load ISOX1003 Unknown attribute  # attributes not typed yet or of a vendor; kept
+load ISOX1004 Unknown element x6  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
+timelog ISOX5022 TimeLog records with the same time  # records repeat a time, as real recordings do
+
+[isoxml-dotnet/LoadFromStream/MultiSubFolderAndMac.zip]
+load ISOX1001 Invalid attribute value  # DVC.G holds an FF byte after the first, which the schema's pattern forbids
+load ISOX1003 Unknown attribute  # attributes not typed yet or of a vendor; kept
+load ISOX1004 Unknown element x6  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
+timelog ISOX5022 TimeLog records with the same time  # records repeat a time, as real recordings do
+
+[isoxml-dotnet/LoadFromStream/MultipleActualCulturalPractices.zip]
+load ISOX1003 Unknown attribute x189  # attributes not typed yet or of a vendor; kept
+load ISOX1004 Unknown element x103  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
+timelog ISOX5022 TimeLog records with the same time x12  # records repeat a time, as real recordings do
+
+[isoxml-dotnet/LoadFromStream/MultipleExternals.zip]
+
+[isoxml-dotnet/LoadFromStream/MultipleExternalsSubFolder.zip]
+
+[isoxml-dotnet/LoadFromStream/MultiplyTaskdataXML.zip]
+grid ISOX2011 Grid cell names a missing treatment zone x22  # test file: cells name zones the task does not have
+load ISOX5002 More than one TASKDATA.XML  # deliberately two TASKDATA.XML; the top-most is the set
+load ISOX5003 Subfolder is not part of the set  # the subfolder with the second one is not part of the set
+load ISOX5014 Stated file length differs  # the stated file length is wrong; saving states the actual one
+roundtrip changed TASKDATA.XML: /ISO11783_TaskData/TSK[1]/GRD[1]/@H value  # the corrected file length (GRD.H)
+
+[isoxml-dotnet/LoadFromStream/SingleDPD.zip]
+load ISOX1001 Invalid attribute value  # DVC.G holds an FF byte after the first, which the schema's pattern forbids
+load ISOX1003 Unknown attribute  # attributes not typed yet or of a vendor; kept
+load ISOX1004 Unknown element x6  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
+timelog ISOX5022 TimeLog records with the same time  # records repeat a time, as real recordings do
+
+[isoxml-dotnet/LoadFromStream/ValidLinkList.zip]
+load ISOX5014 Stated file length differs  # the stated file length is wrong; saving states the actual one
+roundtrip changed TASKDATA.XML: /ISO11783_TaskData/AFE[1]/@F value  # the corrected file length (AFE.F)
+
+[isoxml-dotnet/LoadFromStream/ZippedTask.zip]
+grid ISOX2011 Grid cell names a missing treatment zone x22  # test file: cells name zones the task does not have
+load ISOX5014 Stated file length differs  # the stated file length is wrong; saving states the actual one
+roundtrip changed TASKDATA.XML: /ISO11783_TaskData/TSK[1]/GRD[1]/@H value  # the corrected file length (GRD.H)
+
+[isoxml-dotnet/LoadFromStream/ZippedTaskWithSubFolder.zip]
+grid ISOX2011 Grid cell names a missing treatment zone x22  # test file: cells name zones the task does not have
+load ISOX5014 Stated file length differs  # the stated file length is wrong; saving states the actual one
+roundtrip changed TASKDATA.XML: /ISO11783_TaskData/TSK[1]/GRD[1]/@H value  # the corrected file length (GRD.H)
+
+[isoxml-dotnet/ResultMessages/BrokenBinFile]
+load ISOX1004 Unknown element x44  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
+load ISOX5013 Referenced file missing x22  # the source lacks TLG00017-26, TLG00004.bin and TLG00005.xml
+save ISOX5013 Referenced file missing x22  # still missing when saving
+timelog refused IsoXmlFormatException x13  # the 12 TimeLogs with a missing file, and TLG00003 whose header is not well-formed
+
+[isoxml-dotnet/Structure/DuplicatedIDs]
+load ISOX1004 Unknown element x3  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
+load ISOX2002 Duplicate ID x2  # deliberately broken: duplicated VPN IDs
+
+[isoxml-dotnet/Structure/FileWithComment.XML]
+roundtrip changed FileWithComment.XML: /ISO11783_TaskData/DVC[1] text, comments or processing instructions  # XML comments are not kept: they carry no data
+
+[isoxml-dotnet/Structure/InvalidXML]
+load refused IsoXmlFormatException  # deliberately broken: TASKDATA.XML is not well-formed
+
+[isoxml-dotnet/Structure/MacOSExtensionFiles]
+load ISOX1003 Unknown attribute x2  # attributes not typed yet or of a vendor; kept
+load ISOX1004 Unknown element x6  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
+
+[isoxml-dotnet/Structure/Valid_To_Extend]
+load ISOX1003 Unknown attribute  # attributes not typed yet or of a vendor; kept
+load ISOX1004 Unknown element x2  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
+
+[isoxml-dotnet/TimeLogs/BrokenTimeLogs]
+load ISOX1004 Unknown element x44  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
+timelog refused IsoXmlFormatException  # TLG00003's header is not well-formed
+
+[isoxml-dotnet/TimeLogs/DuplicatedTimeLog]
+load ISOX1004 Unknown element x4  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
+
+[isoxml-dotnet/TimeLogs/MissingTimeLogs]
+load ISOX1004 Unknown element x44  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
+load ISOX5013 Referenced file missing x4  # deliberately broken: TimeLog files are missing
+save ISOX5013 Referenced file missing x4  # still missing when saving
+timelog refused IsoXmlFormatException x4  # the TimeLogs with a missing file
+
+[isoxml-dotnet/TimeLogs/TotalsTests]
+load ISOX1004 Unknown element x6  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
+
+[isoxml-dotnet/TimeLogs/TotalsTests/TASKDATA.zip]
+load ISOX1004 Unknown element x6  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
+
+[isoxml-dotnet/TimeLogs/ValidTimeLogs]
+load ISOX1004 Unknown element x44  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
+
+[isoxml-dotnet/TimeLogs/ValidTimeLogs_NoTIM]
+load ISOX1004 Unknown element x5  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
+
+[isoxml-dotnet/devices/DeviceOnly.xml]
+load refused IsoXmlFormatException  # a device description without the ISO11783_TaskData root
+
+[isoxml-dotnet/devices/Device_Description_Unit.xml]
+load ISOX5008 Files next to a single TASKDATA.XML are not part of the set  # loaded as a single XML file; the other files of the folder are not part of it
+
+[isoxml-dotnet/devices/Device_description.xml]
+load ISOX5008 Files next to a single TASKDATA.XML are not part of the set  # loaded as a single XML file; the other files of the folder are not part of it
+
+[isoxml-dotnet/devices/TASKDATA_Devices.XML]
+load ISOX5008 Files next to a single TASKDATA.XML are not part of the set  # loaded as a single XML file; the other files of the folder are not part of it
+
+[isoxml-go/synthetic-efdi-to-isoxml]
+
+[isoxml-go/synthetic-geometry]
+
+[isoxml-go/synthetic-latin1]
+load ISOX1004 Unknown element  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
+load ISOX5001 Not encoded as UTF-8 x2  # deliberately in ISO-8859-1 and windows-1252
+
+[isoxml-go/synthetic-timelog]
+timelog ISOX5021 TimeLog bytes skipped  # deliberately damaged records
+timelog ISOX5022 TimeLog records with the same time  # deliberately damaged records
+timelog ISOX5023 TimeLog records with an earlier time  # deliberately damaged records
+timelog ISOX5024 TimeLog truncated  # deliberately damaged records
+timelog ISOX5025 TimeLog value index not in the header  # deliberately damaged records
+
+[isoxml-go/synthetic-version4-elements]
+load ISOX1004 Unknown element x5  # BSN, CAT, GAN, GST and TCC are not typed yet
+
+[isoxml-py/v3/empty]
+
+[isoxml-py/v3/geobird/guidance_v3-3]
+
+[isoxml-py/v3/grid_type_2]
+load ISOX1004 Unknown element x3  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
+
+[isoxml-py/v3/grid_type_2/grid_type_2.zip]
+load ISOX1004 Unknown element x3  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
+
+[isoxml-py/v3/onesoil_demo]
+load ISOX1003 Unknown attribute x3  # attributes not typed yet or of a vendor; kept
+load ISOX1004 Unknown element x12  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
+load ISOX2002 Duplicate ID  # real OneSoil export: a VPN ID is used twice
+save ISOX1006 Not defined in this version x163  # a version 3 file with point type 10 (version 4), as its source notes
+
+[isoxml-py/v4/cnh_export]
+load ISOX1003 Unknown attribute x4  # attributes not typed yet or of a vendor; kept
+load ISOX1004 Unknown element x7  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
+
+[isoxml-py/v4/deutz_export]
+load ISOX1003 Unknown attribute x13  # attributes not typed yet or of a vendor; kept
+load ISOX1004 Unknown element x12  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
+load ISOX5018 Invalid external file name  # XFR names TCC00000; the schema's name pattern has no TCC (real Deutz-Fahr export)
+
+[isoxml-py/v4/farmdoc/fertilizer_map_1]
+load ISOX1003 Unknown attribute  # attributes not typed yet or of a vendor; kept
+load ISOX1004 Unknown element x6  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
+
+[isoxml-py/v4/farmdoc/fertilizer_map_2]
+load ISOX1003 Unknown attribute x2  # attributes not typed yet or of a vendor; kept
+load ISOX1004 Unknown element x8  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
+
+[isoxml-py/v4/farmdoc/field_export]
+
+[isoxml-py/v4/farmdoc/seeding]
+load ISOX1003 Unknown attribute x2  # attributes not typed yet or of a vendor; kept
+load ISOX1004 Unknown element x8  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
+
+[isoxml-py/v4/full_task]
+load ISOX1003 Unknown attribute x9  # attributes not typed yet or of a vendor; kept
+load ISOX1004 Unknown element x31  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
+load ISOX5014 Stated file length differs  # the stated file length is wrong; saving states the actual one
+roundtrip changed TASKDATA.XML: /ISO11783_TaskData/AFE[1]/@F value  # the corrected file length (AFE.F)
+roundtrip changed TASKDATA.XML: /ISO11783_TaskData text, comments or processing instructions  # XML comments are not kept: they carry no data
+roundtrip changed TASKDATA.XML: /ISO11783_TaskData/PFD[2]/GGP[1]/GPN[1]/LSG[1] text, comments or processing instructions  # XML comments are not kept: they carry no data
+roundtrip changed TASKDATA.XML: /ISO11783_TaskData/PFD[2]/GGP[1]/GPN[1]/PLN[1]/LSG[1] text, comments or processing instructions  # XML comments are not kept: they carry no data
+roundtrip changed TASKDATA.XML: /ISO11783_TaskData/PFD[2]/GGP[1]/PLN[1]/LSG[1] text, comments or processing instructions  # XML comments are not kept: they carry no data
+roundtrip changed TASKDATA.XML: /ISO11783_TaskData/PFD[2]/PLN[1]/LSG[1] text, comments or processing instructions  # XML comments are not kept: they carry no data
+
+[isoxml-py/v4/geobird/guidance_v4-3]
+load ISOX1004 Unknown element  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
+
+[isoxml-py/v4/geobird/guidance_v4-4]
+load ISOX1004 Unknown element  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept

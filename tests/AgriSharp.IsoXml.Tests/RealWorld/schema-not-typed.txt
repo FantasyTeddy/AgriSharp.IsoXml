@@ -1,0 +1,42 @@
+# Schema elements (CODE) and attributes of typed elements (CODE.X) that the model does not type yet. Their content is
+# kept as unknown content and written back unchanged. The coverage test fails when one of them becomes typed.
+
+# Elements
+ASP  # AllocationStamp
+BSN  # BaseStation (version 4)
+CAN  # CommentAllocation
+CAT  # ControlAssignment (version 4)
+CCG  # CodedCommentGroup
+CCL  # CodedCommentListValue
+CCT  # CodedComment
+CLD  # ColourLegend
+CNN  # Connection
+CPC  # CulturalPractice
+CRG  # ColourRange
+CTP  # CropType
+CVT  # CropVariety
+DAN  # DeviceAllocation
+DLT  # DataLogTrigger
+DLV  # DataLogValue (in TASKDATA.XML; the TimeLog header has its own)
+GAN  # GuidanceAllocation (version 4)
+GGP  # GuidanceGroup (version 4)
+GPN  # GuidancePattern (version 4)
+GST  # GuidanceShift (version 4)
+OTP  # OperTechPractice
+OTQ  # OperationTechnique
+OTR  # OperationTechniqueReference
+PAN  # ProductAllocation
+PGP  # ProductGroup
+PRN  # ProductRelation
+PTN  # Position (in TASKDATA.XML; the TimeLog header has its own)
+TCC  # TaskControllerCapabilities (version 4)
+TIM  # Time
+WAN  # WorkerAllocation
+WKR  # Worker
+
+# Attributes of typed elements: references to elements not typed yet
+PDT.C  # ProductGroupIdRef, a PGP
+PFD.G  # CropTypeIdRef, a CTP
+PFD.H  # CropVarietyIdRef, a CVT
+TSK.F  # ResponsibleWorkerIdRef, a WKR
+VPN.F  # ColourLegendIdRef, a CLD

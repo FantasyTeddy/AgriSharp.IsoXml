@@ -485,3 +485,6 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Third-party test files, downloaded by the tests (never committed)
+.testfiles/

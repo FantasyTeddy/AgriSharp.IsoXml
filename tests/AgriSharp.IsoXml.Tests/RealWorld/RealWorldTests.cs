@@ -1,0 +1,432 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Xml.Linq;
+using AgriSharp.IsoXml.Diagnostics;
+using AgriSharp.IsoXml.Storage;
+
+namespace AgriSharp.IsoXml.Tests.RealWorld;
+
+/// <summary>
+/// Public task data sets from other projects (see <c>manifest.tsv</c>): each loads or is refused, survives a save and a
+/// reload, gives its TimeLogs, grids and points, and gives exactly the outcomes listed and explained for it in
+/// <c>expected.txt</c>.
+/// </summary>
+/// <remarks>
+/// To review changed outcomes, set the environment variable <c>AGRISHARP_WRITE_ACTUAL</c> to a folder: each set writes
+/// its block there, with the reasons of lines that did not change and <c>TODO</c> for new lines; the files together, in
+/// name order, are a candidate <c>expected.txt</c>. A <c>TODO</c> reason fails the test until it is replaced.
+/// </remarks>
+public sealed class RealWorldTests
+{
+    /// <summary>The most differences reported per file.</summary>
+    private const int MaxDifferences = 20;
+
+    private const string Todo = "TODO";
+
+    private static readonly Lazy<Dictionary<string, List<ExpectedLine>>> Expected = new(ReadExpected);
+
+    static RealWorldTests()
+    {
+#if NET
+        // Files in other encodings than UTF-8 (e.g. windows-1252) need the code page encodings on .NET.
+        System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
+#endif
+    }
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    public static TheoryData<string> Sets => new(TestSet.All.Select(s => s.Id));
+
+    [Fact]
+    public void The_expectations_list_every_set_once_and_explain_every_line()
+    {
+        var sets = TestSet.All.Select(s => s.Id).ToList();
+        var listed = Expected.Value.Keys.ToList();
+
+        Assert.Empty(sets.Except(listed, StringComparer.Ordinal));
+        Assert.Empty(listed.Except(sets, StringComparer.Ordinal));
+        Assert.Empty(Expected.Value.SelectMany(e => e.Value.Where(l => l.Reason == Todo).Select(l => $"[{e.Key}] {l.Outcome}")));
+    }
+
+    [Theory]
+    [MemberData(nameof(Sets))]
+    public async Task A_public_task_data_set_gives_what_was_reviewed(string id)
+    {
+        await TestFiles.RequireAsync();
+        var set = TestSet.All.Single(s => s.Id == id);
+        set.CheckCache();
+
+        var actual = await ExamineAsync(set);
+        var expected = Expected.Value.TryGetValue(id, out var lines) ? lines : [];
+
+        if (Environment.GetEnvironmentVariable("AGRISHARP_WRITE_ACTUAL") is { Length: > 0 } folder)
+        {
+            var reasons = expected.ToDictionary(l => l.Outcome, l => l.Reason, StringComparer.Ordinal);
+            var block = new[] { $"[{id}]" }
+                .Concat(actual.Select(a => $"{a}  # {(reasons.TryGetValue(a, out var reason) ? reason : Todo)}"))
+                .Append(string.Empty);
+            Directory.CreateDirectory(folder);
+            File.WriteAllLines(Path.Combine(folder, id.Replace('/', '~') + ".txt"), block);
+        }
+
+        var missing = expected.Select(l => l.Outcome).Except(actual, StringComparer.Ordinal).ToList();
+        var unexpected = actual.Except(expected.Select(l => l.Outcome), StringComparer.Ordinal).ToList();
+        Assert.True(
+            missing.Count == 0 && unexpected.Count == 0,
+            $"[{id}] no longer gives what was reviewed (set AGRISHARP_WRITE_ACTUAL to write a candidate block)."
+                + string.Concat(missing.Select(m => $"{Environment.NewLine}  no longer: {m}"))
+                + string.Concat(unexpected.Select(u => $"{Environment.NewLine}  now:       {u}")));
+    }
+
+    /// <summary>What a set gives: one line per kind of outcome and area, with a count; sorted.</summary>
+    private static async Task<List<string>> ExamineAsync(TestSet set)
+    {
+        var outcomes = new List<string>();
+        LoadResult load;
+        try
+        {
+            load = await TaskDataSet.LoadAsync(set.LoadPath, cancellationToken: Ct);
+        }
+        catch (Exception e) when (e is IsoXmlException or IOException or InvalidDataException)
+        {
+            return [$"load refused {e.GetType().Name}"];
+        }
+
+        var read = new List<string>();
+        Add(read, "load", load.Diagnostics);
+        await ReadEverythingAsync(load.TaskDataSet, read);
+        outcomes.AddRange(read);
+
+        var first = new MemoryTaskDataStore();
+        Add(outcomes, "save", (await load.TaskDataSet.SaveAsync(first, cancellationToken: Ct)).Diagnostics);
+        outcomes.AddRange(CompareWithOriginal(set, first));
+
+        // The library's own output read back: anything it reports beyond what the original gave is new.
+        var reloaded = await TaskDataSet.LoadAsync(first, cancellationToken: Ct);
+        var reread = new List<string>();
+        Add(reread, "load", reloaded.Diagnostics);
+        await ReadEverythingAsync(reloaded.TaskDataSet, reread);
+        foreach (var line in read)
+        {
+            reread.Remove(line);
+        }
+
+        outcomes.AddRange(reread.Select(r => $"reload new {r}"));
+
+        var second = new MemoryTaskDataStore();
+        _ = await reloaded.TaskDataSet.SaveAsync(second, cancellationToken: Ct);
+        foreach (var path in first.Paths.Union(second.Paths).Where(p => !first.Paths.Contains(p) || !second.Paths.Contains(p) || !first.GetFile(p).SequenceEqual(second.GetFile(p))))
+        {
+            outcomes.Add($"roundtrip not stable {FileName(path)}");
+        }
+
+        return outcomes.GroupBy(o => o, StringComparer.Ordinal)
+            .Select(g => g.Count() == 1 ? g.Key : $"{g.Key} x{g.Count()}")
+            .OrderBy(o => o, StringComparer.Ordinal)
+            .ToList();
+    }
+
+    /// <summary>
+    /// Reads every TimeLog, grid and point file the model reaches today: points of treatment zones and partfields (extend
+    /// this when more elements with points are typed).
+    /// </summary>
+    private static async Task ReadEverythingAsync(TaskDataSet set, List<string> outcomes)
+    {
+        foreach (var task in set.TaskData.Tasks)
+        {
+            foreach (var timeLog in task.TimeLogs)
+            {
+                await TryAsync(outcomes, "timelog", async () =>
+                {
+                    await using var reader = await set.OpenTimeLogAsync(timeLog, Ct);
+                    await foreach (var _ in reader.WithCancellation(Ct))
+                    {
+                    }
+
+                    Add(outcomes, "timelog", reader.Diagnostics);
+                });
+            }
+
+            foreach (var grid in task.Grids)
+            {
+                await TryAsync(outcomes, "grid", async () => Add(outcomes, "grid", (await set.ReadGridCellsAsync(grid, Ct)).Diagnostics));
+            }
+
+            foreach (var points in task.TreatmentZones.SelectMany(z => z.Polygons).SelectMany(p => p.LineStrings).Select(l => l.Points))
+            {
+                await TryAsync(outcomes, "points", async () => Add(outcomes, "points", (await set.ReadPointsAsync(points, Ct)).Diagnostics));
+            }
+        }
+
+        foreach (var partfield in set.TaskData.Partfields)
+        {
+            var lists = partfield.Polygons.SelectMany(p => p.LineStrings).Concat(partfield.LineStrings).Select(l => l.Points).Append(partfield.Points);
+            foreach (var points in lists)
+            {
+                await TryAsync(outcomes, "points", async () => Add(outcomes, "points", (await set.ReadPointsAsync(points, Ct)).Diagnostics));
+            }
+        }
+    }
+
+    private static async Task TryAsync(List<string> outcomes, string area, Func<Task> read)
+    {
+        try
+        {
+            await read();
+        }
+        catch (Exception e) when (e is IsoXmlException or IOException or InvalidDataException)
+        {
+            outcomes.Add($"{area} refused {e.GetType().Name}");
+        }
+    }
+
+    private static void Add(List<string> outcomes, string area, IEnumerable<Diagnostic> diagnostics) =>
+        outcomes.AddRange(diagnostics.Select(d => $"{area} {d.Code} {d.Descriptor.Title}"));
+
+    /// <summary>
+    /// Differences between the files of the set and the first save. XML is compared node by node: element names,
+    /// attributes and their values, order of children, text, comments and processing instructions; the declaration
+    /// (encoding), namespace declarations and whitespace between elements are not compared. Other files, and XML that is
+    /// not well-formed, are compared byte for byte. Only where values differ is shown, never the values.
+    /// </summary>
+    private static IEnumerable<string> CompareWithOriginal(TestSet set, MemoryTaskDataStore saved)
+    {
+        var originals = set.OriginalFiles();
+        var savedByName = saved.Paths.ToDictionary(FileName, p => saved.GetFile(p), StringComparer.OrdinalIgnoreCase);
+        foreach (var (name, content) in originals)
+        {
+            var savedName = set.Kind == TestSetKind.Xml ? "TASKDATA.XML" : name;
+            if (!savedByName.TryGetValue(savedName, out var copy))
+            {
+                yield return $"roundtrip dropped {name}";
+            }
+            else if (name.EndsWith(".xml", StringComparison.OrdinalIgnoreCase) && IsWellFormed(content))
+            {
+                var original = Parse(content);
+                var differences = new List<string>();
+                NodeDifferences(original.Root!, Parse(copy).Root!, "/" + original.Root!.Name.LocalName, differences);
+                foreach (var difference in differences.Take(MaxDifferences))
+                {
+                    yield return $"roundtrip changed {name}: {difference}";
+                }
+
+                if (differences.Count > MaxDifferences)
+                {
+                    yield return $"roundtrip changed {name}: more differences";
+                }
+            }
+            else if (!content.SequenceEqual(copy))
+            {
+                yield return $"roundtrip changed {name}: bytes";
+            }
+        }
+
+        var originalNames = new HashSet<string>(originals.Select(o => set.Kind == TestSetKind.Xml ? "TASKDATA.XML" : o.Name), StringComparer.OrdinalIgnoreCase);
+        foreach (var name in savedByName.Keys.Where(n => !originalNames.Contains(n)))
+        {
+            yield return $"roundtrip added {name}";
+        }
+    }
+
+    private static bool IsWellFormed(byte[] content)
+    {
+        try
+        {
+            _ = Parse(content);
+            return true;
+        }
+        catch (System.Xml.XmlException)
+        {
+            return false;
+        }
+    }
+
+    private static XDocument Parse(byte[] content) => XDocument.Load(new MemoryStream(content));
+
+    private static void NodeDifferences(XElement a, XElement b, string path, List<string> differences)
+    {
+        if (a.Name != b.Name)
+        {
+            differences.Add($"{path} element name");
+            return;
+        }
+
+        var attributesA = a.Attributes().Where(x => !x.IsNamespaceDeclaration).ToDictionary(x => x.Name.ToString(), x => x.Value);
+        var attributesB = b.Attributes().Where(x => !x.IsNamespaceDeclaration).ToDictionary(x => x.Name.ToString(), x => x.Value);
+        foreach (var name in attributesA.Keys.Union(attributesB.Keys).OrderBy(n => n, StringComparer.Ordinal))
+        {
+            var inA = attributesA.TryGetValue(name, out var valueA);
+            var inB = attributesB.TryGetValue(name, out var valueB);
+            if (inA != inB)
+            {
+                differences.Add($"{path}/@{name} {(inA ? "removed" : "added")}");
+            }
+            else if (valueA != valueB)
+            {
+                differences.Add($"{path}/@{name} value");
+            }
+        }
+
+        if (!Others(a).SequenceEqual(Others(b), StringComparer.Ordinal))
+        {
+            differences.Add($"{path} text, comments or processing instructions");
+        }
+
+        var childrenA = a.Elements().ToList();
+        var childrenB = b.Elements().ToList();
+        for (var i = 0; i < Math.Min(childrenA.Count, childrenB.Count); i++)
+        {
+            var name = childrenA[i].Name.LocalName;
+            var index = childrenA.Take(i + 1).Count(c => c.Name.LocalName == name);
+            NodeDifferences(childrenA[i], childrenB[i], $"{path}/{name}[{index}]", differences);
+        }
+
+        if (childrenA.Count != childrenB.Count)
+        {
+            differences.Add($"{path} children {(childrenA.Count > childrenB.Count ? "removed" : "added")}");
+        }
+    }
+
+    /// <summary>The nodes of an element other than child elements, ignoring whitespace-only text.</summary>
+    private static IEnumerable<string> Others(XElement element) => element.Nodes().Select(n => n switch
+    {
+        XText text => string.IsNullOrWhiteSpace(text.Value) ? null : "text:" + text.Value.Trim(),
+        XComment comment => "comment:" + comment.Value,
+        XProcessingInstruction instruction => $"pi:{instruction.Target} {instruction.Data}",
+        _ => null,
+    }).Where(n => n is not null)!;
+
+    private static string FileName(string path) => path.Substring(path.LastIndexOf('/') + 1);
+
+    /// <summary>Reads <c>expected.txt</c>: <c>[set id]</c> headers, each followed by its lines <c>outcome  # reason</c>.</summary>
+    private static Dictionary<string, List<ExpectedLine>> ReadExpected()
+    {
+        var result = new Dictionary<string, List<ExpectedLine>>(StringComparer.Ordinal);
+        List<ExpectedLine>? current = null;
+        var number = 0;
+        foreach (var raw in File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "RealWorld", "expected.txt")))
+        {
+            number++;
+            var parts = raw.Split(['#'], 2);
+            var line = parts[0].Trim();
+            var reason = parts.Length < 2 ? string.Empty : parts[1].Trim();
+            if (line.Length == 0)
+            {
+                continue;
+            }
+
+            if (line[0] == '[')
+            {
+                var id = line.Substring(1, line.Length - 2);
+                if (line[line.Length - 1] != ']' || result.ContainsKey(id))
+                {
+                    throw new InvalidDataException($"expected.txt, line {number}: a malformed or repeated set header.");
+                }
+
+                result.Add(id, current = []);
+            }
+            else if (current is null || reason.Length == 0)
+            {
+                throw new InvalidDataException($"expected.txt, line {number}: an outcome needs a set header before it and a reason after #.");
+            }
+            else
+            {
+                current.Add(new ExpectedLine(line, reason));
+            }
+        }
+
+        return result;
+    }
+
+    private sealed record ExpectedLine(string Outcome, string Reason);
+}
+
+/// <summary>How a test set is loaded.</summary>
+internal enum TestSetKind
+{
+    Folder,
+    Zip,
+    Xml,
+}
+
+/// <summary>A task data set among the test files: a folder with TASKDATA.XML, a zip file, or a single XML file.</summary>
+internal sealed record TestSet(string Id, TestSetKind Kind, string LoadPath, IReadOnlyList<TestFile> Files)
+{
+    /// <summary>The sets of all sources (the <c>.xsd</c> schema files are no set), ordered by ID.</summary>
+    public static IReadOnlyList<TestSet> All { get; } = Find();
+
+    /// <summary>Fails when the cached folder of a folder set holds files the manifest does not list, as the set would load them.</summary>
+    public void CheckCache()
+    {
+        if (Kind != TestSetKind.Folder)
+        {
+            return;
+        }
+
+        var listed = new HashSet<string>(Files.Select(f => Path.GetFullPath(TestFiles.LocalPath(f))), StringComparer.OrdinalIgnoreCase);
+        var extra = Directory.GetFiles(LoadPath).Where(f => !listed.Contains(Path.GetFullPath(f))).ToList();
+        Assert.True(extra.Count == 0, $"The cache folder {LoadPath} holds files the manifest does not list; delete them: {string.Join(", ", extra.Select(Path.GetFileName))}");
+    }
+
+    /// <summary>The files of the set as they were downloaded: name and content (zip entries for a zip file).</summary>
+    public List<(string Name, byte[] Content)> OriginalFiles()
+    {
+        if (Kind != TestSetKind.Zip)
+        {
+            return Files.Select(f => (f.Path.Substring(f.Path.LastIndexOf('/') + 1), File.ReadAllBytes(TestFiles.LocalPath(f)))).ToList();
+        }
+
+        // The set is the folder of the zip's top-most TASKDATA.XML.
+        using var zip = ZipFile.OpenRead(LoadPath);
+        var root = zip.Entries.Where(e => e.Name.Equals("TASKDATA.XML", StringComparison.OrdinalIgnoreCase))
+            .Select(e => e.FullName.Substring(0, e.FullName.Length - e.Name.Length))
+            .OrderBy(f => f.Count(c => c == '/')).FirstOrDefault() ?? string.Empty;
+        return zip.Entries.Where(e => e.Name.Length > 0 && e.FullName == root + e.Name).Select(e =>
+        {
+            using var stream = e.Open();
+            using var copy = new MemoryStream();
+            stream.CopyTo(copy);
+            return (e.Name, copy.ToArray());
+        }).ToList();
+    }
+
+    private static List<TestSet> Find()
+    {
+        var sets = new List<TestSet>();
+        foreach (var bySource in TestFiles.Files.Where(f => !f.Path.EndsWith(".xsd", StringComparison.OrdinalIgnoreCase)).GroupBy(f => f.Source))
+        {
+            var byFolder = bySource.GroupBy(f => f.Path.Substring(0, Math.Max(0, f.Path.LastIndexOf('/'))));
+            foreach (var folder in byFolder)
+            {
+                var isSet = folder.Any(f => Name(f).Equals("TASKDATA.XML", StringComparison.OrdinalIgnoreCase));
+                if (isSet)
+                {
+                    var files = folder.ToList();
+                    var path = Path.GetDirectoryName(TestFiles.LocalPath(files[0]))!;
+                    sets.Add(new TestSet($"{bySource.Key.Name}/{folder.Key}", TestSetKind.Folder, path, files));
+                }
+
+                foreach (var file in folder)
+                {
+                    if (Name(file).EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+                    {
+                        sets.Add(new TestSet($"{bySource.Key.Name}/{file.Path}", TestSetKind.Zip, TestFiles.LocalPath(file), [file]));
+                    }
+                    else if (!isSet && Name(file).EndsWith(".xml", StringComparison.OrdinalIgnoreCase))
+                    {
+                        sets.Add(new TestSet($"{bySource.Key.Name}/{file.Path}", TestSetKind.Xml, TestFiles.LocalPath(file), [file]));
+                    }
+                }
+            }
+        }
+
+        return sets.OrderBy(s => s.Id, StringComparer.Ordinal).ToList();
+    }
+
+    private static string Name(TestFile file) => file.Path.Substring(file.Path.LastIndexOf('/') + 1);
+}

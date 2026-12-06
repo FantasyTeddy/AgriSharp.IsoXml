@@ -7,7 +7,7 @@ A .NET library for reading, writing, converting and validating ISOXML task data 
 ## Goals
 
 - A hand-written, idiomatic object model (`IsoTask`, `IsoCustomer`, …) with typed references, enums and nullability.
-- Lossless round trips: proprietary content, original formatting and element order are preserved.
+- Lossless round trips: proprietary content, original formatting and element order are preserved (XML comments and processing instructions are not, as they carry no data).
 - Diagnostics instead of exceptions for problems in the data.
 - Async I/O over any storage (folders, zip files, memory).
 - Support for ISOXML versions 3 and 4, and conversion between them.
