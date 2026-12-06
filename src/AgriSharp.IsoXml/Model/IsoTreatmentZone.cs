@@ -11,7 +11,7 @@ namespace AgriSharp.IsoXml.Model;
 /// attributes <c>DefaultTreatmentZoneCode</c>, <c>PositionLostTreatmentZoneCode</c> and
 /// <c>OutOfFieldTreatmentZoneCode</c>; their meaning is read from the schema's names), in the cells of a grid of
 /// type 1 that hold its code, or, for a grid of type 2, as the template that says what the cells' values are (see
-/// <see cref="Grids.GridCells"/>). Its polygon (<c>PLN</c>) is kept as unknown content.
+/// <see cref="Grids.GridCells"/>), or inside its polygon.
 /// </remarks>
 [IsoElement("TZN")]
 public sealed partial class IsoTreatmentZone : IsoElement
@@ -27,6 +27,10 @@ public sealed partial class IsoTreatmentZone : IsoElement
     /// <summary>The colour, 0 to 254. ISO: TZN.C <c>TreatmentZoneColour</c>.</summary>
     [IsoAttr("C")]
     public partial byte? Colour { get; set; }
+
+    /// <summary>The polygons (<c>PLN</c>) where the zone applies; the schema notes "Polygon, TreatmentZone only".</summary>
+    [IsoChild]
+    public partial IsoList<IsoPolygon> Polygons { get; }
 
     /// <summary>The process data variables (<c>PDV</c>): the values to apply.</summary>
     [IsoChild]

@@ -40,6 +40,16 @@ internal sealed class IsoAttrAttribute(string name) : Attribute
     public int FractionDigits { get; set; } = -1;
 
     /// <summary>
+    /// The first version in which the XSD also allows the empty string, or 0 if it never does (the point attributes of
+    /// version 4: an empty value says that a binary point file holds the value). An empty value is kept as such:
+    /// the property is <see langword="null"/>, nothing is reported, and it is written back empty. Such a property is
+    /// nullable even if the attribute is required. Its setter first calls the element's
+    /// <c>private bool GuardEmptyValue(string attribute, bool settingNull)</c>, which must exist, and returns if it
+    /// gives <see langword="true"/>.
+    /// </summary>
+    public IsoVersion EmptySince { get; set; }
+
+    /// <summary>
     /// The <see cref="FractionDigits"/> of an <c>xs:decimal</c> for which the XSD gives none. The value is read and
     /// written without exponent, as an <c>xs:decimal</c>, with up to 28 fraction digits; like every decimal it keeps 15
     /// significant digits, the precision of a double.

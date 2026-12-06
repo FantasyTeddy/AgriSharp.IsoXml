@@ -23,6 +23,10 @@ public sealed partial class IsoTask : IsoElement, IIsoIdentifiable
     [IsoAttr("D")]
     public partial Ref<IsoFarm>? Farm { get; set; }
 
+    /// <summary>The partfield the task is for. ISO: TSK.E <c>PartfieldIdRef</c>.</summary>
+    [IsoAttr("E")]
+    public partial Ref<IsoPartfield>? Partfield { get; set; }
+
     /// <summary>The status. ISO: TSK.G <c>TaskStatus</c>.</summary>
     [IsoAttr("G", Required = true)]
     public partial IsoTaskStatus Status { get; set; }

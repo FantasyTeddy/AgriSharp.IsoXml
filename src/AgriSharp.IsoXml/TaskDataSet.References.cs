@@ -11,8 +11,8 @@ namespace AgriSharp.IsoXml;
 public sealed partial class TaskDataSet
 {
     /// <summary>
-    /// The files the model references: the header and binary file of each TimeLog, the binary file of each grid, and
-    /// each attached file. This is the only place that knows which elements reference files, so it must walk every
+    /// The files the model references: the header and binary file of each TimeLog, the binary file of each grid, each
+    /// binary point file, and each attached file. This is the only place that knows which elements reference files, so it must walk every
     /// place where such an element can occur. An element without a file name (reported as a missing attribute)
     /// references nothing. A name that cannot be a file name next to TASKDATA.XML is still listed, so that it is
     /// reported as missing; it never matches a file.
@@ -38,6 +38,34 @@ public sealed partial class TaskDataSet
             foreach (var grid in task.Grids.Where(g => g.FileName.Length > 0))
             {
                 yield return new FileReference(grid, grid.FileName + ".BIN", grid);
+            }
+        }
+
+        foreach (var point in PointsOf(root).Where(p => p.IsPointFile))
+        {
+            yield return new FileReference(point, point.FileName + ".BIN", point);
+        }
+    }
+
+    /// <summary>
+    /// Every point of the model: those of the treatment zones' polygons, then each partfield's (in its polygons, line
+    /// strings and own points). Points of elements the model does not type, such as guidance groups, are unknown
+    /// content and not included.
+    /// </summary>
+    private static IEnumerable<IsoPoint> PointsOf(IsoTaskData root)
+    {
+        var polygons = root.Tasks.SelectMany(t => t.TreatmentZones).SelectMany(z => z.Polygons);
+        foreach (var point in polygons.SelectMany(p => p.LineStrings).SelectMany(l => l.Points))
+        {
+            yield return point;
+        }
+
+        foreach (var partfield in root.Partfields)
+        {
+            var lineStrings = partfield.Polygons.SelectMany(p => p.LineStrings).Concat(partfield.LineStrings);
+            foreach (var point in lineStrings.SelectMany(l => l.Points).Concat(partfield.Points))
+            {
+                yield return point;
             }
         }
     }

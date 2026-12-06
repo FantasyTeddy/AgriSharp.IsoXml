@@ -55,6 +55,29 @@ public static class IsoXmlDiagnostics
         DiagnosticSeverity.Error,
         DiagnosticCategory.Structure);
 
+    /// <summary>
+    /// ISOX1007: a point has no readable position: its latitude or longitude is missing, invalid, or empty without a
+    /// binary point file that holds it. Reported by
+    /// <see cref="TaskDataSet.ReadPointsAsync"/>, which leaves the point out.
+    /// </summary>
+    public static DiagnosticDescriptor PointWithoutPosition { get; } = new(
+        "ISOX1007",
+        "Point without position",
+        "{0} has no readable {1} and is left out, with the points of its file if it names one",
+        DiagnosticSeverity.Error,
+        DiagnosticCategory.Structure);
+
+    /// <summary>
+    /// ISOX1008: a point names a binary point file but writes no attribute empty, so what the file holds is unknown.
+    /// Reported by <see cref="TaskDataSet.ReadPointsAsync"/>, which leaves the point and the points of its file out.
+    /// </summary>
+    public static DiagnosticDescriptor PointFileLayoutUnknown { get; } = new(
+        "ISOX1008",
+        "Point file layout unknown",
+        "{0} names the point file '{1}' but writes no attribute empty, so what the file holds is unknown; the point and the points of its file are left out",
+        DiagnosticSeverity.Error,
+        DiagnosticCategory.Structure);
+
     /// <summary>ISOX2001: a reference points to an ID that does not exist. The ID is kept.</summary>
     public static DiagnosticDescriptor UnresolvedReference { get; } = new(
         "ISOX2001",
@@ -455,6 +478,41 @@ public static class IsoXmlDiagnostics
         "ISOX5026",
         "TimeLog end not read",
         "The TimeLog '{0}' ends with bytes that hold no readable record and were not read: {1}",
+        DiagnosticSeverity.Warning,
+        DiagnosticCategory.Files);
+
+    /// <summary>
+    /// ISOX5027: a grid's binary file is longer than its rows × columns × cell size; the cells are read, the bytes after
+    /// them are not. Reported by <see cref="TaskDataSet.ReadGridCellsAsync"/>.
+    /// </summary>
+    public static DiagnosticDescriptor GridFileTooLong { get; } = new(
+        "ISOX5027",
+        "Grid file too long",
+        "The grid file '{0}' has {1} bytes; {2} rows × {3} columns of {4} bytes need {5}, and the {6} bytes after them are not read",
+        DiagnosticSeverity.Error,
+        DiagnosticCategory.Files);
+
+    /// <summary>
+    /// ISOX5028: a binary point file ends within a point; the whole points are read, the bytes after them are not.
+    /// Reported by <see cref="TaskDataSet.ReadPointsAsync"/> and <see cref="TaskDataSet.ReadPointFileAsync"/>.
+    /// </summary>
+    public static DiagnosticDescriptor PointFileTruncated { get; } = new(
+        "ISOX5028",
+        "Point file ends within a point",
+        "The point file '{0}' has {1} bytes, which is not a whole number of {2}-byte points; the {3} bytes after the last whole point are not read",
+        DiagnosticSeverity.Error,
+        DiagnosticCategory.Files);
+
+    /// <summary>
+    /// ISOX5029: points of a binary point file hold a value outside the schema's range, e.g. an undefined type or a
+    /// colour of 255; the values are kept as read, and storing them again with
+    /// <see cref="TaskDataSet.SetPointFile"/> is refused until they are corrected. Reported once per value by
+    /// <see cref="TaskDataSet.ReadPointsAsync"/> and <see cref="TaskDataSet.ReadPointFileAsync"/>.
+    /// </summary>
+    public static DiagnosticDescriptor PointFileValueOutOfRange { get; } = new(
+        "ISOX5029",
+        "Point file value out of range",
+        "In the point file '{0}', {1} points hold a value outside the schema's range (the {2}); the values are kept as read; the first is the point at index {3} of the points read",
         DiagnosticSeverity.Warning,
         DiagnosticCategory.Files);
 

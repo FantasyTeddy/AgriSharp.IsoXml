@@ -174,15 +174,31 @@ public sealed class GridTests
 
     [Theory]
     [InlineData(5)]
-    [InlineData(7)]
     [InlineData(0)]
-    public async Task A_file_of_the_wrong_size_is_refused(int size)
+    public async Task A_file_too_short_for_its_cells_is_refused(int size)
     {
         var set = await LoadAsync(Zones, Type1Grid, new byte[size]);
 
         var ex = await Assert.ThrowsAsync<IsoXmlFormatException>(() => set.ReadGridCellsAsync(set.TaskData.Tasks[0].Grids[0], Ct));
 
         Assert.Contains("need 6", ex.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_file_longer_than_its_cells_gives_the_cells_and_an_error()
+    {
+        var set = await LoadAsync(Zones, Type1Grid, [1, 2, 1, 2, 2, 1, 9, 9]);
+        var grid = set.TaskData.Tasks[0].Grids[0];
+
+        var cells = Assert.IsType<ZoneGridCells>(await set.ReadGridCellsAsync(grid, Ct));
+
+        var diagnostic = Assert.Single(cells.Diagnostics);
+        Assert.Equal(IsoXmlDiagnostics.GridFileTooLong, diagnostic.Descriptor);
+        Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
+        Assert.Contains("the 2 bytes after them are not read", diagnostic.Message, StringComparison.Ordinal);
+        Assert.Equal((byte)1, cells.GetZoneCode(1, 2));
+        set.SetGridCells(cells);
+        Assert.Equal(6u, grid.FileLength);
     }
 
     [Theory]

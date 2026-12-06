@@ -22,6 +22,9 @@ public sealed class IsoList<T> : Collection<T>
         _owner = owner;
     }
 
+    /// <summary>The element whose children the list holds.</summary>
+    internal IsoElement Owner => _owner;
+
     /// <inheritdoc/>
     protected override void InsertItem(int index, T item)
     {

@@ -44,6 +44,10 @@ internal sealed partial class IsoExternalFileContents : IsoElement
     [IsoChild]
     internal partial IsoList<IsoProduct> Products { get; }
 
+    /// <summary>The partfields (<c>PFD</c>).</summary>
+    [IsoChild]
+    internal partial IsoList<IsoPartfield> Partfields { get; }
+
     /// <summary>The tasks (<c>TSK</c>).</summary>
     [IsoChild]
     internal partial IsoList<IsoTask> Tasks { get; }

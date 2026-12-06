@@ -63,8 +63,8 @@ public abstract class GridCells
 
     /// <summary>
     /// The problems found when the cells were read: cells of grid type 1 that name a treatment zone the task does not
-    /// have (ISOX2011), and zone codes used by several zones (ISOX2012). Empty for created cells. They are not updated
-    /// when the task's zones change afterwards.
+    /// have (ISOX2011), zone codes used by several zones (ISOX2012), and a file longer than its cells (ISOX5027).
+    /// Empty for created cells. They are not updated when the task's zones change afterwards.
     /// </summary>
     public IReadOnlyList<Diagnostic> Diagnostics { get; }
 

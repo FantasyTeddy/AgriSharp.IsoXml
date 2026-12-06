@@ -15,7 +15,7 @@ namespace AgriSharp.IsoXml;
 
 public sealed partial class TaskDataSet
 {
-    private const int MaxGridFileSize = 0x7FFFFFC7; // the largest byte array .NET allows
+    private const int MaxArraySize = 0x7FFFFFC7; // the largest byte array .NET allows
 
     /// <summary>
     /// Reads the cells of a grid of the set from its binary file: <see cref="ZoneGridCells"/> for grid type 1,
@@ -24,7 +24,9 @@ public sealed partial class TaskDataSet
     /// </summary>
     /// <remarks>
     /// The whole file is read into memory. A cell of grid type 1 that names a treatment zone the task does not have, or
-    /// a code that several zones of the task have, is kept; both are reported in <see cref="GridCells.Diagnostics"/>.
+    /// a code that several zones of the task have, is kept; both are reported in <see cref="GridCells.Diagnostics"/>. A
+    /// file longer than its cells need gives its cells, and the bytes after them are reported and left out (storing the
+    /// cells writes the file without them).
     /// </remarks>
     /// <param name="grid">A grid of a task of the set.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
@@ -33,7 +35,7 @@ public sealed partial class TaskDataSet
     /// <exception cref="IsoXmlFormatException">
     /// The grid lacks its position, cell size, rows or columns; the grid type is not 1 or 2; for grid type 2 the task has
     /// no zone or several zones with the grid's treatment zone code, or that zone has no process data variables; the set
-    /// lacks the file or it cannot be read; or the file's size is not the number of rows × columns × the size of a
+    /// lacks the file or it cannot be read; or the file is shorter than the number of rows × columns × the size of a
     /// cell.
     /// </exception>
     /// <exception cref="IsoXmlLimitExceededException">The file would be larger than .NET can hold in memory, or than <see cref="LoadOptions.MaxSetSize"/>.</exception>
@@ -60,7 +62,7 @@ public sealed partial class TaskDataSet
             throw new IsoXmlFormatException($"The grid file '{file.RelativePath}' cannot be read: {file.UnavailableReason}", new DiagnosticLocation(file.RelativePath));
         }
 
-        if (file.Length is { } known && known != expected)
+        if (file.Length is { } known && known < expected)
         {
             throw WrongSize(file.RelativePath, known, layout, expected);
         }
@@ -76,9 +78,24 @@ public sealed partial class TaskDataSet
             await stream.DisposeAsync().ConfigureAwait(false);
         }
 
-        if (content.Count != expected)
+        if (content.Count < expected)
         {
             throw WrongSize(file.RelativePath, content.Count, layout, expected);
+        }
+
+        if (content.Count > expected)
+        {
+            diagnostics.Add(Diagnostic.Create(
+                IsoXmlDiagnostics.GridFileTooLong,
+                new DiagnosticLocation(file.RelativePath),
+                file.RelativePath,
+                content.Count,
+                layout.Rows,
+                layout.Columns,
+                layout.CellSize,
+                expected,
+                content.Count - expected));
+            content = new ArraySegment<byte>(content.Array!, content.Offset, expected);
         }
 
         // ReadIntoMemoryAsync returns a buffer of its own, never the set's stored content, so the cells may keep it.
@@ -328,7 +345,7 @@ public sealed partial class TaskDataSet
             throw fail($"The treatment zone {code} of {ElementLocation.Describe(task)} has no process data variables, so a cell of the type 2 grid holds no value.");
         }
 
-        if (variables.Length > MaxGridFileSize / 4)
+        if (variables.Length > MaxArraySize / 4)
         {
             throw new IsoXmlLimitExceededException($"The treatment zone {code} has {variables.Length} process data variables; more than .NET can hold in memory.");
         }
@@ -360,7 +377,7 @@ public sealed partial class TaskDataSet
     private static int ExpectedFileSize(GridLayout layout, IsoGrid grid)
     {
         var size = (ulong)layout.Rows * (ulong)layout.Columns;
-        if (size > MaxGridFileSize || size * (ulong)layout.CellSize > MaxGridFileSize)
+        if (size > MaxArraySize || size * (ulong)layout.CellSize > MaxArraySize)
         {
             throw new IsoXmlLimitExceededException(string.Format(
                 CultureInfo.InvariantCulture,

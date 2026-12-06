@@ -62,6 +62,10 @@ public sealed partial class IsoTaskData : IsoElement
     [IsoChild]
     public partial IsoList<IsoProduct> Products { get; }
 
+    /// <summary>The partfields (<c>PFD</c>): the fields with their shapes.</summary>
+    [IsoChild]
+    public partial IsoList<IsoPartfield> Partfields { get; }
+
     /// <summary>The tasks (<c>TSK</c>).</summary>
     [IsoChild]
     public partial IsoList<IsoTask> Tasks { get; }

@@ -168,12 +168,19 @@ internal static class ModelParser
             }
         }
 
+        var emptySince = data.NamedArguments.FirstOrDefault(a => a.Key == "EmptySince").Value.Value is int empty ? empty : 0;
+        if (emptySince != 0 && kind is AttrKind.String or AttrKind.Id or AttrKind.Ref)
+        {
+            diagnostics.Add(Error("ISOXGEN010", $"Property '{property.Name}': EmptySince applies only to values other than strings, IDs and references.", property));
+            return null;
+        }
+
         // Required value attributes are non-nullable, with presence tracked in a bit; optional attributes,
-        // IDs (assigned on save) and references (no "empty reference" exists) are nullable.
-        var mustBeNullable = !required || kind is AttrKind.Id or AttrKind.Ref;
+        // IDs (assigned on save), references (no "empty reference" exists) and attributes that may be empty are nullable.
+        var mustBeNullable = !required || kind is AttrKind.Id or AttrKind.Ref || emptySince != 0;
         if (mustBeNullable && !nullable)
         {
-            diagnostics.Add(Error("ISOXGEN004", $"Property '{property.Name}' must be nullable: it is optional, an ID or a reference.", property));
+            diagnostics.Add(Error("ISOXGEN004", $"Property '{property.Name}' must be nullable: it is optional, an ID, a reference or may be empty (EmptySince).", property));
             return null;
         }
 
@@ -207,7 +214,8 @@ internal static class ModelParser
             setter is not null,
             !nullable,
             bit,
-            fractionDigits);
+            fractionDigits,
+            emptySince);
     }
 
     private static ChildModel? ParseChild(IPropertySymbol property, List<DiagnosticInfo> diagnostics)

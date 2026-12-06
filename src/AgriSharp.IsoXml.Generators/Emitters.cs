@@ -87,6 +87,14 @@ internal static class ElementEmitter
                 else
                 {
                     c.Open(setter);
+                    if (a.EmptySince != 0)
+                    {
+                        // An empty value may stand for something held elsewhere; the element decides.
+                        c.Open("if (GuardEmptyValue(\"" + a.XmlName + "\", value is null))");
+                        c.Line("return;");
+                        c.Close();
+                    }
+
                     if (a.Kind == AttrKind.Id)
                     {
                         c.Open("if (value is { } id && id.TypeCode != \"" + e.Code + "\")");
@@ -172,6 +180,18 @@ internal static class ElementEmitter
         foreach (var a in e.Attributes)
         {
             c.Line("case \"" + a.XmlName + "\":");
+            if (a.EmptySince != 0)
+            {
+                // An empty value is allowed: keep it as the raw text, with no typed value and nothing to report.
+                c.Line("    if (value.Length == 0)");
+                c.Line("    {");
+                c.Line("        " + a.FieldName + " = null;");
+                c.Line("        SetRawValue(\"" + a.XmlName + "\", string.Empty);");
+                c.Line("        return true;");
+                c.Line("    }");
+                c.Line();
+            }
+
             var args = "this, \"" + a.XmlName + "\", value, context";
             var read = a.Kind switch
             {
@@ -291,6 +311,14 @@ internal static class ElementEmitter
             else
             {
                 c.Line(write + ";");
+            }
+
+            if (a.EmptySince > a.Since)
+            {
+                // An attribute that is itself newer is already reported above.
+                c.Open("if (" + a.FieldName + " is null && GetRawValue(\"" + a.XmlName + "\") is { Length: 0 } && context.Version < (" + Version + ")" + a.EmptySince + ")");
+                c.Line("context.ReportNotInVersion(this, \"An empty value of " + e.Code + "." + a.XmlName + "\", (" + Version + ")" + a.EmptySince + ");");
+                c.Close();
             }
 
             if (a.Kind == AttrKind.Enum)

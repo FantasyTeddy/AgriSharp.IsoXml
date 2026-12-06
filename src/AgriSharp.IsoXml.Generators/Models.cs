@@ -55,7 +55,8 @@ internal sealed record AttrModel(
     bool HasSetter,
     bool NonNullable,
     int Bit,
-    int FractionDigits)
+    int FractionDigits,
+    int EmptySince)
 {
     /// <summary>The presence bit as a C# expression, e.g. <c>1u &lt;&lt; 2</c>; only for non-nullable attributes.</summary>
     public string Mask => "(1u << " + Bit.ToString(System.Globalization.CultureInfo.InvariantCulture) + ")";
