@@ -16,10 +16,13 @@ public abstract class IsoXmlResult
     }
 
     /// <summary>All diagnostics, in the order they were reported.</summary>
-    public IReadOnlyList<Diagnostic> Diagnostics { get; }
+    public IReadOnlyList<Diagnostic> Diagnostics { get; private set; }
 
     /// <summary>Whether any diagnostic has severity <see cref="DiagnosticSeverity.Error"/>.</summary>
     public bool HasErrors => Diagnostics.Any(d => d.Severity == DiagnosticSeverity.Error);
+
+    /// <summary>Replaces the diagnostics with a new list, e.g. one with more diagnostics; the old list stays as it is.</summary>
+    private protected void ReplaceDiagnostics(IReadOnlyList<Diagnostic> diagnostics) => Diagnostics = diagnostics;
 
     private protected void ThrowIfErrorsCore(string operation)
     {
@@ -99,7 +102,7 @@ public sealed class IsoXmlDiagnosticsException : IsoXmlException
     }
 
     /// <summary>All diagnostics of the operation, including warnings and information.</summary>
-    public IReadOnlyList<Diagnostic> Diagnostics { get; }
+    public IReadOnlyList<Diagnostic> Diagnostics { get; private set; }
 
     private static string BuildMessage(string message, IReadOnlyList<Diagnostic>? diagnostics)
     {

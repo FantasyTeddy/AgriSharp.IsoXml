@@ -1,0 +1,753 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+using AgriSharp.IsoXml.Geometry;
+using AgriSharp.IsoXml.Model;
+using AgriSharp.IsoXml.Storage;
+using AgriSharp.IsoXml.TimeLogs;
+
+namespace AgriSharp.IsoXml.Tests;
+
+/// <summary>Reading TimeLogs: the header and the binary records.</summary>
+public sealed class TimeLogTests
+{
+    private const string TaskData =
+        """<ISO11783_TaskData VersionMajor="4" VersionMinor="3" ManagementSoftwareManufacturer="FMIS" ManagementSoftwareVersion="1.0" DataTransferOrigin="1">"""
+        + """<TSK A="TSK1" G="1"><TLG A="TLG00001" C="1"/></TSK></ISO11783_TaskData>""";
+
+    private const string Header =
+        """<TIM A="" D="4"><PTN A="" B="" C="" D=""/><DLV A="0043" B="" C="DET1"/><DLV A="0074" B="" C="DET-2" D="61184" E="0" F="15"/></TIM>""";
+
+    private static readonly DateTime Day = new(2026, 12, 5);
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task The_header_describes_the_records()
+    {
+        var log = await OpenAsync(Header, []);
+
+        Assert.Equal("TLG00001", log.Name);
+        Assert.Empty(log.Diagnostics);
+        Assert.Equal(
+            TimeLogPositionFields.North | TimeLogPositionFields.East | TimeLogPositionFields.Up | TimeLogPositionFields.Status,
+            log.Header.LoggedPositionFields);
+        Assert.Equal(TimeLogPositionFields.None, log.Header.FixedPositionFields);
+        Assert.Equal(2, log.Header.ValueDefinitions.Count);
+        var rate = log.Header.ValueDefinitions[1];
+        Assert.Equal(1, rate.Index);
+        Assert.Equal(new IsoDdi(0x0074), rate.Ddi);
+        Assert.Equal(IsoId.Parse("DET-2"), rate.DeviceElementId);
+        Assert.Equal(61184u, rate.Pgn);
+        Assert.Equal((byte)15, rate.PgnStopBit);
+        Assert.Equal("DLV 0: DDI 0043 (DET1)", log.Header.ValueDefinitions[0].ToString());
+    }
+
+    [Fact]
+    public async Task Records_hold_their_time_position_and_values()
+    {
+        var log = await OpenAsync(Header, [
+            .. Record(Day.AddHours(8), [(1, 5)], north: 475_000_000, east: 85_000_000, up: 432_100, status: 4),
+            .. Record(Day.AddHours(8).AddSeconds(1), [(0, 7), (1, 6)], north: 475_000_010, east: 85_000_000, up: 432_000, status: 5),
+        ]);
+
+        var records = await ReadAsync(log);
+
+        Assert.Equal(2, records.Count);
+        var first = records[0];
+        Assert.Equal(new IsoDateTime(Day.AddHours(8)), first.Time);
+        Assert.Null(first.Time.Offset);
+        Assert.Equal(new GeoPosition(47.5, 8.5, 432.1), first.Position);
+        Assert.Equal(IsoPositionStatus.RtkFixedInteger, first.PositionStatus);
+        Assert.Null(first.Pdop);
+        Assert.Equal(TimeLogIssue.None, first.Issue);
+        Assert.Equal(0, first.ByteOffset);
+        Assert.True(first.TryGetValue(log.Header.ValueDefinitions[1], out var rate));
+        Assert.Equal(5, rate);
+        Assert.False(first.TryGetValue(log.Header.ValueDefinitions[0], out _));
+        Assert.Equal([7, 6], records[1].Values.Select(v => v.Value));
+        Assert.Equal(6 + 13 + 1 + 5, records[1].ByteOffset);
+    }
+
+    [Fact]
+    public async Task States_carry_the_last_known_values_forward()
+    {
+        await using var reader = await OpenAsync(Header, [
+            .. Record(Day, [(0, 1), (1, 2)], 1, 2, 3, 4),
+            .. Record(Day.AddSeconds(1), [(1, 3)], 1, 2, 3, 4),
+        ]);
+
+        var states = new List<TimeLogState>();
+        await foreach (var state in reader.ReadStatesAsync(Ct))
+        {
+            states.Add(state);
+        }
+
+        Assert.True(states[1].TryGetValue(reader.Header.ValueDefinitions[0], out var first));
+        Assert.Equal(1, first);
+        Assert.True(states[1].TryGetValue(reader.Header.ValueDefinitions[1], out var second));
+        Assert.Equal(3, second);
+        Assert.True(states[0].TryGetValue(reader.Header.ValueDefinitions[1], out var earlier));
+        Assert.Equal(2, earlier);
+        Assert.Equal(Day.AddSeconds(1), states[1].Time.Value);
+    }
+
+    [Fact]
+    public async Task Fixed_position_values_apply_to_every_record()
+    {
+        var log = await OpenAsync("""<TIM A="" D="4"><PTN A="" B="" D="4" E="1.5" G="12" H="" I=""/></TIM>""", [
+            .. Time(Day.AddHours(1)), .. Int32(10_000_000), .. Int32(20_000_000), .. Int32(3_600_000), .. UInt16(16_775), 0,
+        ]);
+
+        var record = Assert.Single(await ReadAsync(log));
+
+        Assert.Equal(TimeLogPositionFields.Status | TimeLogPositionFields.Pdop | TimeLogPositionFields.Satellites, log.Header.FixedPositionFields);
+        Assert.Equal(new GeoPosition(1, 2), record.Position);
+        Assert.Equal(IsoPositionStatus.RtkFixedInteger, record.PositionStatus);
+        Assert.Equal(1.5, record.Pdop);
+        Assert.Equal((byte)12, record.Satellites);
+        Assert.Equal(new IsoDateTime(new DateTime(2025, 12, 5, 1, 0, 0), TimeSpan.Zero), record.GpsUtcTime);
+    }
+
+    [Fact]
+    public async Task Logged_and_fixed_position_fields_combine()
+    {
+        var log = await OpenAsync("""<TIM A="" D="4"><PTN A="47.5" B="" C="500" D="" E="" F="" G=""/></TIM>""", [
+            .. Time(Day), .. Int32(85_000_000), 10, .. UInt16(12), .. UInt16(9), 7, 0,
+        ]);
+
+        var record = Assert.Single(await ReadAsync(log));
+
+        Assert.Equal(new GeoPosition(47.5, 8.5, 0.5), record.Position);
+        Assert.Equal((IsoPositionStatus)10, record.PositionStatus);
+        Assert.Equal(1.2, record.Pdop);
+        Assert.Equal(0.9, record.Hdop);
+        Assert.Equal((byte)7, record.Satellites);
+        Assert.Null(record.GpsUtcTime);
+    }
+
+    [Fact]
+    public async Task A_logged_gps_time_is_utc()
+    {
+        var log = await OpenAsync("""<TIM A="" D="4"><PTN H="" I=""/></TIM>""", [
+            .. Time(Day), .. Int32(3_600_500), .. UInt16(16_775), 0,
+        ]);
+
+        var record = Assert.Single(await ReadAsync(log));
+
+        Assert.Null(record.Position);
+        Assert.Equal(new IsoDateTime(new DateTime(2025, 12, 5, 1, 0, 0, 500), TimeSpan.Zero), record.GpsUtcTime);
+    }
+
+    [Fact]
+    public async Task The_first_record_is_taken_as_it_is()
+    {
+        // As in isoxml-go, there is no previous time to judge the first one by.
+        await using var reader = await OpenAsync(Header, [0xFF, .. Record(Day, [], 1, 2, 3, 4)]);
+
+        // The stray byte shifts every field by one, so the record runs past the end of the file.
+        var record = Assert.Single(await ReadAsync(reader));
+
+        Assert.Equal(0, record.ByteOffset);
+        Assert.Equal(0, record.SkippedBytes);
+        Assert.Equal(TimeLogIssue.Truncated, record.Issue);
+        Assert.NotEqual(Day, record.Time.Value);
+    }
+
+    [Fact]
+    public async Task Damaged_bytes_are_skipped_up_to_the_next_plausible_record()
+    {
+        var log = await OpenAsync(Header, [
+            .. Record(Day, [(0, 1)], 1, 2, 3, 4),
+            0xFF, 0xFF, 0xFF,
+            .. Record(Day.AddSeconds(1), [(0, 2)], 1, 2, 3, 4),
+        ]);
+
+        var records = await ReadAsync(log);
+
+        Assert.Equal(2, records.Count);
+        Assert.Equal(TimeLogIssue.SkippedBytes, records[1].Issue);
+        Assert.Equal(3, records[1].SkippedBytes);
+        Assert.Equal(2, records[1].Values.Single().Value);
+    }
+
+    [Fact]
+    public async Task A_value_index_the_header_lacks_ends_the_record_and_reading_resumes()
+    {
+        var log = await OpenAsync(Header, [
+            .. Record(Day, [(0, 1), (9, 2), (1, 3)], 1, 2, 3, 4),
+            .. Record(Day.AddSeconds(1), [(1, 4)], 1, 2, 3, 4),
+        ]);
+
+        var records = await ReadAsync(log);
+
+        Assert.Equal(TimeLogIssue.InvalidValueIndex, records[0].Issue);
+        Assert.Equal([1], records[0].Values.Select(v => v.Value));
+        Assert.Equal(TimeLogIssue.SkippedBytes, records[1].Issue);
+        Assert.Equal(5, records[1].SkippedBytes);
+        Assert.Equal(4, records[1].Values.Single().Value);
+    }
+
+    [Fact]
+    public async Task Same_and_earlier_times_are_reported()
+    {
+        var log = await OpenAsync(Header, [
+            .. Record(Day.AddHours(2), [], 1, 2, 3, 4),
+            .. Record(Day.AddHours(2), [], 1, 2, 3, 4),
+            .. Record(Day.AddHours(1.5), [], 1, 2, 3, 4),
+            .. Record(Day.AddDays(1), [], 1, 2, 3, 4),
+        ]);
+
+        var records = await ReadAsync(log);
+
+        Assert.Equal([TimeLogIssue.None, TimeLogIssue.SameTime, TimeLogIssue.EarlierTime, TimeLogIssue.None], records.Select(r => r.Issue));
+    }
+
+    [Fact]
+    public async Task A_truncated_record_is_the_last_one()
+    {
+        var full = Record(Day, [(0, 1), (1, 2)], 1, 2, 3, 4);
+        await using var reader = await OpenAsync(Header, [.. Record(Day, [], 1, 2, 3, 4), .. full.Take(full.Length - 2)]);
+
+
+        var records = await ReadAsync(reader);
+
+        Assert.Equal(TimeLogIssue.SameTime | TimeLogIssue.Truncated, records[1].Issue);
+        Assert.Equal([1], records[1].Values.Select(v => v.Value));
+        Assert.Equal(["ISOX5022", "ISOX5024"], reader.Diagnostics.Select(d => d.Code));
+        Assert.Equal("The TimeLog 'TLG00001.BIN' ends inside the record at byte 20; the record holds what could be read", reader.Diagnostics[1].Message);
+    }
+
+    [Fact]
+    public async Task A_record_reports_all_its_issues()
+    {
+        var log = await OpenAsync(Header, [
+            .. Record(Day, [], 1, 2, 3, 4),
+            0xFF,
+            .. Record(Day, [(9, 1)], 1, 2, 3, 4),
+        ]);
+
+        var record = (await ReadAsync(log))[1];
+
+        Assert.Equal(TimeLogIssue.SkippedBytes | TimeLogIssue.SameTime | TimeLogIssue.InvalidValueIndex, record.Issue);
+        Assert.Equal(1, record.SkippedBytes);
+    }
+
+    [Fact]
+    public async Task The_reader_sums_up_the_issues_of_the_file()
+    {
+        await using var reader = await OpenAsync(Header, [
+            .. Record(Day.AddHours(1), [], 1, 2, 3, 4),
+            0xFF, 0xFF,
+            .. Record(Day.AddHours(1), [], 1, 2, 3, 4),
+            .. Record(Day.AddHours(0.5), [(9, 1)], 1, 2, 3, 4),
+            0xFF,
+            .. Record(Day.AddHours(1), [], 1, 2, 3, 4),
+            .. Record(Day.AddHours(1), [], 1, 2, 3, 4),
+            1, 2, 3,
+        ]);
+        Assert.Empty(reader.Diagnostics);
+
+        _ = await ReadAsync(reader);
+
+        Assert.Equal(["ISOX5021", "ISOX5022", "ISOX5023", "ISOX5025", "ISOX5026"], reader.Diagnostics.Select(d => d.Code));
+        Assert.All(reader.Diagnostics, d => Assert.Equal("TLG00001.BIN", d.Location.FilePath));
+        Assert.Equal(
+            "In the TimeLog 'TLG00001.BIN', records with damaged bytes skipped before them: 2, skipped bytes: 3; the first such record is at byte 22",
+            reader.Diagnostics[0].Message);
+        Assert.Equal(
+            "In the TimeLog 'TLG00001.BIN', records with the same time as the record before them: 2; the first is at byte 22",
+            reader.Diagnostics[1].Message);
+        Assert.Equal("The TimeLog 'TLG00001.BIN' ends with bytes that hold no readable record and were not read: 3", reader.Diagnostics[4].Message);
+    }
+
+    [Fact]
+    public async Task The_summary_follows_the_header_problems_and_does_not_change_earlier_lists()
+    {
+        await using var reader = await OpenAsync(
+            """<TIM A="" D="4"><PTN A="" B="" C="" D=""/><DLV A="XYZ" B="" C="DET1"/></TIM>""",
+            [.. Record(Day, [], 1, 2, 3, 4), .. Record(Day, [], 1, 2, 3, 4)]);
+        var atOpen = reader.Diagnostics;
+        var error = Assert.Throws<IsoXmlDiagnosticsException>(() => reader.ThrowIfErrors());
+
+        _ = await ReadAsync(reader);
+
+        Assert.Equal(["ISOX5020", "ISOX5022"], reader.Diagnostics.Select(d => d.Code));
+        Assert.True(reader.HasErrors);
+        _ = Assert.Single(atOpen);
+        _ = Assert.Single(error.Diagnostics);
+    }
+
+    [Fact]
+    public async Task The_summary_covers_the_records_read_when_reading_stops_early()
+    {
+        await using var reader = await OpenAsync(Header, [
+            .. Record(Day, [], 1, 2, 3, 4),
+            .. Record(Day, [], 1, 2, 3, 4),
+            .. Record(Day, [], 1, 2, 3, 4),
+        ]);
+
+        var read = 0;
+        await foreach (var record in reader.WithCancellation(Ct))
+        {
+            if (++read == 2)
+            {
+                break;
+            }
+        }
+
+        var diagnostic = Assert.Single(reader.Diagnostics);
+        Assert.Equal("In the TimeLog 'TLG00001.BIN', records with the same time as the record before them: 1; the first is at byte 20", diagnostic.Message);
+    }
+
+    [Fact]
+    public async Task The_summary_is_made_when_the_reader_is_disposed_during_reading()
+    {
+        var reader = await OpenAsync(Header, [.. Record(Day, [], 1, 2, 3, 4), .. Record(Day, [], 1, 2, 3, 4), .. Record(Day, [], 1, 2, 3, 4)]);
+        var enumerator = reader.GetAsyncEnumerator(Ct);
+        Assert.True(await enumerator.MoveNextAsync());
+        Assert.True(await enumerator.MoveNextAsync());
+
+        await reader.DisposeAsync();
+        var afterDispose = reader.Diagnostics;
+        await enumerator.DisposeAsync();
+
+        Assert.Equal("ISOX5022", Assert.Single(afterDispose).Code);
+        Assert.Same(afterDispose, reader.Diagnostics);
+    }
+
+    [Fact]
+    public async Task The_states_of_a_reader_are_read_once()
+    {
+        await using var reader = await OpenAsync(Header, [.. Record(Day, [], 1, 2, 3, 4)]);
+        var states = reader.ReadStatesAsync(Ct);
+        await foreach (var state in states)
+        {
+            _ = state;
+        }
+
+        _ = Assert.Throws<InvalidOperationException>(() => states.GetAsyncEnumerator(Ct));
+    }
+
+    [Fact]
+    public async Task An_undamaged_file_has_no_diagnostics()
+    {
+        await using var reader = await OpenAsync(Header, [.. Record(Day, [], 1, 2, 3, 4), .. Record(Day.AddSeconds(1), [(0, 1)], 1, 2, 3, 4)]);
+
+        _ = await ReadAsync(reader);
+
+        Assert.Empty(reader.Diagnostics);
+    }
+
+    [Fact]
+    public async Task Bytes_at_the_end_without_a_complete_time_are_unread()
+    {
+        await using var reader = await OpenAsync(Header, [.. Record(Day, [], 1, 2, 3, 4), 1, 2, 3]);
+
+        Assert.False(reader.IsAtEnd);
+        _ = Assert.Single(await ReadAsync(reader));
+
+        Assert.True(reader.IsAtEnd);
+        Assert.Equal(3, reader.UnreadBytes);
+    }
+
+    [Fact]
+    public async Task Damaged_bytes_at_the_end_are_unread()
+    {
+        await using var reader = await OpenAsync(Header, [.. Record(Day, [], 1, 2, 3, 4), .. Enumerable.Repeat((byte)0xFF, 40)]);
+
+        _ = Assert.Single(await ReadAsync(reader));
+
+        Assert.Equal(40, reader.UnreadBytes);
+    }
+
+    [Fact]
+    public async Task An_undamaged_file_has_no_unread_bytes()
+    {
+        await using var reader = await OpenAsync(Header, [.. Record(Day, [], 1, 2, 3, 4)]);
+
+        _ = Assert.Single(await ReadAsync(reader));
+
+        Assert.True(reader.IsAtEnd);
+        Assert.Equal(0, reader.UnreadBytes);
+    }
+
+    [Fact]
+    public async Task States_keep_the_values_before_an_invalid_index()
+    {
+        await using var reader = await OpenAsync(Header, [
+            .. Record(Day, [(0, 1), (9, 2)], 1, 2, 3, 4),
+            .. Record(Day.AddSeconds(1), [(1, 3)], 1, 2, 3, 4),
+        ]);
+
+        var states = new List<TimeLogState>();
+        await foreach (var state in reader.ReadStatesAsync(Ct))
+        {
+            states.Add(state);
+        }
+
+        Assert.Equal(TimeLogIssue.InvalidValueIndex, states[0].Record.Issue);
+        Assert.True(states[1].TryGetValue(reader.Header.ValueDefinitions[0], out var first));
+        Assert.Equal(1, first);
+        Assert.Equal(new GeoPosition(1e-7, 2e-7, 0.003), states[1].Position);
+    }
+
+    [Fact]
+    public async Task Definitions_of_another_opening_are_not_found()
+    {
+        var set = await LoadAsync(Header, [.. Record(Day, [(0, 1)], 1, 2, 3, 4)]);
+        var log = await set.OpenTimeLogAsync(set.TaskData.Tasks[0].TimeLogs[0], Ct);
+        var again = await set.OpenTimeLogAsync(set.TaskData.Tasks[0].TimeLogs[0], Ct);
+
+        var record = Assert.Single(await ReadAsync(log));
+
+        Assert.True(record.TryGetValue(log.Header.ValueDefinitions[0], out _));
+        Assert.False(record.TryGetValue(again.Header.ValueDefinitions[0], out _));
+    }
+
+    [Fact]
+    public async Task Disposing_the_reader_stops_its_enumeration()
+    {
+        var bytes = new List<byte>();
+        for (var i = 0; i < 1000; i++)
+        {
+            bytes.AddRange(Record(Day.AddSeconds(i), [], 1, 2, 3, 4));
+        }
+
+        var reader = await OpenAsync(Header, [.. bytes]);
+        var enumerator = reader.GetAsyncEnumerator(Ct);
+        Assert.True(await enumerator.MoveNextAsync());
+
+        await reader.DisposeAsync();
+
+        _ = await Assert.ThrowsAsync<ObjectDisposedException>(async () => await enumerator.MoveNextAsync());
+        Assert.False(reader.IsAtEnd);
+
+        var unstarted = await OpenAsync(Header, [.. bytes]);
+        var notMoved = unstarted.GetAsyncEnumerator(Ct);
+        await unstarted.DisposeAsync();
+        _ = await Assert.ThrowsAsync<ObjectDisposedException>(async () => await notMoved.MoveNextAsync());
+    }
+
+    [Fact]
+    public async Task Cancellation_is_noticed_at_the_next_record()
+    {
+        var bytes = new List<byte>();
+        for (var i = 0; i < 1000; i++)
+        {
+            bytes.AddRange(Record(Day.AddSeconds(i), [], 1, 2, 3, 4));
+        }
+
+        await using var reader = await OpenAsync(Header, [.. bytes]);
+        using var cancellation = new CancellationTokenSource();
+        var enumerator = reader.GetAsyncEnumerator(cancellation.Token);
+        Assert.True(await enumerator.MoveNextAsync());
+
+        cancellation.Cancel();
+
+        _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await enumerator.MoveNextAsync());
+        await enumerator.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task A_reader_is_read_once()
+    {
+        var set = await LoadAsync(Header, [.. Record(Day, [], 1, 2, 3, 4)]);
+        var reader = await set.OpenTimeLogAsync(set.TaskData.Tasks[0].TimeLogs[0], Ct);
+        _ = Assert.Single(await ReadAsync(reader));
+
+        _ = Assert.Throws<InvalidOperationException>(() => reader.GetAsyncEnumerator(Ct));
+        _ = Assert.Throws<InvalidOperationException>(() => reader.ReadStatesAsync(Ct));
+        await reader.DisposeAsync();
+        _ = Assert.Throws<ObjectDisposedException>(() => reader.GetAsyncEnumerator(Ct));
+        _ = Assert.Throws<ObjectDisposedException>(() => reader.ReadStatesAsync(Ct));
+
+        await using var again = await set.OpenTimeLogAsync(set.TaskData.Tasks[0].TimeLogs[0], Ct);
+        _ = Assert.Single(await ReadAsync(again));
+    }
+
+    [Fact]
+    public async Task Stopping_early_leaves_the_reader_not_at_the_end()
+    {
+        await using var reader = await OpenAsync(Header, [.. Record(Day, [], 1, 2, 3, 4), .. Record(Day.AddSeconds(1), [], 1, 2, 3, 4), 9]);
+
+        await foreach (var record in reader.WithCancellation(Ct))
+        {
+            break;
+        }
+
+        Assert.False(reader.IsAtEnd);
+        Assert.Equal(0, reader.UnreadBytes);
+    }
+
+    [Fact]
+    public async Task Records_are_streamed_across_buffer_refills()
+    {
+        var bytes = new List<byte>();
+        for (var i = 0; i < 10_000; i++)
+        {
+            bytes.AddRange(Record(Day.AddSeconds(i), [(0, i)], i, 2, 3, 4));
+            if (i % 1000 == 999)
+            {
+                bytes.Add(0xEE);
+            }
+        }
+
+        var log = await OpenAsync(Header, [.. bytes]);
+
+        var records = await ReadAsync(log);
+
+        Assert.Equal(10_000, records.Count);
+        Assert.Equal(Enumerable.Range(0, 10_000), records.Select(r => r.Values[0].Value));
+        Assert.Equal(9, records.Count(r => r.Issue == TimeLogIssue.SkippedBytes));
+    }
+
+    [Fact]
+    public async Task Header_problems_that_allow_reading_are_listed()
+    {
+        var log = await OpenAsync(
+            """<TIM A="2026-01-01T00:00:00" D="4"><PTN A="" B="" C="" D=""/><PTN A=""/><DLV A="XYZ" B="" C="DET1"/><DLV A="0074" B="5" C="DET2"/></TIM>""",
+            [.. Record(Day, [(1, 8)], 1, 2, 3, 4)]);
+
+        Assert.Equal(["ISOX5019", "ISOX5019", "ISOX5020", "ISOX5019"], log.Diagnostics.Select(d => d.Code));
+        Assert.Null(log.Header.ValueDefinitions[0].Ddi);
+        Assert.Equal("TLG00001.XML", log.Diagnostics[2].Location.FilePath);
+        Assert.Equal("TIM/DLV[0]", log.Diagnostics[2].Location.ElementPath);
+        Assert.Equal(8, Assert.Single(await ReadAsync(log)).Values[0].Value);
+        Assert.True(log.HasErrors);
+        _ = Assert.Throws<IsoXmlDiagnosticsException>(() => log.ThrowIfErrors());
+    }
+
+    [Fact]
+    public async Task A_header_without_errors_passes_the_check()
+    {
+        var log = await OpenAsync(Header, []);
+
+        Assert.False(log.HasErrors);
+        Assert.Same(log, log.ThrowIfErrors());
+    }
+
+    [Theory]
+    [InlineData("E", "NaN")]
+    [InlineData("E", "100")]
+    [InlineData("A", "91")]
+    [InlineData("D", "-1")]
+    [InlineData("D", "16")]
+    [InlineData("D", "05")]
+    [InlineData("D", "+1")]
+    [InlineData("G", " 7")]
+    [InlineData("G", "255")]
+    [InlineData("H", "4294967295")]
+    [InlineData("I", "65535")]
+    [InlineData("X", "1")]
+    public async Task Invalid_or_unknown_fixed_position_values_are_ignored(string attribute, string value)
+    {
+        var log = await OpenAsync($"""<TIM A="" D="4"><PTN C="" {attribute}="{value}"/></TIM>""", []);
+
+        Assert.Equal("ISOX5019", Assert.Single(log.Diagnostics).Code);
+        Assert.Equal(TimeLogPositionFields.None, log.Header.FixedPositionFields);
+    }
+
+    [Fact]
+    public async Task Each_extra_position_is_reported_where_it_is()
+    {
+        var log = await OpenAsync("""<TIM A="" D="4"><PTN A="" B=""/><PTN A=""/><PTN B=""/></TIM>""", []);
+
+        Assert.Equal(["TIM/PTN[1]", "TIM/PTN[2]"], log.Diagnostics.Select(d => d.Location.ElementPath));
+        Assert.Equal(TimeLogPositionFields.North | TimeLogPositionFields.East, log.Header.LoggedPositionFields);
+    }
+
+    [Theory]
+    [InlineData("""C="DET1" D="X" """, "PGN (D)")]
+    [InlineData("""C="DET1" D="262144" """, "PGN (D)")]
+    [InlineData("""C="DET1" D="61184" E="64" """, "PGN start bit (E)")]
+    [InlineData("""C="DET1" D="61184" F="64" """, "PGN stop bit (F)")]
+    [InlineData("""C="FRM1" """, "device element ID (C)")]
+    public async Task Invalid_value_definitions_are_reported(string attributes, string what)
+    {
+        var log = await OpenAsync($"""<TIM A="" D="4"><DLV A="0001" B="" {attributes}/></TIM>""", []);
+
+        var diagnostic = Assert.Single(log.Diagnostics);
+        Assert.Equal("ISOX5020", diagnostic.Code);
+        Assert.Contains(what, diagnostic.Message, StringComparison.Ordinal);
+        _ = Assert.Single(log.Header.ValueDefinitions);
+    }
+
+    [Theory]
+    [InlineData("G", "+12", TimeLogPositionFields.Satellites)]
+    [InlineData("E", "-0.0", TimeLogPositionFields.Pdop)]
+    [InlineData("D", "15", TimeLogPositionFields.Status)]
+    [InlineData("C", "-5", TimeLogPositionFields.Up)]
+    public async Task Fixed_position_values_follow_the_schema_lexical_rules(string attribute, string value, TimeLogPositionFields field)
+    {
+        await using var reader = await OpenAsync($"""<TIM A="" D="4"><PTN A="" B="" {attribute}="{value}"/></TIM>""", []);
+
+        Assert.Empty(reader.Diagnostics);
+        Assert.Equal(field, reader.Header.FixedPositionFields);
+    }
+
+    [Fact]
+    public async Task Namespace_declarations_are_not_position_fields()
+    {
+        var log = await OpenAsync("""<TIM A="" D="4"><PTN xmlns="" A="" B=""/></TIM>""", []);
+
+        Assert.Empty(log.Diagnostics);
+        Assert.Equal(TimeLogPositionFields.North | TimeLogPositionFields.East, log.Header.LoggedPositionFields);
+    }
+
+    [Fact]
+    public async Task Values_beyond_the_first_256_are_reported()
+    {
+        var definitions = string.Concat(Enumerable.Repeat("""<DLV A="0001" C="DET1"/>""", 258));
+        var log = await OpenAsync($"""<TIM A="" D="4"><PTN A="" B=""/>{definitions}</TIM>""", []);
+
+        var diagnostic = Assert.Single(log.Diagnostics);
+        Assert.Equal("ISOX5019", diagnostic.Code);
+        Assert.Equal("TIM/DLV[256]", diagnostic.Location.ElementPath);
+    }
+
+    [Theory]
+    [InlineData("<TIM")]
+    [InlineData("""<TLG A="" D="4"/>""")]
+    [InlineData("""<TIM A="" D="4"><PTN A="" B="" X=""/></TIM>""")]
+    public async Task A_header_that_does_not_describe_the_records_cannot_be_opened(string header)
+    {
+        _ = await Assert.ThrowsAsync<IsoXmlFormatException>(() => OpenAsync(header, []));
+    }
+
+    [Fact]
+    public async Task A_missing_file_or_a_foreign_timelog_cannot_be_opened()
+    {
+        var store = new MemoryTaskDataStore();
+        store.SetFile("TASKDATA.XML", Encoding.UTF8.GetBytes(TaskData));
+        store.SetFile("TLG00001.XML", Encoding.UTF8.GetBytes(Header));
+        var set = (await TaskDataSet.LoadAsync(store, cancellationToken: Ct)).TaskDataSet;
+
+        var missing = await Assert.ThrowsAsync<IsoXmlFormatException>(() => set.OpenTimeLogAsync(set.TaskData.Tasks[0].TimeLogs[0], Ct));
+        Assert.Contains("TLG00001.BIN", missing.Message, StringComparison.Ordinal);
+        _ = await Assert.ThrowsAsync<ArgumentException>(() => set.OpenTimeLogAsync(new IsoTimeLog { FileName = "TLG00001", Type = IsoTimeLogType.Binary }, Ct));
+    }
+
+    [Fact]
+    public async Task A_timelog_of_another_set_cannot_be_opened()
+    {
+        var set = await LoadAsync(Header, []);
+        var other = await LoadAsync(Header, []);
+
+        _ = await Assert.ThrowsAsync<ArgumentException>(() => set.OpenTimeLogAsync(other.TaskData.Tasks[0].TimeLogs[0], Ct));
+    }
+
+    [Fact]
+    public async Task Only_binary_timelogs_can_be_opened()
+    {
+        var set = await LoadAsync(Header, []);
+        var timeLog = set.TaskData.Tasks[0].TimeLogs[0];
+        timeLog.Type = (IsoTimeLogType)2;
+
+        var error = await Assert.ThrowsAsync<IsoXmlFormatException>(() => set.OpenTimeLogAsync(timeLog, Ct));
+        Assert.Contains("type 2", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_reader_reads_the_binary_file_as_it_is_when_reading_starts()
+    {
+        var set = await LoadAsync(Header, [.. Record(Day, [], 1, 2, 3, 4)]);
+        await using var reader = await set.OpenTimeLogAsync(set.TaskData.Tasks[0].TimeLogs[0], Ct);
+
+        set.Files.Set("TLG00001.BIN", [.. Record(Day, [], 1, 2, 3, 4), .. Record(Day.AddSeconds(1), [], 1, 2, 3, 4)]);
+
+        Assert.Equal(2, (await ReadAsync(reader)).Count);
+    }
+
+    [Fact]
+    public async Task A_binary_file_removed_after_opening_is_not_read()
+    {
+        var set = await LoadAsync(Header, [.. Record(Day, [], 1, 2, 3, 4)]);
+        await using var reader = await set.OpenTimeLogAsync(set.TaskData.Tasks[0].TimeLogs[0], Ct);
+
+        Assert.True(set.Files.Remove("TLG00001.BIN"));
+
+        _ = await Assert.ThrowsAsync<IsoXmlFormatException>(() => ReadAsync(reader));
+    }
+
+    [Fact]
+    public async Task A_timelog_without_its_binary_file_cannot_be_opened()
+    {
+        var set = await LoadAsync(Header, []);
+
+        Assert.True(set.Files.Remove("TLG00001.BIN"));
+
+        _ = await Assert.ThrowsAsync<IsoXmlFormatException>(() => set.OpenTimeLogAsync(set.TaskData.Tasks[0].TimeLogs[0], Ct));
+    }
+
+    [Fact]
+    public async Task A_timelog_is_read_from_a_folder()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "isoxml-tlg-tests-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        try
+        {
+            File.WriteAllText(Path.Combine(folder, "TASKDATA.XML"), TaskData);
+            File.WriteAllText(Path.Combine(folder, "TLG00001.XML"), Header);
+            File.WriteAllBytes(Path.Combine(folder, "TLG00001.BIN"), [.. Record(Day, [(0, 3)], 1, 2, 3, 4)]);
+            var set = (await TaskDataSet.LoadAsync(folder, cancellationToken: Ct)).TaskDataSet;
+
+            var log = await set.OpenTimeLogAsync(set.TaskData.Tasks[0].TimeLogs[0], Ct);
+
+            Assert.Equal(3, Assert.Single(await ReadAsync(log)).Values[0].Value);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    private static async Task<TaskDataSet> LoadAsync(string header, byte[] binary)
+    {
+        var store = new MemoryTaskDataStore();
+        store.SetFile("TASKDATA.XML", Encoding.UTF8.GetBytes(TaskData));
+        store.SetFile("TLG00001.XML", Encoding.UTF8.GetBytes(header));
+        store.SetFile("TLG00001.BIN", binary);
+        return (await TaskDataSet.LoadAsync(store, cancellationToken: Ct)).TaskDataSet;
+    }
+
+    private static async Task<TimeLogReader> OpenAsync(string header, byte[] binary)
+    {
+        var set = await LoadAsync(header, binary);
+        return await set.OpenTimeLogAsync(set.TaskData.Tasks[0].TimeLogs[0], Ct);
+    }
+
+    private static async Task<List<TimeLogRecord>> ReadAsync(TimeLogReader reader)
+    {
+        var records = new List<TimeLogRecord>();
+        await foreach (var record in reader.WithCancellation(Ct))
+        {
+            records.Add(record);
+        }
+
+        return records;
+    }
+
+    /// <summary>A record for <see cref="Header"/>: time, north, east, up, status, then the values.</summary>
+    private static byte[] Record(DateTime time, (byte Index, int Value)[] values, int north, int east, int up, byte status) =>
+    [
+        .. Time(time),
+        .. Int32(north),
+        .. Int32(east),
+        .. Int32(up),
+        status,
+        (byte)values.Length,
+        .. values.SelectMany(v => new[] { v.Index }.Concat(Int32(v.Value))),
+    ];
+
+    private static byte[] Time(DateTime time) =>
+        [.. Int32((int)time.TimeOfDay.TotalMilliseconds), .. UInt16((ushort)(time.Date - new DateTime(1980, 1, 1)).TotalDays)];
+
+    private static byte[] Int32(int value) => BitConverter.GetBytes(value);
+
+    private static byte[] UInt16(ushort value) => BitConverter.GetBytes(value);
+}

@@ -300,4 +300,93 @@ public static class IsoXmlDiagnostics
         "XFR references the external file '{0}' again; it is read once",
         DiagnosticSeverity.Warning,
         DiagnosticCategory.Files);
+
+    /// <summary>
+    /// ISOX5019: a TimeLog header gives something that does not describe its records, e.g. a fixed value for a DLV or
+    /// a second PTN. It is ignored; the records are read without it. The schema allows two PTN elements without saying
+    /// how a second one applies; as isoxml-go and ADAPT's ISOv4Plugin do, only the first is used.
+    /// </summary>
+    public static DiagnosticDescriptor TimeLogHeaderValueIgnored { get; } = new(
+        "ISOX5019",
+        "TimeLog header value ignored",
+        "In the TimeLog header '{0}', {1} is ignored: {2}",
+        DiagnosticSeverity.Warning,
+        DiagnosticCategory.Files);
+
+    /// <summary>
+    /// ISOX5020: a DLV of a TimeLog header has an attribute that is missing or not valid, e.g. a DDI that is not four
+    /// hexadecimal digits. The DLV keeps its index, so the other values are read correctly; this value lacks the
+    /// attribute.
+    /// </summary>
+    public static DiagnosticDescriptor InvalidTimeLogValueDefinition { get; } = new(
+        "ISOX5020",
+        "Invalid TimeLog value definition",
+        "In the TimeLog header '{0}', DLV {1} has no valid {2} ('{3}'); its values are read without it",
+        DiagnosticSeverity.Error,
+        DiagnosticCategory.Files);
+
+    /// <summary>
+    /// ISOX5021: in a TimeLog's binary file, damaged bytes were skipped before records (see
+    /// <see cref="TimeLogs.TimeLogIssue.SkippedBytes"/>). Reported once per reading, for all such records.
+    /// </summary>
+    public static DiagnosticDescriptor TimeLogBytesSkipped { get; } = new(
+        "ISOX5021",
+        "TimeLog bytes skipped",
+        "In the TimeLog '{0}', records with damaged bytes skipped before them: {1}, skipped bytes: {2}; the first such record is at byte {3}",
+        DiagnosticSeverity.Warning,
+        DiagnosticCategory.Files);
+
+    /// <summary>
+    /// ISOX5022: in a TimeLog's binary file, records have the same time as the record before them (see
+    /// <see cref="TimeLogs.TimeLogIssue.SameTime"/>). Reported once per reading, for all such records.
+    /// </summary>
+    public static DiagnosticDescriptor TimeLogSameTime { get; } = new(
+        "ISOX5022",
+        "TimeLog records with the same time",
+        "In the TimeLog '{0}', records with the same time as the record before them: {1}; the first is at byte {2}",
+        DiagnosticSeverity.Info,
+        DiagnosticCategory.Files);
+
+    /// <summary>
+    /// ISOX5023: in a TimeLog's binary file, records have an earlier time than the record before them, on the same day
+    /// (see <see cref="TimeLogs.TimeLogIssue.EarlierTime"/>). Reported once per reading, for all such records.
+    /// </summary>
+    public static DiagnosticDescriptor TimeLogEarlierTime { get; } = new(
+        "ISOX5023",
+        "TimeLog records with an earlier time",
+        "In the TimeLog '{0}', records with an earlier time than the record before them: {1}; the first is at byte {2}",
+        DiagnosticSeverity.Warning,
+        DiagnosticCategory.Files);
+
+    /// <summary>
+    /// ISOX5024: a TimeLog's binary file ends inside a record (see <see cref="TimeLogs.TimeLogIssue.Truncated"/>).
+    /// </summary>
+    public static DiagnosticDescriptor TimeLogTruncated { get; } = new(
+        "ISOX5024",
+        "TimeLog truncated",
+        "The TimeLog '{0}' ends inside the record at byte {1}; the record holds what could be read",
+        DiagnosticSeverity.Warning,
+        DiagnosticCategory.Files);
+
+    /// <summary>
+    /// ISOX5025: in a TimeLog's binary file, records refer to values the header does not define (see
+    /// <see cref="TimeLogs.TimeLogIssue.InvalidValueIndex"/>). Reported once per reading, for all such records.
+    /// </summary>
+    public static DiagnosticDescriptor TimeLogInvalidValueIndex { get; } = new(
+        "ISOX5025",
+        "TimeLog value index not in the header",
+        "In the TimeLog '{0}', records that refer to a value the header does not define, losing their later values: {1}; the first is at byte {2}",
+        DiagnosticSeverity.Warning,
+        DiagnosticCategory.Files);
+
+    /// <summary>
+    /// ISOX5026: the end of a TimeLog's binary file holds no readable record (see
+    /// <see cref="TimeLogs.TimeLogReader.UnreadBytes"/>).
+    /// </summary>
+    public static DiagnosticDescriptor TimeLogUnreadBytes { get; } = new(
+        "ISOX5026",
+        "TimeLog end not read",
+        "The TimeLog '{0}' ends with bytes that hold no readable record and were not read: {1}",
+        DiagnosticSeverity.Warning,
+        DiagnosticCategory.Files);
 }
