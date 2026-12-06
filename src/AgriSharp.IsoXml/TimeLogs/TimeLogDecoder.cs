@@ -167,7 +167,7 @@ internal sealed class TimeLogDecoder(Stream stream, TimeLogHeader header)
             offset,
             time,
             Has(TimeLogPositionFields.North) && Has(TimeLogPositionFields.East)
-                ? new GeoPosition(_values.North, _values.East, Has(TimeLogPositionFields.Up) ? _values.Up / 1000.0 : null)
+                ? new GeoPosition(_values.North, _values.East, Has(TimeLogPositionFields.Up) ? _values.Up : null)
                 : null,
             Has(TimeLogPositionFields.Status) ? (IsoPositionStatus)_values.Status : null,
             Has(TimeLogPositionFields.Pdop) ? _values.Pdop : null,

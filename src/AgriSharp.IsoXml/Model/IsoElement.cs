@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Xml;
 using System.Xml.Linq;
 using AgriSharp.IsoXml.Internal;
@@ -22,6 +23,12 @@ namespace AgriSharp.IsoXml.Model;
 /// </para>
 /// <para>
 /// IDs and references are always nullable: IDs are assigned on save, and there is no empty reference.
+/// </para>
+/// <para>
+/// A setter throws for a value that XML cannot express at all: <see cref="ArgumentOutOfRangeException"/> for NaN or an
+/// infinite number, <see cref="ArgumentException"/> for the ID of another element type or text with a character that
+/// XML 1.0 cannot hold. A value that the schema only restricts (a range, a length, the version) is accepted, and saving
+/// reports it.
 /// </para>
 /// </remarks>
 public abstract class IsoElement
@@ -106,12 +113,23 @@ public abstract class IsoElement
     /// <summary>Adds an attribute that the standard does not define, or changes its value.</summary>
     /// <exception cref="ArgumentException">
     /// <paramref name="name"/> is an attribute the standard defines for this element (use the property instead),
-    /// or a namespace declaration.
+    /// or a namespace declaration; or the namespace or <paramref name="value"/> contains a character that XML cannot
+    /// hold.
     /// </exception>
     public void SetUnknownAttribute(XName name, string value)
     {
         Guard.NotNull(name);
         Guard.NotNull(value);
+        if (!ValueFormat.IsXmlText(name.NamespaceName))
+        {
+            throw new ArgumentException("The namespace contains a character that XML cannot hold.", nameof(name));
+        }
+
+        if (!ValueFormat.IsXmlText(value))
+        {
+            throw new ArgumentException("The value contains a character that XML cannot hold.", nameof(value));
+        }
+
         if (string.Equals(name.NamespaceName, UnknownAttribute.XmlnsNamespace, StringComparison.Ordinal))
         {
             throw new ArgumentException("Namespace declarations cannot be set as attributes.", nameof(name));
@@ -177,10 +195,18 @@ public abstract class IsoElement
     /// Adds a copy of <paramref name="element"/> as a child that the standard does not define. It is written
     /// after all other children.
     /// </summary>
-    /// <exception cref="ArgumentException">The element name is a child element the standard defines here.</exception>
+    /// <exception cref="ArgumentException">
+    /// The element name is a child element the standard defines here, or the element contains a character that XML
+    /// cannot hold.
+    /// </exception>
     public void AddUnknownElement(XElement element)
     {
         Guard.NotNull(element);
+        if (!HoldsOnlyXmlText(element))
+        {
+            throw new ArgumentException("The element contains a character that XML cannot hold.", nameof(element));
+        }
+
         if (IsKnownChildCode(element.Name.LocalName))
         {
             throw new ArgumentException(
@@ -190,6 +216,17 @@ public abstract class IsoElement
 
         (_addedUnknownElements ??= []).Add(new XElement(element));
     }
+
+    private static bool HoldsOnlyXmlText(XElement element) =>
+        element.DescendantsAndSelf().All(e => ValueFormat.IsXmlText(e.Name.NamespaceName))
+        && element.DescendantsAndSelf().SelectMany(e => e.Attributes()).All(a => ValueFormat.IsXmlText(a.Name.NamespaceName) && ValueFormat.IsXmlText(a.Value))
+        && element.DescendantNodes().All(n => n switch
+        {
+            XText text => ValueFormat.IsXmlText(text.Value),
+            XComment comment => ValueFormat.IsXmlText(comment.Value),
+            XProcessingInstruction instruction => ValueFormat.IsXmlText(instruction.Data),
+            _ => true,
+        });
 
     /// <summary>Removes the unknown child elements that match <paramref name="predicate"/>. Returns how many were removed.</summary>
     public int RemoveUnknownElements(Func<XElement, bool> predicate)

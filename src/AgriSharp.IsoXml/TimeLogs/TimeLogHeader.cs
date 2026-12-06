@@ -36,8 +36,7 @@ public sealed class TimeLogHeader
     /// <param name="position">
     /// The position fields of the records; <see langword="null"/> for none. <see cref="Position"/> shows the fixed
     /// values as the file holds them: decimals with 15 significant digits, latitude and longitude with at most the
-    /// schema's nine fraction digits, the altitude in whole millimetres (rounded half away from zero) and the GPS time
-    /// in whole milliseconds (truncated).
+    /// schema's nine fraction digits, and the GPS time in whole milliseconds (truncated).
     /// </param>
     /// <exception cref="ArgumentException">
     /// A definition is <see langword="null"/>, listed twice or part of another header; there are more than
@@ -268,7 +267,6 @@ public sealed class TimeLogHeader
         {
             { Latitude.FixedValue: { } latitude } when latitude is not (>= -90 and <= 90) => OutOfRange("latitude", latitude),
             { Longitude.FixedValue: { } longitude } when longitude is not (>= -180 and <= 180) => OutOfRange("longitude", longitude),
-            { Altitude.FixedValue: { } altitude } when !TimeLogFormat.IsFixedAltitude(altitude) => OutOfRange("altitude", altitude),
             { PositionStatus.FixedValue: { } status } when !TimeLogFormat.IsStatus((byte)status) => OutOfRange("status", (byte)status),
             { Pdop.FixedValue: { } pdop } when !TimeLogFormat.IsDop(pdop) => OutOfRange("PDOP", pdop),
             { Hdop.FixedValue: { } hdop } when !TimeLogFormat.IsDop(hdop) => OutOfRange("HDOP", hdop),

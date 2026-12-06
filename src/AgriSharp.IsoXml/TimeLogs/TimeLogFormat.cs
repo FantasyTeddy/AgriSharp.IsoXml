@@ -68,18 +68,10 @@ internal static class TimeLogFormat
     public static bool HasFractionDigits(double value, int fractionDigits) =>
         (decimal)value == Math.Round((decimal)value, fractionDigits, MidpointRounding.AwayFromZero);
 
-    /// <summary>An altitude in metres as whole millimetres, rounded half away from zero.</summary>
-    public static long Millimetres(double metres) => (long)Math.Round(metres * 1000, MidpointRounding.AwayFromZero);
-
-    /// <summary>Whether an altitude in metres fits the binary field: int32 millimetres.</summary>
-    public static bool IsAltitude(double metres) =>
-        !double.IsNaN(metres) && Math.Round(metres * 1000, MidpointRounding.AwayFromZero) is >= int.MinValue and <= int.MaxValue;
+    /// <summary>Whether an altitude in millimetres fits the binary field: int32.</summary>
+    public static bool IsAltitude(long millimetres) => millimetres is >= int.MinValue and <= int.MaxValue;
 
     // The ranges below are the schema's (TimeLog V4-3 XSD, PTN attributes).
-
-    /// <summary>Whether an altitude in metres fits the header attribute PTN.C: xs:long millimetres.</summary>
-    public static bool IsFixedAltitude(double metres) =>
-        !double.IsNaN(metres) && Math.Round(metres * 1000, MidpointRounding.AwayFromZero) is >= -9_223_372_036_854_775_808.0 and < 9_223_372_036_854_775_808.0;
 
     /// <summary>Whether a position status is one of the schema's values 0 to 15.</summary>
     public static bool IsStatus(byte status) => status <= 15;

@@ -80,59 +80,59 @@ internal static class ElementEmitter
             if (a.HasSetter)
             {
                 var setter = (a.SetterAccessibility is null ? string.Empty : a.SetterAccessibility + " ") + "set";
-                if (a.Kind == AttrKind.String && !a.NonNullable)
+                c.Open(setter);
+                if (a.EmptySince != 0)
                 {
-                    c.Line(setter + " => " + a.FieldName + " = value;");
+                    // An empty value may stand for something held elsewhere; the element decides.
+                    c.Open("if (GuardEmptyValue(\"" + a.XmlName + "\", value is null))");
+                    c.Line("return;");
+                    c.Close();
+                }
+
+                if (a.Kind == AttrKind.Id)
+                {
+                    c.Open("if (value is { } id && id.TypeCode != \"" + e.Code + "\")");
+                    c.Line("throw new global::System.ArgumentException(\"The ID of a " + e.Code + " element must have the type code " + e.Code + ".\", nameof(value));");
+                    c.Close();
+                }
+
+                if (a.Kind == AttrKind.Double)
+                {
+                    c.Open(a.NonNullable
+                        ? "if (!" + Ser + ".ValueFormat.IsFinite(value))"
+                        : "if (value is { } d && !" + Ser + ".ValueFormat.IsFinite(d))");
+                    c.Line("throw new global::System.ArgumentOutOfRangeException(nameof(value), value, \"Task data has no NaN or infinite values.\");");
+                    c.Close();
+                }
+
+                if (a.Kind == AttrKind.String)
+                {
+                    c.Open("if (value is not null && !" + Ser + ".ValueFormat.IsXmlText(value))");
+                    c.Line("throw new global::System.ArgumentException(\"The text contains a character that XML cannot hold.\", nameof(value));");
+                    c.Close();
+                }
+
+                if (a.Kind == AttrKind.String && a.NonNullable)
+                {
+                    // Non-nullable string: guard callers without nullable analysis.
+                    c.Line(a.FieldName + " = value ?? throw new global::System.ArgumentNullException(nameof(value));");
                 }
                 else
                 {
-                    c.Open(setter);
-                    if (a.EmptySince != 0)
-                    {
-                        // An empty value may stand for something held elsewhere; the element decides.
-                        c.Open("if (GuardEmptyValue(\"" + a.XmlName + "\", value is null))");
-                        c.Line("return;");
-                        c.Close();
-                    }
-
-                    if (a.Kind == AttrKind.Id)
-                    {
-                        c.Open("if (value is { } id && id.TypeCode != \"" + e.Code + "\")");
-                        c.Line("throw new global::System.ArgumentException(\"The ID of a " + e.Code + " element must have the type code " + e.Code + ".\", nameof(value));");
-                        c.Close();
-                    }
-
-                    if (a.Kind == AttrKind.Double)
-                    {
-                        c.Open(a.NonNullable
-                            ? "if (!" + Ser + ".ValueFormat.IsFinite(value))"
-                            : "if (value is { } d && !" + Ser + ".ValueFormat.IsFinite(d))");
-                        c.Line("throw new global::System.ArgumentOutOfRangeException(nameof(value), value, \"Task data has no NaN or infinite values.\");");
-                        c.Close();
-                    }
-
-                    if (a.Kind == AttrKind.String)
-                    {
-                        // Non-nullable string: guard callers without nullable analysis.
-                        c.Line(a.FieldName + " = value ?? throw new global::System.ArgumentNullException(nameof(value));");
-                    }
-                    else
-                    {
-                        c.Line(a.FieldName + " = value;");
-                    }
-
-                    if (a.NonNullable)
-                    {
-                        c.Line("PresenceMask |= " + a.Mask + ";");
-                    }
-
-                    if (a.Kind != AttrKind.String)
-                    {
-                        c.Line("ClearRawValue(\"" + a.XmlName + "\");");
-                    }
-
-                    c.Close();
+                    c.Line(a.FieldName + " = value;");
                 }
+
+                if (a.NonNullable)
+                {
+                    c.Line("PresenceMask |= " + a.Mask + ";");
+                }
+
+                if (a.Kind != AttrKind.String)
+                {
+                    c.Line("ClearRawValue(\"" + a.XmlName + "\");");
+                }
+
+                c.Close();
             }
 
             c.Close();

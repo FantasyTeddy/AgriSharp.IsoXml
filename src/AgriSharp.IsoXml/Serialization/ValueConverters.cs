@@ -189,6 +189,28 @@ internal static class ValueFormat
     public static bool IsFinite(double value) => !double.IsNaN(value) && !double.IsInfinity(value);
 
     /// <summary>
+    /// Whether XML 1.0 can hold the text: no control characters other than tab, line feed and carriage return, no
+    /// U+FFFE or U+FFFF, and no unpaired surrogate.
+    /// </summary>
+    public static bool IsXmlText(string text)
+    {
+        for (var i = 0; i < text.Length; i++)
+        {
+            var c = text[i];
+            if (char.IsHighSurrogate(c) && i + 1 < text.Length && char.IsLowSurrogate(text[i + 1]))
+            {
+                i++;
+            }
+            else if (!System.Xml.XmlConvert.IsXmlChar(c))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>
     /// Formats a finite number without exponent, as many task data readers do not accept one: rounded to at most
     /// <paramref name="fractionDigits"/> for an <c>xs:decimal</c>, or for an <c>xs:double</c>
     /// (<see cref="Shortest"/>) the shortest text that reads back as the same value. A decimal keeps 15 significant

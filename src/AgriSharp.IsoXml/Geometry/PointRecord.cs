@@ -39,7 +39,7 @@ public readonly record struct PointRecord
 
     /// <summary>
     /// The height, −2147483647 to 2147483647 (PNT.E); in millimetres according to the implementations we know, as
-    /// <see cref="IsoPoint.Height"/> (unlike <see cref="GeoPosition.Altitude"/> of time logs, in metres).
+    /// <see cref="IsoPoint.Height"/> and <see cref="GeoPosition.Altitude"/>.
     /// </summary>
     public long? Height { get; init; }
 

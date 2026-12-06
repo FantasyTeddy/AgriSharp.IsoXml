@@ -18,6 +18,35 @@ internal sealed class IsoElementAttribute(string code) : Attribute
 }
 
 /// <summary>Maps a partial property to an XML attribute.</summary>
+/// <remarks>
+/// <para>How a property represents its attribute's value:</para>
+/// <list type="number">
+/// <item><description>
+/// Its type is a dedicated type, from .NET or the library, when one holds every value of the attribute exactly (enums,
+/// <see cref="Model.IsoDateTime"/>, <see cref="Model.IsoDdi"/>, <see cref="Model.IsoName"/>,
+/// <see cref="Model.IsoId"/>); otherwise it is the plain number in the unit of the file, never converted (a length in
+/// millimetres stays a whole number of millimetres). The one exception is <c>xs:decimal</c>: it is a
+/// <see cref="double"/>, rounded to <see cref="FractionDigits"/> when written if it has one. The library's own types
+/// hold only values of their schema pattern (an ID; a structure label of 7 to 39 bytes, the version 4 range); their
+/// constructors throw for others.
+/// </description></item>
+/// <item><description>
+/// The setter throws for a value that the attribute's XML type can never express: NaN or infinity, an ID of another
+/// element type, a character that XML cannot hold.
+/// </description></item>
+/// <item><description>
+/// A value that the XML type can express but the schema restricts (a version, range or length) is accepted when it is
+/// set, and is reported when the set is saved.
+/// </description></item>
+/// </list>
+/// <para>
+/// Binary files follow rules 1 and 2. Values that are decimals in XML (latitude, longitude, dilutions of precision,
+/// accuracies) are doubles there too, rounded to the file's resolution when written; and, as one more exception, the
+/// record time and the GPS time of a TimeLog are cut to whole milliseconds. Binary files are written in one pass, so a
+/// value the schema restricts is refused when it is written (TimeLog headers and writers, point files) instead of being
+/// reported later; values read from them are reported as diagnostics.
+/// </para>
+/// </remarks>
 [AttributeUsage(AttributeTargets.Property, Inherited = false)]
 internal sealed class IsoAttrAttribute(string name) : Attribute
 {

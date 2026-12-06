@@ -39,7 +39,7 @@ public sealed class TimeLogWriterTests
         var entry = new TimeLogEntry
         {
             Time = Day.AddHours(8),
-            Position = new GeoPosition(47.5, 8.5, 432.1),
+            Position = new GeoPosition(47.5, 8.5, 432_100),
             PositionStatus = IsoPositionStatus.RtkFixedInteger,
             Pdop = 1.2,
             Satellites = 12,
@@ -51,7 +51,7 @@ public sealed class TimeLogWriterTests
         {
             await log.WriteAsync(entry, Ct);
             entry.Time = entry.Time.AddSeconds(1);
-            entry.Position = new GeoPosition(-47.5, -8.5, -1);
+            entry.Position = new GeoPosition(-47.5, -8.5, -1000);
             entry.Values.Clear();
             entry.Values.Add(header.ValueDefinitions[0], -7);
             entry.Values.Add(header.ValueDefinitions[1], int.MaxValue);
@@ -66,14 +66,14 @@ public sealed class TimeLogWriterTests
         Assert.Equal(2, records.Count);
         var first = records[0];
         Assert.Equal(Day.AddHours(8), first.Time);
-        Assert.Equal(new GeoPosition(47.5, 8.5, 432.1), first.Position);
+        Assert.Equal(new GeoPosition(47.5, 8.5, 432_100), first.Position);
         Assert.Equal(IsoPositionStatus.RtkFixedInteger, first.PositionStatus);
         Assert.Equal(1.2, first.Pdop);
         Assert.Null(first.Hdop);
         Assert.Equal((byte)12, first.Satellites);
         Assert.Equal(new DateTime(2026, 12, 6, 7, 0, 0, 250, DateTimeKind.Utc), first.GpsUtcTime);
         Assert.Equal(["DLV 1: DDI 0074 (DET2) = 5"], first.Values.Select(v => v.ToString()));
-        Assert.Equal(new GeoPosition(-47.5, -8.5, -1), records[1].Position);
+        Assert.Equal(new GeoPosition(-47.5, -8.5, -1000), records[1].Position);
         Assert.Equal([-7, int.MaxValue], records[1].Values.Select(v => v.Value));
         Assert.Equal(TimeLogIssue.None, records[1].Issue);
     }
@@ -175,7 +175,7 @@ public sealed class TimeLogWriterTests
             {
                 Latitude = TimeLogField.Logged,
                 Longitude = TimeLogField.Fixed(8.123456789012),
-                Altitude = TimeLogField.Fixed(-0.5),
+                Altitude = TimeLogField.Fixed(-500L),
                 PositionStatus = TimeLogField.Fixed(IsoPositionStatus.ManualInput),
                 Hdop = TimeLogField.Fixed(0.00001),
                 GpsUtcDate = TimeLogField.Fixed(new DateTime(1980, 1, 2, 0, 0, 0, DateTimeKind.Utc)),
@@ -202,7 +202,7 @@ public sealed class TimeLogWriterTests
         {
             Latitude = TimeLogField.Fixed(47.12345678951),
             Longitude = TimeLogField.Logged,
-            Altitude = TimeLogField.Fixed(432.1235),
+            Altitude = TimeLogField.Fixed(432_124L),
             PositionStatus = TimeLogField.Logged,
             Pdop = TimeLogField.Fixed(0.1 + 0.2),
             Satellites = TimeLogField.Fixed((byte)9),
@@ -221,7 +221,7 @@ public sealed class TimeLogWriterTests
         Assert.Empty(reader.Diagnostics);
         var shown = header.Position;
         Assert.Equal(TimeLogField.Fixed(47.123456790), shown.Latitude);
-        Assert.Equal(TimeLogField.Fixed(432.124), shown.Altitude);
+        Assert.Equal(TimeLogField.Fixed(432_124L), shown.Altitude);
         Assert.Equal(TimeLogField.Fixed(0.3), shown.Pdop);
         Assert.Equal(TimeLogField.Fixed(TimeSpan.FromMilliseconds(1234)), shown.GpsUtcTime);
         Assert.Equal(TimeLogField.Fixed(47.12345678951), layout.Latitude);
@@ -255,7 +255,6 @@ public sealed class TimeLogWriterTests
     [Theory]
     [InlineData("latitude")]
     [InlineData("longitude")]
-    [InlineData("altitude")]
     [InlineData("status")]
     [InlineData("PDOP")]
     [InlineData("HDOP")]
@@ -277,7 +276,6 @@ public sealed class TimeLogWriterTests
             "GPS date before 1980" => With(valid, date: TimeLogField.Fixed(new DateTime(1979, 12, 31, 0, 0, 0, DateTimeKind.Utc))),
             "GPS date after 65534 days" => With(valid, date: TimeLogField.Fixed(new DateTime(1980, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddDays(65_535))),
             "GPS date with time" => With(valid, date: TimeLogField.Fixed(new DateTime(2026, 12, 6, 1, 0, 0, DateTimeKind.Utc))),
-            "altitude" => With(valid, altitude: TimeLogField.Fixed(1e16)),
             "status" => new TimeLogPositionLayout { Latitude = TimeLogField.Logged, Longitude = TimeLogField.Logged, PositionStatus = TimeLogField.Fixed((IsoPositionStatus)16) },
             "PDOP" => With(valid, pdop: TimeLogField.Fixed(100.0)),
             "HDOP" => With(valid, hdop: TimeLogField.Fixed(-0.1)),
@@ -356,7 +354,7 @@ public sealed class TimeLogWriterTests
             case "no altitude": entry.Position = new GeoPosition(1, 2); break;
             case "latitude": entry.Position = new GeoPosition(-90.1, 2, 0); break;
             case "longitude": entry.Position = new GeoPosition(1, double.NaN, 0); break;
-            case "altitude": entry.Position = new GeoPosition(1, 2, 2_200_000); break;
+            case "altitude": entry.Position = new GeoPosition(1, 2, 2_200_000_000); break;
             case "no status": entry.PositionStatus = null; break;
             case "status": entry.PositionStatus = (IsoPositionStatus)16; break;
             case "PDOP": entry.Pdop = 99.95; break;
@@ -406,14 +404,28 @@ public sealed class TimeLogWriterTests
     {
         var header = new TimeLogHeader([], Gnss);
         var entry = Entry(Day.AddTicks(12_345_678));
-        entry.Position = new GeoPosition(47.12345675, -8.12345675, 0.0005);
+        entry.Position = new GeoPosition(47.12345675, -8.12345675, 1);
         entry.Pdop = 1.25;
 
         var record = Assert.Single(await RoundTripAsync(header, entry));
 
         Assert.Equal(Day.AddMilliseconds(1234), record.Time);
-        Assert.Equal(new GeoPosition(47.1234568, -8.1234568, 0.001), record.Position);
+        Assert.Equal(new GeoPosition(47.1234568, -8.1234568, 1), record.Position);
         Assert.Equal(1.3, record.Pdop);
+    }
+
+    [Fact]
+    public async Task Logged_altitudes_at_the_limits_of_the_binary_field_are_stored()
+    {
+        var header = new TimeLogHeader([], Gnss);
+        var low = Entry(Day);
+        low.Position = new GeoPosition(1, 2, int.MinValue);
+        var high = Entry(Day.AddSeconds(1));
+        high.Position = new GeoPosition(1, 2, int.MaxValue);
+
+        var records = await RoundTripAsync(header, [low, high]);
+
+        Assert.Equal([int.MinValue, int.MaxValue], records.Select(r => r.Position!.Value.Altitude!.Value));
     }
 
     [Fact]
@@ -457,7 +469,7 @@ public sealed class TimeLogWriterTests
         {
             Latitude = TimeLogField.Fixed(-90.0),
             Longitude = TimeLogField.Fixed(180.0),
-            Altitude = TimeLogField.Fixed(5e9),
+            Altitude = TimeLogField.Fixed(long.MaxValue),
             PositionStatus = TimeLogField.Fixed((IsoPositionStatus)15),
             Pdop = TimeLogField.Fixed(99.9),
             Satellites = TimeLogField.Fixed((byte)254),
@@ -632,7 +644,7 @@ public sealed class TimeLogWriterTests
 
     private static TimeLogPositionLayout With(
         TimeLogPositionLayout layout,
-        TimeLogField<double> altitude = default,
+        TimeLogField<long> altitude = default,
         TimeLogField<double> pdop = default,
         TimeLogField<double> hdop = default,
         TimeLogField<byte> satellites = default,
@@ -678,7 +690,7 @@ public sealed class TimeLogWriterTests
     private static TimeLogEntry Entry(DateTime time) => new()
     {
         Time = time,
-        Position = new GeoPosition(47.5, 8.5, 400),
+        Position = new GeoPosition(47.5, 8.5, 400_000),
         PositionStatus = IsoPositionStatus.GnssFix,
         Pdop = 1.5,
         Satellites = 9,

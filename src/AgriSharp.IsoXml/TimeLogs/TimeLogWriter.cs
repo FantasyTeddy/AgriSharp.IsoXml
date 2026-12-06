@@ -224,8 +224,8 @@ public sealed class TimeLogWriter : IAsyncDisposable
         {
             var altitude = entry.Position?.Altitude ?? throw Invalid("The entry has no altitude, which the header logs.");
             WriteInt32(buffer, ref at, TimeLogFormat.IsAltitude(altitude)
-                ? (int)TimeLogFormat.Millimetres(altitude)
-                : throw Invalid($"The altitude {Format(altitude)} m does not fit the file's range, int32 millimetres."));
+                ? (int)altitude
+                : throw Invalid(string.Format(CultureInfo.InvariantCulture, "The altitude {0} mm does not fit the file's range, int32 millimetres.", altitude)));
         }
 
         if ((logged & TimeLogPositionFields.Status) != 0)

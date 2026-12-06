@@ -19,9 +19,9 @@ namespace AgriSharp.IsoXml.TimeLogs;
 /// </para>
 /// <para>
 /// The file holds whole units, and the standard does not say how to get there. Latitude and longitude are rounded to
-/// 1e-7 degrees, half away from zero, as isoxml-go does (it reports that IO-Tool truncates). The altitude (to
-/// millimetres) and the dilutions of precision (to tenths) are rounded the same way, and times are truncated to whole
-/// milliseconds; these are choices of this library.
+/// 1e-7 degrees, half away from zero, as isoxml-go does (it reports that IO-Tool truncates). The dilutions of
+/// precision are rounded to tenths the same way, and times are truncated to whole milliseconds; these are choices of
+/// this library.
 /// </para>
 /// <para>
 /// The values are written in the order given; a definition may appear twice; <see cref="TimeLogRecord.TryGetValue"/> and <see cref="TimeLogReader.ReadStatesAsync"/> then use the later value.
@@ -36,7 +36,10 @@ public sealed class TimeLogEntry
     /// </summary>
     public DateTime Time { get; set; }
 
-    /// <summary>The position; with its altitude if the header logs the altitude.</summary>
+    /// <summary>
+    /// The position; with its altitude if the header logs the altitude, in millimetres within the range of an
+    /// <see cref="int"/> (the binary field).
+    /// </summary>
     public GeoPosition? Position { get; set; }
 
     /// <summary>How the position was determined.</summary>

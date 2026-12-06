@@ -58,7 +58,7 @@ public sealed class TimeLogTests
         var first = records[0];
         Assert.Equal(Day.AddHours(8), first.Time);
         Assert.Equal(DateTimeKind.Unspecified, first.Time.Kind);
-        Assert.Equal(new GeoPosition(47.5, 8.5, 432.1), first.Position);
+        Assert.Equal(new GeoPosition(47.5, 8.5, 432_100), first.Position);
         Assert.Equal(IsoPositionStatus.RtkFixedInteger, first.PositionStatus);
         Assert.Null(first.Pdop);
         Assert.Equal(TimeLogIssue.None, first.Issue);
@@ -122,7 +122,7 @@ public sealed class TimeLogTests
 
         var record = Assert.Single(await ReadAsync(log));
 
-        Assert.Equal(new GeoPosition(47.5, 8.5, 0.5), record.Position);
+        Assert.Equal(new GeoPosition(47.5, 8.5, 500), record.Position);
         Assert.Equal((IsoPositionStatus)10, record.PositionStatus);
         Assert.Equal(1.2, record.Pdop);
         Assert.Equal(0.9, record.Hdop);
@@ -393,7 +393,7 @@ public sealed class TimeLogTests
         Assert.Equal(TimeLogIssue.InvalidValueIndex, states[0].Record.Issue);
         Assert.True(states[1].TryGetValue(reader.Header.ValueDefinitions[0], out var first));
         Assert.Equal(1, first);
-        Assert.Equal(new GeoPosition(1e-7, 2e-7, 0.003), states[1].Position);
+        Assert.Equal(new GeoPosition(1e-7, 2e-7, 3), states[1].Position);
     }
 
     [Fact]

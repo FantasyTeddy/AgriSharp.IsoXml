@@ -132,8 +132,12 @@ public sealed class TimeLogPositionLayout
     /// <summary>The longitude in degrees, -180 to 180. ISO: PTN.B <c>PositionEast</c>.</summary>
     public TimeLogField<double> Longitude { get; init; }
 
-    /// <summary>The altitude in metres; the file holds millimetres. ISO: PTN.C <c>PositionUp</c>.</summary>
-    public TimeLogField<double> Altitude { get; init; }
+    /// <summary>
+    /// The altitude in millimetres (the unit according to the implementations we know), e.g.
+    /// <c>TimeLogField.Fixed(432_100L)</c>. A fixed value can be any <see cref="long"/> (<c>xs:long</c>); a logged value
+    /// must fit the binary field, an <see cref="int"/>. ISO: PTN.C <c>PositionUp</c>.
+    /// </summary>
+    public TimeLogField<long> Altitude { get; init; }
 
     /// <summary>How the position was determined. ISO: PTN.D <c>PositionStatus</c>.</summary>
     public TimeLogField<IsoPositionStatus> PositionStatus { get; init; }
@@ -173,13 +177,13 @@ public sealed class TimeLogPositionLayout
 
     /// <summary>
     /// The fixed values in the units of the file, as the header's XML holds them: latitude and longitude with at most
-    /// the schema's nine fraction digits, decimals as the 15 significant digits written, altitude in whole millimetres
-    /// and the GPS time in whole milliseconds. The values must be in range.
+    /// the schema's nine fraction digits, decimals as the 15 significant digits written, and the GPS time in whole
+    /// milliseconds. The values must be in range.
     /// </summary>
     internal FixedPositionValues FixedValues => new(
         Latitude.FixedValue is { } latitude ? TimeLogFormat.AsWritten(latitude, 9) : 0,
         Longitude.FixedValue is { } longitude ? TimeLogFormat.AsWritten(longitude, 9) : 0,
-        Altitude.FixedValue is { } altitude ? TimeLogFormat.Millimetres(altitude) : 0,
+        Altitude.FixedValue ?? 0,
         (byte)(PositionStatus.FixedValue ?? 0),
         Pdop.FixedValue is { } pdop ? TimeLogFormat.AsWritten(pdop) : 0,
         Hdop.FixedValue is { } hdop ? TimeLogFormat.AsWritten(hdop) : 0,
@@ -215,7 +219,7 @@ public sealed class TimeLogPositionLayout
         {
             Latitude = Field(TimeLogPositionFields.North, values.North),
             Longitude = Field(TimeLogPositionFields.East, values.East),
-            Altitude = Field(TimeLogPositionFields.Up, values.Up / 1000.0),
+            Altitude = Field(TimeLogPositionFields.Up, values.Up),
             PositionStatus = Field(TimeLogPositionFields.Status, (IsoPositionStatus)values.Status),
             Pdop = Field(TimeLogPositionFields.Pdop, values.Pdop),
             Hdop = Field(TimeLogPositionFields.Hdop, values.Hdop),
