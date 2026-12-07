@@ -1,0 +1,126 @@
+# Getting started
+
+AgriSharp.IsoXml reads, writes, converts and validates ISOXML task data (ISO 11783-10). It targets .NET 10 and
+.NET Standard 2.0 (.NET Framework 4.7.2 and later).
+
+## Install
+
+```shell
+dotnet add package AgriSharp.IsoXml
+```
+
+## Load a set
+
+A task data set is a `TASKDATA.XML` and the files next to it, such as TimeLogs and grids. `TaskDataSet.LoadAsync`
+accepts a path to a folder, a zip file or a single XML file, a `Stream`, or any `ITaskDataSource`
+(see [Storage](storage.md)).
+
+```csharp
+using AgriSharp.IsoXml;
+
+var loaded = await TaskDataSet.LoadAsync("TASKDATA.zip");
+foreach (var diagnostic in loaded.Diagnostics)
+{
+    Console.WriteLine(diagnostic);   // e.g. "TASKDATA.XML(12,5) ISO11783_TaskData/TSK[3]: error ISOX2001: ..."
+}
+
+var set = loaded.TaskDataSet;
+```
+
+In a folder or zip file, the `TASKDATA.XML` closest to the root is used. A path to a file is loaded as a zip file if
+its content is a zip archive; otherwise it must end in `.xml`.
+
+## Results and diagnostics
+
+Problems in the data do not throw. Every operation returns a result with a list of `Diagnostic` objects, each with a
+stable code, a severity and a message. `HasErrors` tells whether any of them is an error, and `ThrowIfErrors()` throws
+an `IsoXmlDiagnosticsException` if so:
+
+```csharp
+var set = (await TaskDataSet.LoadAsync(path)).ThrowIfErrors().TaskDataSet;
+```
+
+`LoadOptions.Strict` does the same while loading. Exceptions are thrown when a file cannot be read at all
+(`IsoXmlFormatException`), when a size limit is exceeded (`IsoXmlLimitExceededException`), and for I/O errors and
+invalid arguments. See [Working with diagnostics](working-with-diagnostics.md) and the
+[diagnostics catalog](diagnostics.md).
+
+## Change the model and save
+
+`set.TaskData` is the content of `TASKDATA.XML`: an `IsoTaskData` with lists such as `Customers`, `Farms`,
+`Partfields`, `Tasks` and `Devices`. Each ISOXML element has a class (`IsoCustomer`, `IsoTask`, ...) in the
+`AgriSharp.IsoXml.Model` namespace. Optional attributes are nullable properties; `null` means the attribute is absent.
+
+```csharp
+var customer = set.TaskData.Customers.Single();
+customer.FirstName = "Anna";
+
+// Back to where the set was loaded from: the folder, XML file or zip file is updated in place.
+var saved = await set.SaveAsync();
+
+// Or somewhere else: a path ending in .zip writes a zip file, .xml a single XML file, any other path a folder.
+saved = await set.SaveAsync("export.zip", new SaveOptions { Overwrite = true });
+```
+
+A loaded set reads its TimeLogs and other files from its source when they are needed, so the source must stay
+available while the set is used. Load with `LoadOptions.Detach` to copy them into memory instead. A set is not
+thread-safe.
+
+Saving keeps content the library does not know, such as proprietary attributes and elements, and writes a loaded set
+as it was read, except for whitespace and attribute order. `SaveOptions.Normalize` writes canonical element order and
+formatting, and `SaveOptions.DropUnknownContent` leaves unknown content out.
+
+## IDs and references
+
+An `IsoId` is an element ID such as `TSK1`: a three-letter type code and a signed number. Negative numbers (`TSK-1`)
+mark IDs created by a task controller, positive numbers IDs created by farm management software.
+
+```csharp
+var id = new IsoId("TSK", 1);
+var parsed = IsoId.Parse("TSK-12");
+```
+
+A reference between elements is a `Ref<T>`. Loading resolves references, so `Target` holds the referenced object. A
+reference whose ID names no element stays unresolved: `IsResolved` is false, `Id` holds the ID, and loading reports
+it (ISOX2001). An element converts implicitly to a reference; `Ref.To(element)` and `Ref.Unresolved<T>(id)` are the
+named alternatives.
+
+```csharp
+task.Customer = customer;                       // implicit conversion to Ref<IsoCustomer>
+var name = task.Customer?.Target?.LastName;
+```
+
+## Build a model in code
+
+```csharp
+var set = new TaskDataSet(IsoVersion.V4, IsoDataTransferOrigin.Fmis);
+set.TaskData.ManagementSoftwareManufacturer = "Sample FMIS";
+set.TaskData.ManagementSoftwareVersion = "1.0";
+
+var customer = new IsoCustomer { Id = new IsoId("CTR", 1), LastName = "Miller" };
+var task = new IsoTask { Id = new IsoId("TSK", 1), Designator = "Spring fertilizing", Status = IsoTaskStatus.Planned, Customer = customer };
+set.TaskData.Customers.Add(customer);
+set.TaskData.Tasks.Add(task);
+
+await set.SaveAsync("TASKDATA");   // a folder
+```
+
+Give each element that has an ID one before saving. A save reports an element without its ID as a missing required
+attribute (ISOX1005), and each reference to it (ISOX2004). Required attributes of elements created in code count as
+missing until they are set. The list an element is added to sets its `Parent`.
+
+## Samples
+
+- [LoadAndSave.cs](../samples/AgriSharp.IsoXml.Samples/LoadAndSave.cs): save a zip file, load it, change it, save
+  it as a folder.
+- [BuildModelInCode.cs](../samples/AgriSharp.IsoXml.Samples/BuildModelInCode.cs): a customer, a farm and a task that
+  references both.
+
+## Next
+
+- [Storage](storage.md)
+- [Working with diagnostics](working-with-diagnostics.md)
+- [Versions and conversion](versions-and-conversion.md)
+- [TimeLogs](timelogs.md)
+- [Grids](grids.md)
+- [DDI data dictionary](ddi-dictionary.md)

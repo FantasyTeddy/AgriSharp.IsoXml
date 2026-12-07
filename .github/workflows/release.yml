@@ -1,0 +1,63 @@
+name: Release
+
+# Pushing a tag such as v0.1.0 builds, tests and packs that version (MinVer takes it from the tag), publishes the
+# packages to nuget.org by trusted publishing, and creates a GitHub release with them. A failed run can be re-run.
+on:
+  push:
+    tags: ['v[0-9]*']
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: windows-latest
+    environment: release
+    permissions:
+      contents: write # create the GitHub release
+      id-token: write # trusted publishing to nuget.org
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+
+      - uses: actions/cache@v4
+        with:
+          path: .testfiles
+          key: testfiles-${{ hashFiles('tests/AgriSharp.IsoXml.Tests/RealWorld/manifest.tsv') }}
+
+      - run: dotnet build AgriSharp.IsoXml.slnx --configuration Release
+
+      - run: dotnet test --project tests/AgriSharp.IsoXml.Tests --configuration Release --no-build
+        env:
+          AGRISHARP_REQUIRE_TEST_FILES: "1"
+
+      - run: dotnet pack src/AgriSharp.IsoXml --configuration Release --no-build --output artifacts
+
+      - name: Log in to nuget.org
+        uses: NuGet/login@v1
+        id: nuget
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
+      # Pushing the .nupkg also pushes the .snupkg next to it.
+      - name: Publish to nuget.org
+        shell: bash
+        run: >
+          dotnet nuget push "artifacts/*.nupkg"
+          --api-key "${{ steps.nuget.outputs.NUGET_API_KEY }}"
+          --source https://api.nuget.org/v3/index.json
+          --skip-duplicate
+
+      - name: GitHub release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "$GITHUB_REF_NAME" artifacts/*.nupkg artifacts/*.snupkg
+          --title "$GITHUB_REF_NAME" --generate-notes
+          $([[ "$GITHUB_REF_NAME" == *-* ]] && echo --prerelease)

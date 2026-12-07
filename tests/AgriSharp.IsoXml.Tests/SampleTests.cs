@@ -67,5 +67,56 @@ public class SampleTests
             Directory.Delete(folder, recursive: true);
         }
     }
+
+    [Fact]
+    public async Task ConvertVersion_runs()
+    {
+        using var output = new StringWriter();
+        await ConvertVersion.RunAsync(output);
+        Assert.Equal(Lines("Element BSN BSN1 is not defined in ISOXML version 3 and is removed", "Saved version 3.3"), output.ToString());
+    }
+
+    [Fact]
+    public async Task ReadTimeLog_runs()
+    {
+        using var output = new StringWriter();
+        await ReadTimeLog.RunAsync(output);
+        Assert.Equal(
+            Lines("08:00:00 47.5000 Sprayer: 0.00 ha", "08:00:01 47.5001 Sprayer: 0.12 ha", "08:00:02 47.5002 Sprayer: 0.24 ha", "0 diagnostics"),
+            output.ToString());
+    }
+
+    [Fact]
+    public async Task ReadGrid_runs()
+    {
+        using var output = new StringWriter();
+        await ReadGrid.RunAsync(output);
+        Assert.Equal(
+            Lines(
+                "47.5000 N 8.5000 E: DDI 0001 = 20000",
+                "47.5000 N 8.5002 E: DDI 0001 = 20500",
+                "47.5000 N 8.5004 E: DDI 0001 = 21000",
+                "47.5001 N 8.5000 E: DDI 0001 = 21000",
+                "47.5001 N 8.5002 E: DDI 0001 = 21500",
+                "47.5001 N 8.5004 E: DDI 0001 = 22000"),
+            output.ToString());
+    }
+
+    [Fact]
+    public async Task DeviceTree_runs()
+    {
+        using var output = new StringWriter();
+        await DeviceTree.RunAsync(output);
+        Assert.Equal(
+            Lines(
+                "Sprayer [Device]: Total area (DDI 0074)",
+                "  Boom [Function]: Rate (DDI 0001)",
+                "    Section 1 [Section]: Section state (DDI 00A1)",
+                "    Section 2 [Section]: Section state (DDI 00A1)",
+                "  Tank [Bin]: "),
+            output.ToString());
+    }
+
+    private static string Lines(params string[] lines) => string.Concat(Array.ConvertAll(lines, l => l + Environment.NewLine));
 }
 #endif

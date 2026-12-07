@@ -1,4 +1,3 @@
-using System;
 using AgriSharp.IsoXml.Internal;
 
 namespace AgriSharp.IsoXml.Diagnostics;
@@ -51,19 +50,17 @@ public enum DiagnosticCategory
 public sealed class DiagnosticDescriptor
 {
     /// <summary>Creates a descriptor.</summary>
-    /// <param name="id">A stable ID such as <c>ISOX2001</c>. Custom rules should use their own prefix.</param>
+    /// <param name="id">A stable ID such as <c>ISOX2001</c>; IDs of the library start with <c>ISOX</c>.</param>
     /// <param name="title">A short, fixed title.</param>
     /// <param name="messageFormat">A composite format string for the message, e.g. <c>"'{0}' does not exist."</c></param>
-    /// <param name="defaultSeverity">The severity unless it is overridden.</param>
+    /// <param name="defaultSeverity">The severity its diagnostics are reported with.</param>
     /// <param name="category">The kind of check.</param>
-    /// <param name="helpLink">An optional link to documentation.</param>
     public DiagnosticDescriptor(
         string id,
         string title,
         string messageFormat,
         DiagnosticSeverity defaultSeverity,
-        DiagnosticCategory category,
-        Uri? helpLink = null)
+        DiagnosticCategory category)
     {
         Guard.NotNull(id);
         Guard.NotNull(title);
@@ -73,7 +70,6 @@ public sealed class DiagnosticDescriptor
         MessageFormat = messageFormat;
         DefaultSeverity = defaultSeverity;
         Category = category;
-        HelpLink = helpLink;
     }
 
     /// <summary>The stable ID, e.g. <c>ISOX2001</c>.</summary>
@@ -85,14 +81,14 @@ public sealed class DiagnosticDescriptor
     /// <summary>The composite format string used to build messages.</summary>
     public string MessageFormat { get; }
 
-    /// <summary>The severity unless it is overridden.</summary>
+    /// <summary>
+    /// The severity its diagnostics are reported with. The library reports every diagnostic with the default severity of
+    /// its descriptor.
+    /// </summary>
     public DiagnosticSeverity DefaultSeverity { get; }
 
     /// <summary>The kind of check.</summary>
     public DiagnosticCategory Category { get; }
-
-    /// <summary>An optional link to documentation.</summary>
-    public Uri? HelpLink { get; }
 
     /// <summary>Returns the ID and title.</summary>
     public override string ToString() => Id + ": " + Title;

@@ -1,9 +1,10 @@
 namespace AgriSharp.IsoXml.Diagnostics;
 
 /// <summary>
-/// The catalog of built-in diagnostics. IDs are grouped by check level:
+/// The catalog of built-in diagnostics. IDs are grouped by category:
 /// <c>ISOX1xxx</c> structure, <c>ISOX2xxx</c> references, <c>ISOX3xxx</c> semantics,
-/// <c>ISOX4xxx</c> compatibility, <c>ISOX5xxx</c> the files of a set, <c>ISOX6xxx</c> the DDI data dictionary.
+/// <c>ISOX4xxx</c> compatibility (none yet), <c>ISOX5xxx</c> the files of a set, <c>ISOX6xxx</c> the DDI data
+/// dictionary, <c>ISOX7xxx</c> conversion.
 /// </summary>
 public static class IsoXmlDiagnostics
 {

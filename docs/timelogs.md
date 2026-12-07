@@ -1,0 +1,155 @@
+# TimeLogs
+
+A TimeLog (`TLG`) holds the values a task controller logged while a task ran. It consists of two files of the set: a
+header `TLGnnnnn.XML`, which says what each record holds, and a binary file `TLGnnnnn.BIN` with the records. The
+types are in the `AgriSharp.IsoXml.TimeLogs` namespace; the snippets also use `AgriSharp.IsoXml.Model` and
+`AgriSharp.IsoXml.Geometry` (for `GeoPosition`).
+
+## Reading
+
+`OpenTimeLogAsync` reads the header and returns a `TimeLogReader` for one pass over the records. Records are read one
+at a time, so memory use does not grow with the file.
+
+```csharp
+var timeLog = set.TaskData.Tasks[0].TimeLogs[0];
+await using var reader = await set.OpenTimeLogAsync(timeLog);
+await foreach (var record in reader)
+{
+    Console.WriteLine($"{record.Time:HH:mm:ss} {record.Position?.Latitude} {record.Position?.Longitude}");
+    foreach (var value in record.Values)
+    {
+        Console.WriteLine($"  DDI {value.Definition.Ddi} of {value.Definition.DeviceElementId}: {value.Value}");
+    }
+}
+```
+
+`reader.Header.ValueDefinitions` lists the values the records can hold (the header's `DLV` elements). A record holds
+`Time`, `Position` (with altitude if logged), `PositionStatus`, `Pdop`, `Hdop`, `Satellites`, `GpsUtcTime`, and the
+`Values` logged in it. Values are raw, before scaling. `record.TryGetValue(definition, out var raw)` finds one value.
+
+A record holds only the values that changed or were due. `ReadStatesAsync` carries the others forward: each state
+holds the record, the last known position, and the last known value of each definition.
+
+```csharp
+await foreach (var state in reader.ReadStatesAsync())
+{
+    if (state.TryGetValue(reader.Header.ValueDefinitions[0], out var raw)) { /* ... */ }
+}
+```
+
+Enumerate a reader once, either directly or through `ReadStatesAsync`. To read the records again, open the TimeLog
+again.
+
+### Damaged data and diagnostics
+
+Damaged data does not throw. The record after it carries an `Issue` (`TimeLogIssue` flags: `SkippedBytes`,
+`SameTime`, `EarlierTime`, `Truncated`, `InvalidValueIndex`), and `SkippedBytes` counts the bytes skipped before it.
+Bytes at the end that hold no readable record are counted in `reader.UnreadBytes`. The standard does not say how to
+read damaged data; the reader follows other implementations.
+
+`reader.Diagnostics` lists the problems found in the header when the TimeLog is opened. When the enumeration ends
+or the reader is disposed, it is replaced by a list that also sums up the problems in the records, one diagnostic
+per kind (ISOX5019 to ISOX5026). `reader.ThrowIfErrors()` throws if there are errors.
+
+`OpenTimeLogAsync` throws `IsoXmlFormatException` if the TimeLog type is not 1 (binary), if the set lacks the header
+or the binary file, or if the header does not describe the records.
+
+## Writing into a set
+
+`CreateTimeLog` starts a new TimeLog for a task of the set. Records are kept in memory until `CommitAsync`, which adds
+a `TLG` element to the task and the two files to `set.Files`. Disposing without a commit discards it.
+
+```csharp
+var definition = new TimeLogValueDefinition(new IsoDdi(0x0074), new IsoId("DET", 1));
+var header = new TimeLogHeader(
+    [definition],
+    new TimeLogPositionLayout
+    {
+        Latitude = TimeLogField.Logged,
+        Longitude = TimeLogField.Logged,
+        PositionStatus = TimeLogField.Logged,
+    });
+
+await using (var log = set.CreateTimeLog(task, header))
+{
+    var entry = new TimeLogEntry
+    {
+        Time = new DateTime(2026, 5, 4, 8, 0, 0, DateTimeKind.Unspecified),
+        Position = new GeoPosition(47.5, 8.5),
+        PositionStatus = IsoPositionStatus.RtkFixedInteger,
+    };
+    entry.Values.Add(definition, 1200);
+    await log.WriteAsync(entry);
+
+    IsoTimeLog added = await log.CommitAsync();   // e.g. TLG00001
+}
+```
+
+The writer copies what it needs, so one `TimeLogEntry` can be reused: change it, call `entry.Values.Clear()`, add
+the next record's values and write it again.
+
+### The header
+
+`TimeLogValueDefinition(ddi, deviceElementId)` names the DDI and the device element (`DET`) that logs the value.
+A header numbers its definitions in the order given and holds at most `TimeLogHeader.MaxValueDefinitions` (255).
+
+`TimeLogPositionLayout` says for each position field whether it is absent (the default), logged in every record
+(`TimeLogField.Logged`), or fixed by the header (`TimeLogField.Fixed(value)`). If any field is present, the latitude,
+longitude and status are required; the header checks this when it is created.
+
+### Times
+
+`TimeLogEntry.Time` and `TimeLogRecord.Time` are times of the task controller's clock, with
+`DateTimeKind.Unspecified`: the file does not state the clock's time zone. Writing a time of another kind throws
+`ArgumentException`. Once the offset is known, use `new DateTimeOffset(record.Time, offset)`. `GpsUtcTime` is UTC,
+with `DateTimeKind.Utc`.
+
+The file holds whole units. Times are truncated to whole milliseconds; latitude and longitude are rounded to 1e-7
+degrees, and the dilutions of precision to tenths.
+
+## Writing to a stream
+
+For logs that should reach a file as they are written, e.g. on a task controller, use `TimeLogWriter` on a stream.
+It buffers records; `FlushAsync` writes them out, and disposing flushes and closes the stream unless `leaveOpen` is
+set. Write the header with `TimeLogHeader.WriteXmlAsync`, and reference both files from a `TLG` element of the task.
+
+```csharp
+await using (var writer = new TimeLogWriter(File.Create("TLG00001.BIN"), header))
+{
+    await writer.WriteAsync(entry);
+    // writer.BytesWritten is the length of the binary file, for IsoTimeLog.FileLength.
+}
+
+using (var xml = File.Create("TLG00001.XML"))
+{
+    await header.WriteXmlAsync(xml);
+}
+```
+
+## Relating values to devices
+
+A value definition names a DDI and a device element ID. `IsoDevice.GetElementTree()` builds a `DeviceElementTree`
+(namespace `AgriSharp.IsoXml.Devices`); `FindElement(id)` finds the element, and `FindProcessData(ddi)` the process
+data it references, with its value presentation. IDs are unique within the task data, not per device, so ask the
+tree of each device until one has the element:
+
+```csharp
+var trees = set.TaskData.Devices.Select(d => d.GetElementTree()).ToList();
+var element = trees.Select(t => t.FindElement(value.Definition.DeviceElementId!.Value)).FirstOrDefault(e => e is not null);
+var presentation = element?.FindProcessData(value.Definition.Ddi!.Value)?.ValuePresentation;
+double? shown = presentation?.GetDisplayValue(value.Value);   // (raw + Offset) × Scale
+```
+
+`GetDisplayValue` returns the value as the device presents it, in `presentation.UnitDesignator`. It does not round;
+show it with `presentation.NumberOfDecimals` decimals. It returns `null` if the offset or scale is missing or
+invalid. For the value in the data dictionary's unit, see [DDI data dictionary](ddi-dictionary.md).
+
+The tree is a snapshot; build it again after changing the device. Broken links within the device are listed in
+`tree.Diagnostics`.
+
+## Samples
+
+- [ReadTimeLog.cs](../samples/AgriSharp.IsoXml.Samples/ReadTimeLog.cs): write a TimeLog into a set, read it back and
+  show each value as the device presents it.
+- [DeviceTree.cs](../samples/AgriSharp.IsoXml.Samples/DeviceTree.cs): a device as a tree of elements with their
+  process data.

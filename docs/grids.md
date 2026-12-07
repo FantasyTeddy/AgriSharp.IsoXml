@@ -1,0 +1,143 @@
+# Grids
+
+A grid (`GRD`) is a raster of cells over a field, for example a prescription map of application rates. The grid
+element (`IsoGrid`) belongs to a task and describes the layout; the cells are stored in a binary file `GRDnnnnn.BIN`
+of the set. A task has at most one grid. The cell types are in the `AgriSharp.IsoXml.Grids` namespace; the
+element classes are in `AgriSharp.IsoXml.Model`.
+
+## Grid types
+
+| Type | `IsoGridType` | A cell holds | Cells class |
+|---|---|---|---|
+| 1 | `Type1` | The code of a treatment zone of the task, whose process data variables are the values to apply there | `ZoneGridCells` |
+| 2 | `Type2` | A value for each process data variable of one treatment zone, the template zone (`IsoGrid.TreatmentZoneCode`) | `ValueGridCells` |
+
+The layout of an `IsoGrid`:
+
+- `MinimumNorthPosition` and `MinimumEastPosition`: the south-west corner, in degrees (WGS84).
+- `CellNorthSize` and `CellEastSize`: the size of a cell, in degrees.
+- `MaximumRow` and `MaximumColumn`: the number of rows and columns (a count, not the last index).
+- `FileName`: the binary file without extension, e.g. `GRD00001`.
+
+Row 0 is the southernmost row and column 0 the westernmost column.
+
+## Reading cells
+
+`ReadGridCellsAsync` reads the whole file into memory and returns `ZoneGridCells` for type 1 or `ValueGridCells` for
+type 2. Both derive from `GridCells`.
+
+```csharp
+var grid = set.TaskData.Tasks[0].Grids[0];
+var cells = await set.ReadGridCellsAsync(grid);
+
+for (var row = 0; row < cells.Rows; row++)
+{
+    for (var column = 0; column < cells.Columns; column++)
+    {
+        GridCellBounds bounds = cells.GetBounds(row, column);   // South, West, North, East in degrees
+        foreach (GridValue value in cells.GetValues(row, column))
+        {
+            Console.WriteLine($"{bounds.South} {bounds.West}: DDI {value.Variable.Ddi} = {value.Value}");
+        }
+    }
+}
+```
+
+`GetValues` returns the raw values of a cell, each with its process data variable: for type 1 the variables of the
+cell's zone, for type 2 the template zone's variables. Each type has its own members as well:
+
+- `ZoneGridCells`: `GetZoneCode(row, column)` and `GetZone(row, column)`. The zones are looked up in the task each
+  time, so later changes to the task's zones take effect at once. `GetZone` returns `null` if the task has no zone,
+  or several zones, with the code.
+- `ValueGridCells`: `TemplateZone`, `Variables`, and `GetValue(row, column, index)` for the variable at `index`.
+
+`cells.Diagnostics` lists problems found while reading: cells that name a zone the task does not have (ISOX2011),
+zone codes used by several zones (ISOX2012), and a file longer than its cells (ISOX5027). Such cells are kept. A
+code that several zones of a task have names none of them; implementations differ here, and the library assumes
+none of their rules.
+
+`ReadGridCellsAsync` throws `IsoXmlFormatException` if the grid lacks its position, cell size, rows or columns, if
+its type is not 1 or 2, if a type 2 grid's template zone is missing, duplicated or has no variables, or if the file is
+missing, unreadable or too short.
+
+Values are raw. `IsoValuePresentation.GetDisplayValue` computes (raw + `Offset`) × `Scale` for the variable's value
+presentation, e.g. `value.Variable.ValuePresentation?.Target?.GetDisplayValue(value.Value)`. ISO 11783-10 states this
+formula for the device value presentation; for this element the library follows an implementation.
+
+## Creating grids
+
+Create empty cells for a task, fill them, and store them with `SetGridCells`. Nothing changes in the set until then.
+`SetGridCells` sets the file content and the grid's stated file length. A grid that is not yet part of the task is
+added to it, with the next free file name `GRDnnnnn` if it has none. The change reaches storage with the next save.
+
+### Type 2: a value per cell
+
+The template zone must be in place before creating the cells: its process data variables say what a cell holds.
+
+```csharp
+var template = new IsoTreatmentZone { Code = 1 };
+template.ProcessDataVariables.Add(new IsoProcessDataVariable { Ddi = new IsoDdi(0x0001), Value = 0 });
+task.TreatmentZones.Add(template);
+
+var grid = new IsoGrid
+{
+    MinimumNorthPosition = 47.5, MinimumEastPosition = 8.5,
+    CellNorthSize = 0.0001, CellEastSize = 0.0002,
+    MaximumRow = 2, MaximumColumn = 3,
+    Type = IsoGridType.Type2,
+    TreatmentZoneCode = 1,
+};
+
+var cells = set.CreateValueGridCells(task, grid);
+cells.SetValues(0, 0, 20_000);   // one value for each of cells.Variables, in order
+set.SetGridCells(cells);
+```
+
+Every cell starts with the value 0 for every variable. Implementations differ in which template variables a type 2
+cell holds when some of them have a value other than 0; a grid whose template variables all have the value 0 is read
+alike.
+
+### Type 1: a zone per cell
+
+```csharp
+var low = new IsoTreatmentZone { Code = 1, Designator = "Low" };
+low.ProcessDataVariables.Add(new IsoProcessDataVariable { Ddi = new IsoDdi(0x0001), Value = 15_000 });
+var high = new IsoTreatmentZone { Code = 2, Designator = "High" };
+high.ProcessDataVariables.Add(new IsoProcessDataVariable { Ddi = new IsoDdi(0x0001), Value = 25_000 });
+task.TreatmentZones.Add(low);
+task.TreatmentZones.Add(high);
+
+var cells = set.CreateZoneGridCells(task, new IsoGrid
+{
+    MinimumNorthPosition = 47.5, MinimumEastPosition = 8.5,
+    CellNorthSize = 0.0001, CellEastSize = 0.0002,
+    MaximumRow = 2, MaximumColumn = 2,
+    Type = IsoGridType.Type1,
+});
+for (var row = 0; row < cells.Rows; row++)
+{
+    for (var column = 0; column < cells.Columns; column++)
+    {
+        cells.SetZone(row, column, column == 0 ? (byte)1 : (byte)2);
+    }
+}
+
+set.SetGridCells(cells);
+```
+
+Every cell starts with zone code 0. If the task has no zone 0, `SetGridCells` refuses the cells until every cell is
+set. `SetZone` throws `ArgumentException` for a code that no zone, or several zones, of the task have.
+
+### Changing a grid
+
+Cells read with `ReadGridCellsAsync` can be changed and stored with `SetGridCells` too. To replace the cells of the
+task's grid, pass that grid to `CreateZoneGridCells` or `CreateValueGridCells`. `SetGridCells` refuses cells if the grid's
+type, rows, columns or treatment zone code, or the template zone's variables, changed since they were read or created.
+
+## Validation
+
+`ValidateAsync` checks each grid against the length of its file, without reading its cells: a file size that does
+not match the layout (ISOX3001) and an unusable treatment zone (ISOX3002, with a `GridZoneProblem` argument). A grid
+that passes can still be too large to read into memory.
+
+See [ReadGrid.cs](../samples/AgriSharp.IsoXml.Samples/ReadGrid.cs) for a runnable prescription map.

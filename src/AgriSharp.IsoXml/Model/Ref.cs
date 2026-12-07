@@ -40,7 +40,7 @@ public sealed class Ref<T>
 
     /// <summary>
     /// The ID of the referenced element. For a resolved reference this is the target's current ID,
-    /// which is <see langword="null"/> until IDs are assigned, and always for an element type without an ID attribute.
+    /// which is <see langword="null"/> while the target has no ID, and always for an element type without an ID attribute.
     /// </summary>
     public IsoId? Id => Target is null ? _id : Target.ReferenceId;
 

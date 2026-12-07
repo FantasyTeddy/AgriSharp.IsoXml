@@ -22,7 +22,8 @@ namespace AgriSharp.IsoXml.Model;
 /// as missing until they are set, and saving reports them.
 /// </para>
 /// <para>
-/// IDs and references are always nullable: IDs are assigned on save, and there is no empty reference.
+/// IDs and references are always nullable: a new element has no ID until it is given one, and there is no empty
+/// reference.
 /// </para>
 /// <para>
 /// A setter throws for a value that XML cannot express at all: <see cref="ArgumentOutOfRangeException"/> for NaN or an

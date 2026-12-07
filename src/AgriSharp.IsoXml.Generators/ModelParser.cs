@@ -186,7 +186,7 @@ internal static class ModelParser
         }
 
         // Required value attributes are non-nullable, with presence tracked in a bit; optional attributes,
-        // IDs (assigned on save), references (no "empty reference" exists) and attributes that may be empty are nullable.
+        // IDs (none until one is given), references (no "empty reference" exists) and attributes that may be empty are nullable.
         var mustBeNullable = !required || kind is AttrKind.Id or AttrKind.Ref || emptySince != 0;
         if (mustBeNullable && !nullable)
         {

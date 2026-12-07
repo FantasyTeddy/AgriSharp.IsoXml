@@ -78,6 +78,11 @@ dotnet_diagnostic.VSTHRD010.severity = none
 dotnet_diagnostic.VSTHRD011.severity = none
 dotnet_diagnostic.VSTHRD012.severity = none
 
+# --- Public API analyzers: LoadAsync and SaveAsync take a path, a store or a stream, each with optional options and a
+# cancellation token, as the .NET libraries do; the overloads differ in their required first parameter.
+dotnet_diagnostic.RS0026.severity = none
+dotnet_diagnostic.RS0027.severity = none
+
 # --- Tests and samples ------------------------------------------------------
 [{tests,samples}/**.cs]
 # xUnit recommends against ConfigureAwait(false) in tests (xUnit1030)

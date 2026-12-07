@@ -5,7 +5,8 @@ public interface IIsoIdentifiable
 {
     /// <summary>
     /// The ID of the element, or <see langword="null"/> for a new element that has not been given one yet.
-    /// Missing IDs are assigned when the document is saved.
+    /// IDs are not assigned automatically: saving an element without one reports it, as a required attribute that has no
+    /// value.
     /// </summary>
     IsoId? Id { get; set; }
 }

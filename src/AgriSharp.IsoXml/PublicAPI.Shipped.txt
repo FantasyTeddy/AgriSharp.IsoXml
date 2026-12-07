@@ -1,0 +1,1819 @@
+#nullable enable
+AgriSharp.IsoXml.ConversionOptions
+AgriSharp.IsoXml.ConversionOptions.<Clone>$() -> AgriSharp.IsoXml.ConversionOptions!
+AgriSharp.IsoXml.ConversionOptions.ConversionOptions() -> void
+static AgriSharp.IsoXml.ConversionOptions.Default.get -> AgriSharp.IsoXml.ConversionOptions!
+AgriSharp.IsoXml.ConversionOptions.Equals(AgriSharp.IsoXml.ConversionOptions? other) -> bool
+override AgriSharp.IsoXml.ConversionOptions.Equals(object? obj) -> bool
+override AgriSharp.IsoXml.ConversionOptions.GetHashCode() -> int
+AgriSharp.IsoXml.ConversionOptions.Strict.get -> bool
+AgriSharp.IsoXml.ConversionOptions.Strict.init -> void
+override AgriSharp.IsoXml.ConversionOptions.ToString() -> string!
+static AgriSharp.IsoXml.ConversionOptions.operator !=(AgriSharp.IsoXml.ConversionOptions? left, AgriSharp.IsoXml.ConversionOptions? right) -> bool
+static AgriSharp.IsoXml.ConversionOptions.operator ==(AgriSharp.IsoXml.ConversionOptions? left, AgriSharp.IsoXml.ConversionOptions? right) -> bool
+AgriSharp.IsoXml.ConversionResult
+AgriSharp.IsoXml.ConversionResult.ThrowIfErrors() -> AgriSharp.IsoXml.ConversionResult!
+AgriSharp.IsoXml.DataDictionary.DdiDeviceClass
+AgriSharp.IsoXml.DataDictionary.DdiDeviceClass.DdiDeviceClass(int number, string! name) -> void
+AgriSharp.IsoXml.DataDictionary.DdiDeviceClass.Name.get -> string!
+AgriSharp.IsoXml.DataDictionary.DdiDeviceClass.Number.get -> int
+override AgriSharp.IsoXml.DataDictionary.DdiDeviceClass.ToString() -> string!
+AgriSharp.IsoXml.DataDictionary.DdiDictionary
+static AgriSharp.IsoXml.DataDictionary.DdiDictionary.Combine(params AgriSharp.IsoXml.DataDictionary.IDdiDictionary![]! dictionaries) -> AgriSharp.IsoXml.DataDictionary.IDdiDictionary!
+AgriSharp.IsoXml.DataDictionary.DdiDictionary.Entries.get -> System.Collections.Generic.IReadOnlyList<AgriSharp.IsoXml.DataDictionary.DdiEntry!>!
+AgriSharp.IsoXml.DataDictionary.DdiDictionary.Find(AgriSharp.IsoXml.Model.IsoDdi ddi, AgriSharp.IsoXml.Model.IsoDevice? device = null) -> AgriSharp.IsoXml.DataDictionary.DdiEntry?
+static AgriSharp.IsoXml.DataDictionary.DdiDictionary.LoadIsobusNetExportAsync(System.IO.Stream! stream, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<AgriSharp.IsoXml.DataDictionary.DdiLoadResult!>!
+AgriSharp.IsoXml.DataDictionary.DdiDictionary.Version.get -> string?
+AgriSharp.IsoXml.DataDictionary.DdiEntry
+AgriSharp.IsoXml.DataDictionary.DdiEntry.Comment.get -> string?
+AgriSharp.IsoXml.DataDictionary.DdiEntry.Comment.init -> void
+AgriSharp.IsoXml.DataDictionary.DdiEntry.Ddi.get -> AgriSharp.IsoXml.Model.IsoDdi
+AgriSharp.IsoXml.DataDictionary.DdiEntry.DdiEntry(AgriSharp.IsoXml.Model.IsoDdi ddi, string! name) -> void
+AgriSharp.IsoXml.DataDictionary.DdiEntry.Definition.get -> string?
+AgriSharp.IsoXml.DataDictionary.DdiEntry.Definition.init -> void
+AgriSharp.IsoXml.DataDictionary.DdiEntry.DeviceClasses.get -> System.Collections.Generic.IReadOnlyList<AgriSharp.IsoXml.DataDictionary.DdiDeviceClass!>!
+AgriSharp.IsoXml.DataDictionary.DdiEntry.DeviceClasses.init -> void
+AgriSharp.IsoXml.DataDictionary.DdiEntry.GetScaledValue(long raw) -> double?
+AgriSharp.IsoXml.DataDictionary.DdiEntry.Name.get -> string!
+AgriSharp.IsoXml.DataDictionary.DdiEntry.RawMaximum.get -> long?
+AgriSharp.IsoXml.DataDictionary.DdiEntry.RawMaximum.init -> void
+AgriSharp.IsoXml.DataDictionary.DdiEntry.RawMinimum.get -> long?
+AgriSharp.IsoXml.DataDictionary.DdiEntry.RawMinimum.init -> void
+AgriSharp.IsoXml.DataDictionary.DdiEntry.Resolution.get -> double?
+AgriSharp.IsoXml.DataDictionary.DdiEntry.Resolution.init -> void
+AgriSharp.IsoXml.DataDictionary.DdiEntry.Status.get -> string?
+AgriSharp.IsoXml.DataDictionary.DdiEntry.Status.init -> void
+override AgriSharp.IsoXml.DataDictionary.DdiEntry.ToString() -> string!
+AgriSharp.IsoXml.DataDictionary.DdiEntry.UnitName.get -> string?
+AgriSharp.IsoXml.DataDictionary.DdiEntry.UnitName.init -> void
+AgriSharp.IsoXml.DataDictionary.DdiEntry.UnitSymbol.get -> string?
+AgriSharp.IsoXml.DataDictionary.DdiEntry.UnitSymbol.init -> void
+AgriSharp.IsoXml.DataDictionary.DdiLoadResult
+AgriSharp.IsoXml.DataDictionary.DdiLoadResult.Dictionary.get -> AgriSharp.IsoXml.DataDictionary.DdiDictionary!
+AgriSharp.IsoXml.DataDictionary.DdiLoadResult.ThrowIfErrors() -> AgriSharp.IsoXml.DataDictionary.DdiLoadResult!
+AgriSharp.IsoXml.DataDictionary.IDdiDictionary
+AgriSharp.IsoXml.DataDictionary.IDdiDictionary.Find(AgriSharp.IsoXml.Model.IsoDdi ddi, AgriSharp.IsoXml.Model.IsoDevice? device = null) -> AgriSharp.IsoXml.DataDictionary.DdiEntry?
+AgriSharp.IsoXml.Devices.DeviceElementNode
+AgriSharp.IsoXml.Devices.DeviceElementNode.Children.get -> System.Collections.Generic.IReadOnlyList<AgriSharp.IsoXml.Devices.DeviceElementNode!>!
+AgriSharp.IsoXml.Devices.DeviceElementNode.Element.get -> AgriSharp.IsoXml.Model.IsoDeviceElement!
+AgriSharp.IsoXml.Devices.DeviceElementNode.FindProcessData(AgriSharp.IsoXml.Model.IsoDdi ddi) -> AgriSharp.IsoXml.Devices.DeviceProcessDataNode?
+AgriSharp.IsoXml.Devices.DeviceElementNode.FindProperty(AgriSharp.IsoXml.Model.IsoDdi ddi) -> AgriSharp.IsoXml.Devices.DevicePropertyNode?
+AgriSharp.IsoXml.Devices.DeviceElementNode.Parent.get -> AgriSharp.IsoXml.Devices.DeviceElementNode?
+AgriSharp.IsoXml.Devices.DeviceElementNode.ProcessData.get -> System.Collections.Generic.IReadOnlyList<AgriSharp.IsoXml.Devices.DeviceProcessDataNode!>!
+AgriSharp.IsoXml.Devices.DeviceElementNode.Properties.get -> System.Collections.Generic.IReadOnlyList<AgriSharp.IsoXml.Devices.DevicePropertyNode!>!
+AgriSharp.IsoXml.Devices.DeviceElementTree
+AgriSharp.IsoXml.Devices.DeviceElementTree.Device.get -> AgriSharp.IsoXml.Model.IsoDevice!
+AgriSharp.IsoXml.Devices.DeviceElementTree.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<AgriSharp.IsoXml.Diagnostics.Diagnostic!>!
+AgriSharp.IsoXml.Devices.DeviceElementTree.Elements.get -> System.Collections.Generic.IReadOnlyList<AgriSharp.IsoXml.Devices.DeviceElementNode!>!
+AgriSharp.IsoXml.Devices.DeviceElementTree.FindElement(AgriSharp.IsoXml.Model.IsoDeviceElement! element) -> AgriSharp.IsoXml.Devices.DeviceElementNode?
+AgriSharp.IsoXml.Devices.DeviceElementTree.FindElement(AgriSharp.IsoXml.Model.IsoId id) -> AgriSharp.IsoXml.Devices.DeviceElementNode?
+AgriSharp.IsoXml.Devices.DeviceElementTree.FindElement(ushort objectId) -> AgriSharp.IsoXml.Devices.DeviceElementNode?
+AgriSharp.IsoXml.Devices.DeviceElementTree.Roots.get -> System.Collections.Generic.IReadOnlyList<AgriSharp.IsoXml.Devices.DeviceElementNode!>!
+AgriSharp.IsoXml.Devices.DeviceProcessDataNode
+AgriSharp.IsoXml.Devices.DeviceProcessDataNode.ProcessData.get -> AgriSharp.IsoXml.Model.IsoDeviceProcessData!
+AgriSharp.IsoXml.Devices.DeviceProcessDataNode.ValuePresentation.get -> AgriSharp.IsoXml.Model.IsoDeviceValuePresentation?
+AgriSharp.IsoXml.Devices.DevicePropertyNode
+AgriSharp.IsoXml.Devices.DevicePropertyNode.Property.get -> AgriSharp.IsoXml.Model.IsoDeviceProperty!
+AgriSharp.IsoXml.Devices.DevicePropertyNode.ValuePresentation.get -> AgriSharp.IsoXml.Model.IsoDeviceValuePresentation?
+AgriSharp.IsoXml.Diagnostics.ChildCountLimit
+AgriSharp.IsoXml.Diagnostics.ChildCountLimit.AtLeast = 0 -> AgriSharp.IsoXml.Diagnostics.ChildCountLimit
+AgriSharp.IsoXml.Diagnostics.ChildCountLimit.AtMost = 1 -> AgriSharp.IsoXml.Diagnostics.ChildCountLimit
+AgriSharp.IsoXml.Diagnostics.ConversionRefusal
+AgriSharp.IsoXml.Diagnostics.ConversionRefusal.ChildCountBelowMinimum = 2 -> AgriSharp.IsoXml.Diagnostics.ConversionRefusal
+AgriSharp.IsoXml.Diagnostics.ConversionRefusal.ChildCountNotExact = 3 -> AgriSharp.IsoXml.Diagnostics.ConversionRefusal
+AgriSharp.IsoXml.Diagnostics.ConversionRefusal.ChildCountOutOfRange = 4 -> AgriSharp.IsoXml.Diagnostics.ConversionRefusal
+AgriSharp.IsoXml.Diagnostics.ConversionRefusal.EmptyValue = 1 -> AgriSharp.IsoXml.Diagnostics.ConversionRefusal
+AgriSharp.IsoXml.Diagnostics.ConversionRefusal.ExternalFileUnreadable = 5 -> AgriSharp.IsoXml.Diagnostics.ConversionRefusal
+AgriSharp.IsoXml.Diagnostics.ConversionRefusal.LabelLength = 0 -> AgriSharp.IsoXml.Diagnostics.ConversionRefusal
+AgriSharp.IsoXml.Diagnostics.ConversionRefusal.PointFileUnreadable = 6 -> AgriSharp.IsoXml.Diagnostics.ConversionRefusal
+AgriSharp.IsoXml.Diagnostics.ConversionRefusal.PointTypesNotInTarget = 7 -> AgriSharp.IsoXml.Diagnostics.ConversionRefusal
+AgriSharp.IsoXml.Diagnostics.ConversionRefusal.PointWithoutType = 8 -> AgriSharp.IsoXml.Diagnostics.ConversionRefusal
+AgriSharp.IsoXml.Diagnostics.Diagnostic
+AgriSharp.IsoXml.Diagnostics.Diagnostic.Arguments.get -> System.Collections.Generic.IReadOnlyList<object?>!
+AgriSharp.IsoXml.Diagnostics.Diagnostic.Code.get -> string!
+static AgriSharp.IsoXml.Diagnostics.Diagnostic.Create(AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor! descriptor, AgriSharp.IsoXml.Diagnostics.DiagnosticLocation! location, params object?[]! messageArgs) -> AgriSharp.IsoXml.Diagnostics.Diagnostic!
+AgriSharp.IsoXml.Diagnostics.Diagnostic.Descriptor.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+AgriSharp.IsoXml.Diagnostics.Diagnostic.Diagnostic(AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor! descriptor, AgriSharp.IsoXml.Diagnostics.DiagnosticSeverity severity, string! message, AgriSharp.IsoXml.Diagnostics.DiagnosticLocation! location, System.Collections.Generic.IReadOnlyList<object?>? arguments = null) -> void
+AgriSharp.IsoXml.Diagnostics.Diagnostic.Location.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticLocation!
+AgriSharp.IsoXml.Diagnostics.Diagnostic.Message.get -> string!
+AgriSharp.IsoXml.Diagnostics.Diagnostic.Severity.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticSeverity
+override AgriSharp.IsoXml.Diagnostics.Diagnostic.ToString() -> string!
+AgriSharp.IsoXml.Diagnostics.DiagnosticCategory
+AgriSharp.IsoXml.Diagnostics.DiagnosticCategory.Compatibility = 3 -> AgriSharp.IsoXml.Diagnostics.DiagnosticCategory
+AgriSharp.IsoXml.Diagnostics.DiagnosticCategory.Conversion = 6 -> AgriSharp.IsoXml.Diagnostics.DiagnosticCategory
+AgriSharp.IsoXml.Diagnostics.DiagnosticCategory.DataDictionary = 5 -> AgriSharp.IsoXml.Diagnostics.DiagnosticCategory
+AgriSharp.IsoXml.Diagnostics.DiagnosticCategory.Files = 4 -> AgriSharp.IsoXml.Diagnostics.DiagnosticCategory
+AgriSharp.IsoXml.Diagnostics.DiagnosticCategory.Reference = 1 -> AgriSharp.IsoXml.Diagnostics.DiagnosticCategory
+AgriSharp.IsoXml.Diagnostics.DiagnosticCategory.Semantic = 2 -> AgriSharp.IsoXml.Diagnostics.DiagnosticCategory
+AgriSharp.IsoXml.Diagnostics.DiagnosticCategory.Structure = 0 -> AgriSharp.IsoXml.Diagnostics.DiagnosticCategory
+AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor
+AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor.Category.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticCategory
+AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor.DefaultSeverity.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticSeverity
+AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor.DiagnosticDescriptor(string! id, string! title, string! messageFormat, AgriSharp.IsoXml.Diagnostics.DiagnosticSeverity defaultSeverity, AgriSharp.IsoXml.Diagnostics.DiagnosticCategory category) -> void
+AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor.Id.get -> string!
+AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor.MessageFormat.get -> string!
+AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor.Title.get -> string!
+override AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor.ToString() -> string!
+AgriSharp.IsoXml.Diagnostics.DiagnosticLocation
+AgriSharp.IsoXml.Diagnostics.DiagnosticLocation.<Clone>$() -> AgriSharp.IsoXml.Diagnostics.DiagnosticLocation!
+AgriSharp.IsoXml.Diagnostics.DiagnosticLocation.Column.get -> int?
+AgriSharp.IsoXml.Diagnostics.DiagnosticLocation.Column.init -> void
+AgriSharp.IsoXml.Diagnostics.DiagnosticLocation.Deconstruct(out string? FilePath, out int? Line, out int? Column, out string? ElementPath, out AgriSharp.IsoXml.Model.IsoId? ElementId) -> void
+AgriSharp.IsoXml.Diagnostics.DiagnosticLocation.DiagnosticLocation(string? FilePath = null, int? Line = null, int? Column = null, string? ElementPath = null, AgriSharp.IsoXml.Model.IsoId? ElementId = null) -> void
+AgriSharp.IsoXml.Diagnostics.DiagnosticLocation.ElementId.get -> AgriSharp.IsoXml.Model.IsoId?
+AgriSharp.IsoXml.Diagnostics.DiagnosticLocation.ElementId.init -> void
+AgriSharp.IsoXml.Diagnostics.DiagnosticLocation.ElementPath.get -> string?
+AgriSharp.IsoXml.Diagnostics.DiagnosticLocation.ElementPath.init -> void
+AgriSharp.IsoXml.Diagnostics.DiagnosticLocation.Equals(AgriSharp.IsoXml.Diagnostics.DiagnosticLocation? other) -> bool
+override AgriSharp.IsoXml.Diagnostics.DiagnosticLocation.Equals(object? obj) -> bool
+AgriSharp.IsoXml.Diagnostics.DiagnosticLocation.FilePath.get -> string?
+AgriSharp.IsoXml.Diagnostics.DiagnosticLocation.FilePath.init -> void
+override AgriSharp.IsoXml.Diagnostics.DiagnosticLocation.GetHashCode() -> int
+AgriSharp.IsoXml.Diagnostics.DiagnosticLocation.Line.get -> int?
+AgriSharp.IsoXml.Diagnostics.DiagnosticLocation.Line.init -> void
+static AgriSharp.IsoXml.Diagnostics.DiagnosticLocation.None.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticLocation!
+override AgriSharp.IsoXml.Diagnostics.DiagnosticLocation.ToString() -> string!
+static AgriSharp.IsoXml.Diagnostics.DiagnosticLocation.operator !=(AgriSharp.IsoXml.Diagnostics.DiagnosticLocation? left, AgriSharp.IsoXml.Diagnostics.DiagnosticLocation? right) -> bool
+static AgriSharp.IsoXml.Diagnostics.DiagnosticLocation.operator ==(AgriSharp.IsoXml.Diagnostics.DiagnosticLocation? left, AgriSharp.IsoXml.Diagnostics.DiagnosticLocation? right) -> bool
+AgriSharp.IsoXml.Diagnostics.DiagnosticSeverity
+AgriSharp.IsoXml.Diagnostics.DiagnosticSeverity.Error = 2 -> AgriSharp.IsoXml.Diagnostics.DiagnosticSeverity
+AgriSharp.IsoXml.Diagnostics.DiagnosticSeverity.Info = 0 -> AgriSharp.IsoXml.Diagnostics.DiagnosticSeverity
+AgriSharp.IsoXml.Diagnostics.DiagnosticSeverity.Warning = 1 -> AgriSharp.IsoXml.Diagnostics.DiagnosticSeverity
+AgriSharp.IsoXml.Diagnostics.FileOutcome
+AgriSharp.IsoXml.Diagnostics.FileOutcome.Kept = 0 -> AgriSharp.IsoXml.Diagnostics.FileOutcome
+AgriSharp.IsoXml.Diagnostics.FileOutcome.KeptUnchanged = 1 -> AgriSharp.IsoXml.Diagnostics.FileOutcome
+AgriSharp.IsoXml.Diagnostics.FileOutcome.LeftOut = 3 -> AgriSharp.IsoXml.Diagnostics.FileOutcome
+AgriSharp.IsoXml.Diagnostics.FileOutcome.LeftOutUnreadable = 4 -> AgriSharp.IsoXml.Diagnostics.FileOutcome
+AgriSharp.IsoXml.Diagnostics.FileOutcome.SavedUnchanged = 2 -> AgriSharp.IsoXml.Diagnostics.FileOutcome
+AgriSharp.IsoXml.Diagnostics.GridZoneProblem
+AgriSharp.IsoXml.Diagnostics.GridZoneProblem.NoTreatmentZones = 0 -> AgriSharp.IsoXml.Diagnostics.GridZoneProblem
+AgriSharp.IsoXml.Diagnostics.GridZoneProblem.NoZoneCode = 1 -> AgriSharp.IsoXml.Diagnostics.GridZoneProblem
+AgriSharp.IsoXml.Diagnostics.GridZoneProblem.ZoneMissing = 2 -> AgriSharp.IsoXml.Diagnostics.GridZoneProblem
+AgriSharp.IsoXml.Diagnostics.GridZoneProblem.ZoneWithoutVariables = 3 -> AgriSharp.IsoXml.Diagnostics.GridZoneProblem
+AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.CannotBeConverted.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.ChildCount.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.CoordinatesRounded.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.DamagedUtf8ReadWithEncoding.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.DdiExportDuplicateEntry.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.DdiExportEntryUnreadable.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.DdiExportFieldMissing.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.DdiExportFieldUnreadable.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.DeviceElementCycle.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.DuplicateExternalFileReference.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.DuplicateId.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.DuplicateObjectId.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.DuplicateTreatmentZoneCode.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.ExternalFileMissing.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.ExternalFileUnreadable.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.FileLengthMismatch.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.FileNamesDifferOnlyInCase.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.FileUnavailable.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.FilesNextToSingleTaskData.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.FilesNotSavedWithXml.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.GridCellZoneMissing.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.GridFileSizeMismatch.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.GridFileTooLong.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.GridZoneUnusable.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.IdsDifferOnlyInSpelling.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.InvalidAttributeValue.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.InvalidExternalFileName.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.InvalidTimeLogValueDefinition.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.InvalidUtf8.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.LeftoverFileNotRemoved.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.LinkListUnreadable.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.MissingRequiredAttribute.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.MultipleTaskDataFiles.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.NonUtf8Encoding.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.NotDefinedInVersion.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.ObjectTypeMismatch.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.PatternMismatch.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.PointFileInlined.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.PointFileLayoutUnknown.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.PointFileNotRead.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.PointFileTruncated.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.PointFileValueOutOfRange.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.PointWithoutPosition.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.ReferenceMatchedNumerically.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.ReferenceOutsideSet.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.ReferenceTargetWithoutId.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.ReferenceTypeMismatch.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.ReferencedFileMissing.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.RemovedByConversion.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.RemovedInVersion.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.RingTooFewPositions.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.SourceVersionNotSupported.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.StatedAreaDiffers.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.StatedAreaZero.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.SubfolderNotPartOfSet.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.TextTooLong.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.TimeLogBytesSkipped.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.TimeLogEarlierTime.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.TimeLogHeaderValueIgnored.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.TimeLogInvalidValueIndex.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.TimeLogSameTime.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.TimeLogTruncated.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.TimeLogUnreadBytes.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.UnavailableFileKept.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.UndefinedEnumValue.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.UnknownAttribute.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.UnknownElement.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.UnresolvedObjectId.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.UnresolvedReference.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.ValueChangedByConversion.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.ValueNotInTargetVersion.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.ValueOutOfRange.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+AgriSharp.IsoXml.Diagnostics.MissingFileRemedy
+AgriSharp.IsoXml.Diagnostics.MissingFileRemedy.AddOrRemove = 0 -> AgriSharp.IsoXml.Diagnostics.MissingFileRemedy
+AgriSharp.IsoXml.Diagnostics.MissingFileRemedy.InvalidName = 1 -> AgriSharp.IsoXml.Diagnostics.MissingFileRemedy
+AgriSharp.IsoXml.Diagnostics.TimeLogHeaderIssue
+AgriSharp.IsoXml.Diagnostics.TimeLogHeaderIssue.BeyondMaximumValues = 5 -> AgriSharp.IsoXml.Diagnostics.TimeLogHeaderIssue
+AgriSharp.IsoXml.Diagnostics.TimeLogHeaderIssue.FixedValue = 4 -> AgriSharp.IsoXml.Diagnostics.TimeLogHeaderIssue
+AgriSharp.IsoXml.Diagnostics.TimeLogHeaderIssue.InvalidPositionValue = 3 -> AgriSharp.IsoXml.Diagnostics.TimeLogHeaderIssue
+AgriSharp.IsoXml.Diagnostics.TimeLogHeaderIssue.SecondPosition = 1 -> AgriSharp.IsoXml.Diagnostics.TimeLogHeaderIssue
+AgriSharp.IsoXml.Diagnostics.TimeLogHeaderIssue.TimeStated = 0 -> AgriSharp.IsoXml.Diagnostics.TimeLogHeaderIssue
+AgriSharp.IsoXml.Diagnostics.TimeLogHeaderIssue.UnknownPositionField = 2 -> AgriSharp.IsoXml.Diagnostics.TimeLogHeaderIssue
+AgriSharp.IsoXml.ExternalFilesMode
+AgriSharp.IsoXml.ExternalFilesMode.Merge = 1 -> AgriSharp.IsoXml.ExternalFilesMode
+AgriSharp.IsoXml.ExternalFilesMode.Preserve = 0 -> AgriSharp.IsoXml.ExternalFilesMode
+AgriSharp.IsoXml.Geometry.GeoMeasure
+static AgriSharp.IsoXml.Geometry.GeoMeasure.Area(AgriSharp.IsoXml.Geometry.GeoRegion! region) -> double
+static AgriSharp.IsoXml.Geometry.GeoMeasure.Area(System.Collections.Generic.IReadOnlyList<AgriSharp.IsoXml.Geometry.GeoPosition>! ring) -> double
+static AgriSharp.IsoXml.Geometry.GeoMeasure.Area(System.Collections.Generic.IReadOnlyList<AgriSharp.IsoXml.Geometry.PointRecord>! ring) -> double
+static AgriSharp.IsoXml.Geometry.GeoMeasure.Length(System.Collections.Generic.IReadOnlyList<AgriSharp.IsoXml.Geometry.GeoPosition>! points) -> double
+static AgriSharp.IsoXml.Geometry.GeoMeasure.Length(System.Collections.Generic.IReadOnlyList<AgriSharp.IsoXml.Geometry.PointRecord>! points) -> double
+AgriSharp.IsoXml.Geometry.GeoPosition
+AgriSharp.IsoXml.Geometry.GeoPosition.Altitude.get -> long?
+AgriSharp.IsoXml.Geometry.GeoPosition.Altitude.init -> void
+AgriSharp.IsoXml.Geometry.GeoPosition.Deconstruct(out double latitude, out double longitude, out long? altitude) -> void
+AgriSharp.IsoXml.Geometry.GeoPosition.Equals(AgriSharp.IsoXml.Geometry.GeoPosition other) -> bool
+AgriSharp.IsoXml.Geometry.GeoPosition.GeoPosition() -> void
+AgriSharp.IsoXml.Geometry.GeoPosition.GeoPosition(double latitude, double longitude, long? altitude = null) -> void
+override AgriSharp.IsoXml.Geometry.GeoPosition.GetHashCode() -> int
+AgriSharp.IsoXml.Geometry.GeoPosition.Latitude.get -> double
+AgriSharp.IsoXml.Geometry.GeoPosition.Latitude.init -> void
+AgriSharp.IsoXml.Geometry.GeoPosition.Longitude.get -> double
+AgriSharp.IsoXml.Geometry.GeoPosition.Longitude.init -> void
+static AgriSharp.IsoXml.Geometry.GeoPosition.operator !=(AgriSharp.IsoXml.Geometry.GeoPosition left, AgriSharp.IsoXml.Geometry.GeoPosition right) -> bool
+static AgriSharp.IsoXml.Geometry.GeoPosition.operator ==(AgriSharp.IsoXml.Geometry.GeoPosition left, AgriSharp.IsoXml.Geometry.GeoPosition right) -> bool
+AgriSharp.IsoXml.Geometry.GeoRegion
+AgriSharp.IsoXml.Geometry.GeoRegion.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<AgriSharp.IsoXml.Diagnostics.Diagnostic!>!
+AgriSharp.IsoXml.Geometry.GeoRegion.Exteriors.get -> System.Collections.Generic.IReadOnlyList<AgriSharp.IsoXml.Geometry.PointList!>!
+AgriSharp.IsoXml.Geometry.GeoRegion.Interiors.get -> System.Collections.Generic.IReadOnlyList<AgriSharp.IsoXml.Geometry.PointList!>!
+AgriSharp.IsoXml.Geometry.PointList
+AgriSharp.IsoXml.Geometry.PointList.Count.get -> int
+AgriSharp.IsoXml.Geometry.PointList.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<AgriSharp.IsoXml.Diagnostics.Diagnostic!>!
+AgriSharp.IsoXml.Geometry.PointList.GetEnumerator() -> System.Collections.Generic.IEnumerator<AgriSharp.IsoXml.Geometry.PointRecord>!
+AgriSharp.IsoXml.Geometry.PointList.SourceOf(int index) -> AgriSharp.IsoXml.Model.IsoPoint!
+AgriSharp.IsoXml.Geometry.PointList.this[int index].get -> AgriSharp.IsoXml.Geometry.PointRecord
+AgriSharp.IsoXml.Geometry.PointRecord
+AgriSharp.IsoXml.Geometry.PointRecord.Colour.get -> byte?
+AgriSharp.IsoXml.Geometry.PointRecord.Colour.init -> void
+AgriSharp.IsoXml.Geometry.PointRecord.Equals(AgriSharp.IsoXml.Geometry.PointRecord other) -> bool
+override AgriSharp.IsoXml.Geometry.PointRecord.GetHashCode() -> int
+AgriSharp.IsoXml.Geometry.PointRecord.Height.get -> long?
+AgriSharp.IsoXml.Geometry.PointRecord.Height.init -> void
+AgriSharp.IsoXml.Geometry.PointRecord.HorizontalAccuracy.get -> double?
+AgriSharp.IsoXml.Geometry.PointRecord.HorizontalAccuracy.init -> void
+AgriSharp.IsoXml.Geometry.PointRecord.Latitude.get -> double
+AgriSharp.IsoXml.Geometry.PointRecord.Latitude.init -> void
+AgriSharp.IsoXml.Geometry.PointRecord.Longitude.get -> double
+AgriSharp.IsoXml.Geometry.PointRecord.Longitude.init -> void
+AgriSharp.IsoXml.Geometry.PointRecord.PointRecord() -> void
+AgriSharp.IsoXml.Geometry.PointRecord.PointRecord(double latitude, double longitude) -> void
+AgriSharp.IsoXml.Geometry.PointRecord.Type.get -> AgriSharp.IsoXml.Model.IsoPointType?
+AgriSharp.IsoXml.Geometry.PointRecord.Type.init -> void
+AgriSharp.IsoXml.Geometry.PointRecord.VerticalAccuracy.get -> double?
+AgriSharp.IsoXml.Geometry.PointRecord.VerticalAccuracy.init -> void
+static AgriSharp.IsoXml.Geometry.PointRecord.operator !=(AgriSharp.IsoXml.Geometry.PointRecord left, AgriSharp.IsoXml.Geometry.PointRecord right) -> bool
+static AgriSharp.IsoXml.Geometry.PointRecord.operator ==(AgriSharp.IsoXml.Geometry.PointRecord left, AgriSharp.IsoXml.Geometry.PointRecord right) -> bool
+AgriSharp.IsoXml.Grids.GridCellBounds
+AgriSharp.IsoXml.Grids.GridCellBounds.Deconstruct(out double South, out double West, out double North, out double East) -> void
+AgriSharp.IsoXml.Grids.GridCellBounds.East.get -> double
+AgriSharp.IsoXml.Grids.GridCellBounds.East.init -> void
+AgriSharp.IsoXml.Grids.GridCellBounds.Equals(AgriSharp.IsoXml.Grids.GridCellBounds other) -> bool
+override AgriSharp.IsoXml.Grids.GridCellBounds.GetHashCode() -> int
+AgriSharp.IsoXml.Grids.GridCellBounds.GridCellBounds() -> void
+AgriSharp.IsoXml.Grids.GridCellBounds.GridCellBounds(double South, double West, double North, double East) -> void
+AgriSharp.IsoXml.Grids.GridCellBounds.North.get -> double
+AgriSharp.IsoXml.Grids.GridCellBounds.North.init -> void
+AgriSharp.IsoXml.Grids.GridCellBounds.South.get -> double
+AgriSharp.IsoXml.Grids.GridCellBounds.South.init -> void
+AgriSharp.IsoXml.Grids.GridCellBounds.West.get -> double
+AgriSharp.IsoXml.Grids.GridCellBounds.West.init -> void
+static AgriSharp.IsoXml.Grids.GridCellBounds.operator !=(AgriSharp.IsoXml.Grids.GridCellBounds left, AgriSharp.IsoXml.Grids.GridCellBounds right) -> bool
+static AgriSharp.IsoXml.Grids.GridCellBounds.operator ==(AgriSharp.IsoXml.Grids.GridCellBounds left, AgriSharp.IsoXml.Grids.GridCellBounds right) -> bool
+AgriSharp.IsoXml.Grids.GridCells
+AgriSharp.IsoXml.Grids.GridCells.Columns.get -> int
+AgriSharp.IsoXml.Grids.GridCells.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<AgriSharp.IsoXml.Diagnostics.Diagnostic!>!
+AgriSharp.IsoXml.Grids.GridCells.GetBounds(int row, int column) -> AgriSharp.IsoXml.Grids.GridCellBounds
+abstract AgriSharp.IsoXml.Grids.GridCells.GetValues(int row, int column) -> System.Collections.Generic.IReadOnlyList<AgriSharp.IsoXml.Grids.GridValue>!
+AgriSharp.IsoXml.Grids.GridCells.Grid.get -> AgriSharp.IsoXml.Model.IsoGrid!
+AgriSharp.IsoXml.Grids.GridCells.Rows.get -> int
+AgriSharp.IsoXml.Grids.GridCells.Task.get -> AgriSharp.IsoXml.Model.IsoTask!
+AgriSharp.IsoXml.Grids.GridValue
+AgriSharp.IsoXml.Grids.GridValue.Deconstruct(out AgriSharp.IsoXml.Model.IsoProcessDataVariable! Variable, out int Value) -> void
+AgriSharp.IsoXml.Grids.GridValue.Equals(AgriSharp.IsoXml.Grids.GridValue other) -> bool
+override AgriSharp.IsoXml.Grids.GridValue.GetHashCode() -> int
+AgriSharp.IsoXml.Grids.GridValue.GridValue() -> void
+AgriSharp.IsoXml.Grids.GridValue.GridValue(AgriSharp.IsoXml.Model.IsoProcessDataVariable! Variable, int Value) -> void
+AgriSharp.IsoXml.Grids.GridValue.Value.get -> int
+AgriSharp.IsoXml.Grids.GridValue.Value.init -> void
+AgriSharp.IsoXml.Grids.GridValue.Variable.get -> AgriSharp.IsoXml.Model.IsoProcessDataVariable!
+AgriSharp.IsoXml.Grids.GridValue.Variable.init -> void
+static AgriSharp.IsoXml.Grids.GridValue.operator !=(AgriSharp.IsoXml.Grids.GridValue left, AgriSharp.IsoXml.Grids.GridValue right) -> bool
+static AgriSharp.IsoXml.Grids.GridValue.operator ==(AgriSharp.IsoXml.Grids.GridValue left, AgriSharp.IsoXml.Grids.GridValue right) -> bool
+AgriSharp.IsoXml.Grids.ValueGridCells
+AgriSharp.IsoXml.Grids.ValueGridCells.GetValue(int row, int column, int index) -> int
+override AgriSharp.IsoXml.Grids.ValueGridCells.GetValues(int row, int column) -> System.Collections.Generic.IReadOnlyList<AgriSharp.IsoXml.Grids.GridValue>!
+AgriSharp.IsoXml.Grids.ValueGridCells.SetValues(int row, int column, params int[]! values) -> void
+AgriSharp.IsoXml.Grids.ValueGridCells.TemplateZone.get -> AgriSharp.IsoXml.Model.IsoTreatmentZone!
+AgriSharp.IsoXml.Grids.ValueGridCells.Variables.get -> System.Collections.Generic.IReadOnlyList<AgriSharp.IsoXml.Model.IsoProcessDataVariable!>!
+AgriSharp.IsoXml.Grids.ZoneGridCells
+override AgriSharp.IsoXml.Grids.ZoneGridCells.GetValues(int row, int column) -> System.Collections.Generic.IReadOnlyList<AgriSharp.IsoXml.Grids.GridValue>!
+AgriSharp.IsoXml.Grids.ZoneGridCells.GetZone(int row, int column) -> AgriSharp.IsoXml.Model.IsoTreatmentZone?
+AgriSharp.IsoXml.Grids.ZoneGridCells.GetZoneCode(int row, int column) -> byte
+AgriSharp.IsoXml.Grids.ZoneGridCells.SetZone(int row, int column, byte code) -> void
+AgriSharp.IsoXml.IsoVersion
+AgriSharp.IsoXml.IsoVersion.V3 = 3 -> AgriSharp.IsoXml.IsoVersion
+AgriSharp.IsoXml.IsoVersion.V4 = 4 -> AgriSharp.IsoXml.IsoVersion
+AgriSharp.IsoXml.IsoXmlDiagnosticsException
+AgriSharp.IsoXml.IsoXmlDiagnosticsException.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<AgriSharp.IsoXml.Diagnostics.Diagnostic!>!
+AgriSharp.IsoXml.IsoXmlDiagnosticsException.IsoXmlDiagnosticsException() -> void
+AgriSharp.IsoXml.IsoXmlDiagnosticsException.IsoXmlDiagnosticsException(string! message) -> void
+AgriSharp.IsoXml.IsoXmlDiagnosticsException.IsoXmlDiagnosticsException(string! message, System.Collections.Generic.IReadOnlyList<AgriSharp.IsoXml.Diagnostics.Diagnostic!>! diagnostics) -> void
+AgriSharp.IsoXml.IsoXmlDiagnosticsException.IsoXmlDiagnosticsException(string! message, System.Exception! innerException) -> void
+AgriSharp.IsoXml.IsoXmlException
+AgriSharp.IsoXml.IsoXmlException.IsoXmlException() -> void
+AgriSharp.IsoXml.IsoXmlException.IsoXmlException(string! message) -> void
+AgriSharp.IsoXml.IsoXmlException.IsoXmlException(string! message, System.Exception? innerException) -> void
+AgriSharp.IsoXml.IsoXmlFormatException
+AgriSharp.IsoXml.IsoXmlFormatException.IsoXmlFormatException() -> void
+AgriSharp.IsoXml.IsoXmlFormatException.IsoXmlFormatException(string! message) -> void
+AgriSharp.IsoXml.IsoXmlFormatException.IsoXmlFormatException(string! message, AgriSharp.IsoXml.Diagnostics.DiagnosticLocation! location, System.Exception? innerException = null) -> void
+AgriSharp.IsoXml.IsoXmlFormatException.IsoXmlFormatException(string! message, System.Exception! innerException) -> void
+AgriSharp.IsoXml.IsoXmlFormatException.Location.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticLocation?
+AgriSharp.IsoXml.IsoXmlLimitExceededException
+AgriSharp.IsoXml.IsoXmlLimitExceededException.IsoXmlLimitExceededException() -> void
+AgriSharp.IsoXml.IsoXmlLimitExceededException.IsoXmlLimitExceededException(string! message) -> void
+AgriSharp.IsoXml.IsoXmlLimitExceededException.IsoXmlLimitExceededException(string! message, System.Exception! innerException) -> void
+AgriSharp.IsoXml.IsoXmlLimitExceededException.IsoXmlLimitExceededException(string! message, string! limitName, long limit, System.Exception? innerException = null) -> void
+AgriSharp.IsoXml.IsoXmlLimitExceededException.Limit.get -> long
+AgriSharp.IsoXml.IsoXmlLimitExceededException.LimitName.get -> string!
+AgriSharp.IsoXml.IsoXmlResult
+AgriSharp.IsoXml.IsoXmlResult.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<AgriSharp.IsoXml.Diagnostics.Diagnostic!>!
+AgriSharp.IsoXml.IsoXmlResult.HasErrors.get -> bool
+AgriSharp.IsoXml.LoadOptions
+AgriSharp.IsoXml.LoadOptions.<Clone>$() -> AgriSharp.IsoXml.LoadOptions!
+static AgriSharp.IsoXml.LoadOptions.Default.get -> AgriSharp.IsoXml.LoadOptions!
+AgriSharp.IsoXml.LoadOptions.Detach.get -> bool
+AgriSharp.IsoXml.LoadOptions.Detach.init -> void
+AgriSharp.IsoXml.LoadOptions.Encoding.get -> System.Text.Encoding?
+AgriSharp.IsoXml.LoadOptions.Encoding.init -> void
+AgriSharp.IsoXml.LoadOptions.Equals(AgriSharp.IsoXml.LoadOptions? other) -> bool
+override AgriSharp.IsoXml.LoadOptions.Equals(object? obj) -> bool
+override AgriSharp.IsoXml.LoadOptions.GetHashCode() -> int
+AgriSharp.IsoXml.LoadOptions.LoadOptions() -> void
+AgriSharp.IsoXml.LoadOptions.MaxSetSize.get -> long
+AgriSharp.IsoXml.LoadOptions.MaxSetSize.init -> void
+AgriSharp.IsoXml.LoadOptions.MaxXmlFileSize.get -> long
+AgriSharp.IsoXml.LoadOptions.MaxXmlFileSize.init -> void
+AgriSharp.IsoXml.LoadOptions.Strict.get -> bool
+AgriSharp.IsoXml.LoadOptions.Strict.init -> void
+override AgriSharp.IsoXml.LoadOptions.ToString() -> string!
+static AgriSharp.IsoXml.LoadOptions.operator !=(AgriSharp.IsoXml.LoadOptions? left, AgriSharp.IsoXml.LoadOptions? right) -> bool
+static AgriSharp.IsoXml.LoadOptions.operator ==(AgriSharp.IsoXml.LoadOptions? left, AgriSharp.IsoXml.LoadOptions? right) -> bool
+AgriSharp.IsoXml.LoadResult
+AgriSharp.IsoXml.LoadResult.TaskDataSet.get -> AgriSharp.IsoXml.TaskDataSet!
+AgriSharp.IsoXml.LoadResult.ThrowIfErrors() -> AgriSharp.IsoXml.LoadResult!
+AgriSharp.IsoXml.Model.IIsoIdentifiable
+AgriSharp.IsoXml.Model.IIsoIdentifiable.Id.get -> AgriSharp.IsoXml.Model.IsoId?
+AgriSharp.IsoXml.Model.IIsoIdentifiable.Id.set -> void
+AgriSharp.IsoXml.Model.IsoAllocationStamp
+AgriSharp.IsoXml.Model.IsoAllocationStamp.DeepClone() -> AgriSharp.IsoXml.Model.IsoAllocationStamp!
+AgriSharp.IsoXml.Model.IsoAllocationStamp.Duration.get -> System.TimeSpan?
+AgriSharp.IsoXml.Model.IsoAllocationStamp.Duration.set -> void
+AgriSharp.IsoXml.Model.IsoAllocationStamp.IsoAllocationStamp() -> void
+AgriSharp.IsoXml.Model.IsoAllocationStamp.Positions.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoPosition!>!
+AgriSharp.IsoXml.Model.IsoAllocationStamp.Start.get -> AgriSharp.IsoXml.Model.IsoDateTime
+AgriSharp.IsoXml.Model.IsoAllocationStamp.Start.set -> void
+AgriSharp.IsoXml.Model.IsoAllocationStamp.Stop.get -> AgriSharp.IsoXml.Model.IsoDateTime?
+AgriSharp.IsoXml.Model.IsoAllocationStamp.Stop.set -> void
+AgriSharp.IsoXml.Model.IsoAllocationStamp.Type.get -> AgriSharp.IsoXml.Model.IsoAllocationStampType
+AgriSharp.IsoXml.Model.IsoAllocationStamp.Type.set -> void
+AgriSharp.IsoXml.Model.IsoAllocationStampType
+AgriSharp.IsoXml.Model.IsoAllocationStampType.Effective = 4 -> AgriSharp.IsoXml.Model.IsoAllocationStampType
+AgriSharp.IsoXml.Model.IsoAllocationStampType.Planned = 1 -> AgriSharp.IsoXml.Model.IsoAllocationStampType
+AgriSharp.IsoXml.Model.IsoAttachedFile
+AgriSharp.IsoXml.Model.IsoAttachedFile.DeepClone() -> AgriSharp.IsoXml.Model.IsoAttachedFile!
+AgriSharp.IsoXml.Model.IsoAttachedFile.FileLength.get -> uint?
+AgriSharp.IsoXml.Model.IsoAttachedFile.FileLength.set -> void
+AgriSharp.IsoXml.Model.IsoAttachedFile.FileNameWithExtension.get -> string!
+AgriSharp.IsoXml.Model.IsoAttachedFile.FileNameWithExtension.set -> void
+AgriSharp.IsoXml.Model.IsoAttachedFile.FileType.get -> byte
+AgriSharp.IsoXml.Model.IsoAttachedFile.FileType.set -> void
+AgriSharp.IsoXml.Model.IsoAttachedFile.FileVersion.get -> string?
+AgriSharp.IsoXml.Model.IsoAttachedFile.FileVersion.set -> void
+AgriSharp.IsoXml.Model.IsoAttachedFile.IsoAttachedFile() -> void
+AgriSharp.IsoXml.Model.IsoAttachedFile.ManufacturerGln.get -> string!
+AgriSharp.IsoXml.Model.IsoAttachedFile.ManufacturerGln.set -> void
+AgriSharp.IsoXml.Model.IsoAttachedFile.Preserve.get -> AgriSharp.IsoXml.Model.IsoAttachedFilePreserve
+AgriSharp.IsoXml.Model.IsoAttachedFile.Preserve.set -> void
+AgriSharp.IsoXml.Model.IsoAttachedFilePreserve
+AgriSharp.IsoXml.Model.IsoAttachedFilePreserve.NotRequired = 1 -> AgriSharp.IsoXml.Model.IsoAttachedFilePreserve
+AgriSharp.IsoXml.Model.IsoAttachedFilePreserve.PreserveAndReturn = 2 -> AgriSharp.IsoXml.Model.IsoAttachedFilePreserve
+AgriSharp.IsoXml.Model.IsoBaseStation
+AgriSharp.IsoXml.Model.IsoBaseStation.Altitude.get -> long
+AgriSharp.IsoXml.Model.IsoBaseStation.Altitude.set -> void
+AgriSharp.IsoXml.Model.IsoBaseStation.DeepClone() -> AgriSharp.IsoXml.Model.IsoBaseStation!
+AgriSharp.IsoXml.Model.IsoBaseStation.Designator.get -> string!
+AgriSharp.IsoXml.Model.IsoBaseStation.Designator.set -> void
+AgriSharp.IsoXml.Model.IsoBaseStation.Id.get -> AgriSharp.IsoXml.Model.IsoId?
+AgriSharp.IsoXml.Model.IsoBaseStation.Id.set -> void
+AgriSharp.IsoXml.Model.IsoBaseStation.IsoBaseStation() -> void
+AgriSharp.IsoXml.Model.IsoBaseStation.Latitude.get -> double
+AgriSharp.IsoXml.Model.IsoBaseStation.Latitude.set -> void
+AgriSharp.IsoXml.Model.IsoBaseStation.Longitude.get -> double
+AgriSharp.IsoXml.Model.IsoBaseStation.Longitude.set -> void
+AgriSharp.IsoXml.Model.IsoCodedComment
+AgriSharp.IsoXml.Model.IsoCodedComment.DeepClone() -> AgriSharp.IsoXml.Model.IsoCodedComment!
+AgriSharp.IsoXml.Model.IsoCodedComment.Designator.get -> string!
+AgriSharp.IsoXml.Model.IsoCodedComment.Designator.set -> void
+AgriSharp.IsoXml.Model.IsoCodedComment.Group.get -> AgriSharp.IsoXml.Model.Ref<AgriSharp.IsoXml.Model.IsoCodedCommentGroup!>?
+AgriSharp.IsoXml.Model.IsoCodedComment.Group.set -> void
+AgriSharp.IsoXml.Model.IsoCodedComment.Id.get -> AgriSharp.IsoXml.Model.IsoId?
+AgriSharp.IsoXml.Model.IsoCodedComment.Id.set -> void
+AgriSharp.IsoXml.Model.IsoCodedComment.IsoCodedComment() -> void
+AgriSharp.IsoXml.Model.IsoCodedComment.ListValues.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoCodedCommentListValue!>!
+AgriSharp.IsoXml.Model.IsoCodedComment.Scope.get -> AgriSharp.IsoXml.Model.IsoCodedCommentScope
+AgriSharp.IsoXml.Model.IsoCodedComment.Scope.set -> void
+AgriSharp.IsoXml.Model.IsoCodedCommentGroup
+AgriSharp.IsoXml.Model.IsoCodedCommentGroup.DeepClone() -> AgriSharp.IsoXml.Model.IsoCodedCommentGroup!
+AgriSharp.IsoXml.Model.IsoCodedCommentGroup.Designator.get -> string!
+AgriSharp.IsoXml.Model.IsoCodedCommentGroup.Designator.set -> void
+AgriSharp.IsoXml.Model.IsoCodedCommentGroup.Id.get -> AgriSharp.IsoXml.Model.IsoId?
+AgriSharp.IsoXml.Model.IsoCodedCommentGroup.Id.set -> void
+AgriSharp.IsoXml.Model.IsoCodedCommentGroup.IsoCodedCommentGroup() -> void
+AgriSharp.IsoXml.Model.IsoCodedCommentListValue
+AgriSharp.IsoXml.Model.IsoCodedCommentListValue.DeepClone() -> AgriSharp.IsoXml.Model.IsoCodedCommentListValue!
+AgriSharp.IsoXml.Model.IsoCodedCommentListValue.Designator.get -> string!
+AgriSharp.IsoXml.Model.IsoCodedCommentListValue.Designator.set -> void
+AgriSharp.IsoXml.Model.IsoCodedCommentListValue.Id.get -> AgriSharp.IsoXml.Model.IsoId?
+AgriSharp.IsoXml.Model.IsoCodedCommentListValue.Id.set -> void
+AgriSharp.IsoXml.Model.IsoCodedCommentListValue.IsoCodedCommentListValue() -> void
+AgriSharp.IsoXml.Model.IsoCodedCommentScope
+AgriSharp.IsoXml.Model.IsoCodedCommentScope.Continuous = 3 -> AgriSharp.IsoXml.Model.IsoCodedCommentScope
+AgriSharp.IsoXml.Model.IsoCodedCommentScope.Global = 2 -> AgriSharp.IsoXml.Model.IsoCodedCommentScope
+AgriSharp.IsoXml.Model.IsoCodedCommentScope.Point = 1 -> AgriSharp.IsoXml.Model.IsoCodedCommentScope
+AgriSharp.IsoXml.Model.IsoColourLegend
+AgriSharp.IsoXml.Model.IsoColourLegend.DeepClone() -> AgriSharp.IsoXml.Model.IsoColourLegend!
+AgriSharp.IsoXml.Model.IsoColourLegend.DefaultColour.get -> byte?
+AgriSharp.IsoXml.Model.IsoColourLegend.DefaultColour.set -> void
+AgriSharp.IsoXml.Model.IsoColourLegend.Id.get -> AgriSharp.IsoXml.Model.IsoId?
+AgriSharp.IsoXml.Model.IsoColourLegend.Id.set -> void
+AgriSharp.IsoXml.Model.IsoColourLegend.IsoColourLegend() -> void
+AgriSharp.IsoXml.Model.IsoColourLegend.Ranges.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoColourRange!>!
+AgriSharp.IsoXml.Model.IsoColourRange
+AgriSharp.IsoXml.Model.IsoColourRange.Colour.get -> byte
+AgriSharp.IsoXml.Model.IsoColourRange.Colour.set -> void
+AgriSharp.IsoXml.Model.IsoColourRange.DeepClone() -> AgriSharp.IsoXml.Model.IsoColourRange!
+AgriSharp.IsoXml.Model.IsoColourRange.IsoColourRange() -> void
+AgriSharp.IsoXml.Model.IsoColourRange.Maximum.get -> int
+AgriSharp.IsoXml.Model.IsoColourRange.Maximum.set -> void
+AgriSharp.IsoXml.Model.IsoColourRange.Minimum.get -> int
+AgriSharp.IsoXml.Model.IsoColourRange.Minimum.set -> void
+AgriSharp.IsoXml.Model.IsoCommentAllocation
+AgriSharp.IsoXml.Model.IsoCommentAllocation.AllocationStamps.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoAllocationStamp!>!
+AgriSharp.IsoXml.Model.IsoCommentAllocation.CodedComment.get -> AgriSharp.IsoXml.Model.Ref<AgriSharp.IsoXml.Model.IsoCodedComment!>?
+AgriSharp.IsoXml.Model.IsoCommentAllocation.CodedComment.set -> void
+AgriSharp.IsoXml.Model.IsoCommentAllocation.DeepClone() -> AgriSharp.IsoXml.Model.IsoCommentAllocation!
+AgriSharp.IsoXml.Model.IsoCommentAllocation.FreeText.get -> string?
+AgriSharp.IsoXml.Model.IsoCommentAllocation.FreeText.set -> void
+AgriSharp.IsoXml.Model.IsoCommentAllocation.IsoCommentAllocation() -> void
+AgriSharp.IsoXml.Model.IsoCommentAllocation.ListValue.get -> AgriSharp.IsoXml.Model.Ref<AgriSharp.IsoXml.Model.IsoCodedCommentListValue!>?
+AgriSharp.IsoXml.Model.IsoCommentAllocation.ListValue.set -> void
+AgriSharp.IsoXml.Model.IsoConnection
+AgriSharp.IsoXml.Model.IsoConnection.DeepClone() -> AgriSharp.IsoXml.Model.IsoConnection!
+AgriSharp.IsoXml.Model.IsoConnection.FirstDevice.get -> AgriSharp.IsoXml.Model.Ref<AgriSharp.IsoXml.Model.IsoDevice!>?
+AgriSharp.IsoXml.Model.IsoConnection.FirstDevice.set -> void
+AgriSharp.IsoXml.Model.IsoConnection.FirstDeviceElement.get -> AgriSharp.IsoXml.Model.Ref<AgriSharp.IsoXml.Model.IsoDeviceElement!>?
+AgriSharp.IsoXml.Model.IsoConnection.FirstDeviceElement.set -> void
+AgriSharp.IsoXml.Model.IsoConnection.IsoConnection() -> void
+AgriSharp.IsoXml.Model.IsoConnection.SecondDevice.get -> AgriSharp.IsoXml.Model.Ref<AgriSharp.IsoXml.Model.IsoDevice!>?
+AgriSharp.IsoXml.Model.IsoConnection.SecondDevice.set -> void
+AgriSharp.IsoXml.Model.IsoConnection.SecondDeviceElement.get -> AgriSharp.IsoXml.Model.Ref<AgriSharp.IsoXml.Model.IsoDeviceElement!>?
+AgriSharp.IsoXml.Model.IsoConnection.SecondDeviceElement.set -> void
+AgriSharp.IsoXml.Model.IsoControlAssignment
+AgriSharp.IsoXml.Model.IsoControlAssignment.AllocationStamps.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoAllocationStamp!>!
+AgriSharp.IsoXml.Model.IsoControlAssignment.Ddi.get -> AgriSharp.IsoXml.Model.IsoDdi
+AgriSharp.IsoXml.Model.IsoControlAssignment.Ddi.set -> void
+AgriSharp.IsoXml.Model.IsoControlAssignment.DeepClone() -> AgriSharp.IsoXml.Model.IsoControlAssignment!
+AgriSharp.IsoXml.Model.IsoControlAssignment.IsoControlAssignment() -> void
+AgriSharp.IsoXml.Model.IsoControlAssignment.SourceClientName.get -> AgriSharp.IsoXml.Model.IsoName
+AgriSharp.IsoXml.Model.IsoControlAssignment.SourceClientName.set -> void
+AgriSharp.IsoXml.Model.IsoControlAssignment.SourceDeviceElementNumber.get -> ushort
+AgriSharp.IsoXml.Model.IsoControlAssignment.SourceDeviceElementNumber.set -> void
+AgriSharp.IsoXml.Model.IsoControlAssignment.SourceDeviceStructureLabel.get -> AgriSharp.IsoXml.Model.IsoStructureLabel
+AgriSharp.IsoXml.Model.IsoControlAssignment.SourceDeviceStructureLabel.set -> void
+AgriSharp.IsoXml.Model.IsoControlAssignment.UserClientName.get -> AgriSharp.IsoXml.Model.IsoName
+AgriSharp.IsoXml.Model.IsoControlAssignment.UserClientName.set -> void
+AgriSharp.IsoXml.Model.IsoControlAssignment.UserDeviceElementNumber.get -> ushort
+AgriSharp.IsoXml.Model.IsoControlAssignment.UserDeviceElementNumber.set -> void
+AgriSharp.IsoXml.Model.IsoControlAssignment.UserDeviceStructureLabel.get -> AgriSharp.IsoXml.Model.IsoStructureLabel
+AgriSharp.IsoXml.Model.IsoControlAssignment.UserDeviceStructureLabel.set -> void
+AgriSharp.IsoXml.Model.IsoCropType
+AgriSharp.IsoXml.Model.IsoCropType.DeepClone() -> AgriSharp.IsoXml.Model.IsoCropType!
+AgriSharp.IsoXml.Model.IsoCropType.Designator.get -> string!
+AgriSharp.IsoXml.Model.IsoCropType.Designator.set -> void
+AgriSharp.IsoXml.Model.IsoCropType.Id.get -> AgriSharp.IsoXml.Model.IsoId?
+AgriSharp.IsoXml.Model.IsoCropType.Id.set -> void
+AgriSharp.IsoXml.Model.IsoCropType.IsoCropType() -> void
+AgriSharp.IsoXml.Model.IsoCropType.ProductGroup.get -> AgriSharp.IsoXml.Model.Ref<AgriSharp.IsoXml.Model.IsoProductGroup!>?
+AgriSharp.IsoXml.Model.IsoCropType.ProductGroup.set -> void
+AgriSharp.IsoXml.Model.IsoCropType.Varieties.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoCropVariety!>!
+AgriSharp.IsoXml.Model.IsoCropVariety
+AgriSharp.IsoXml.Model.IsoCropVariety.DeepClone() -> AgriSharp.IsoXml.Model.IsoCropVariety!
+AgriSharp.IsoXml.Model.IsoCropVariety.Designator.get -> string!
+AgriSharp.IsoXml.Model.IsoCropVariety.Designator.set -> void
+AgriSharp.IsoXml.Model.IsoCropVariety.Id.get -> AgriSharp.IsoXml.Model.IsoId?
+AgriSharp.IsoXml.Model.IsoCropVariety.Id.set -> void
+AgriSharp.IsoXml.Model.IsoCropVariety.IsoCropVariety() -> void
+AgriSharp.IsoXml.Model.IsoCropVariety.Product.get -> AgriSharp.IsoXml.Model.Ref<AgriSharp.IsoXml.Model.IsoProduct!>?
+AgriSharp.IsoXml.Model.IsoCropVariety.Product.set -> void
+AgriSharp.IsoXml.Model.IsoCulturalPractice
+AgriSharp.IsoXml.Model.IsoCulturalPractice.DeepClone() -> AgriSharp.IsoXml.Model.IsoCulturalPractice!
+AgriSharp.IsoXml.Model.IsoCulturalPractice.Designator.get -> string!
+AgriSharp.IsoXml.Model.IsoCulturalPractice.Designator.set -> void
+AgriSharp.IsoXml.Model.IsoCulturalPractice.Id.get -> AgriSharp.IsoXml.Model.IsoId?
+AgriSharp.IsoXml.Model.IsoCulturalPractice.Id.set -> void
+AgriSharp.IsoXml.Model.IsoCulturalPractice.IsoCulturalPractice() -> void
+AgriSharp.IsoXml.Model.IsoCulturalPractice.OperationTechniqueReferences.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoOperationTechniqueReference!>!
+AgriSharp.IsoXml.Model.IsoCustomer
+AgriSharp.IsoXml.Model.IsoCustomer.City.get -> string?
+AgriSharp.IsoXml.Model.IsoCustomer.City.set -> void
+AgriSharp.IsoXml.Model.IsoCustomer.Country.get -> string?
+AgriSharp.IsoXml.Model.IsoCustomer.Country.set -> void
+AgriSharp.IsoXml.Model.IsoCustomer.DeepClone() -> AgriSharp.IsoXml.Model.IsoCustomer!
+AgriSharp.IsoXml.Model.IsoCustomer.EMail.get -> string?
+AgriSharp.IsoXml.Model.IsoCustomer.EMail.set -> void
+AgriSharp.IsoXml.Model.IsoCustomer.Fax.get -> string?
+AgriSharp.IsoXml.Model.IsoCustomer.Fax.set -> void
+AgriSharp.IsoXml.Model.IsoCustomer.FirstName.get -> string?
+AgriSharp.IsoXml.Model.IsoCustomer.FirstName.set -> void
+AgriSharp.IsoXml.Model.IsoCustomer.Id.get -> AgriSharp.IsoXml.Model.IsoId?
+AgriSharp.IsoXml.Model.IsoCustomer.Id.set -> void
+AgriSharp.IsoXml.Model.IsoCustomer.IsoCustomer() -> void
+AgriSharp.IsoXml.Model.IsoCustomer.LastName.get -> string!
+AgriSharp.IsoXml.Model.IsoCustomer.LastName.set -> void
+AgriSharp.IsoXml.Model.IsoCustomer.Mobile.get -> string?
+AgriSharp.IsoXml.Model.IsoCustomer.Mobile.set -> void
+AgriSharp.IsoXml.Model.IsoCustomer.POBox.get -> string?
+AgriSharp.IsoXml.Model.IsoCustomer.POBox.set -> void
+AgriSharp.IsoXml.Model.IsoCustomer.Phone.get -> string?
+AgriSharp.IsoXml.Model.IsoCustomer.Phone.set -> void
+AgriSharp.IsoXml.Model.IsoCustomer.PostalCode.get -> string?
+AgriSharp.IsoXml.Model.IsoCustomer.PostalCode.set -> void
+AgriSharp.IsoXml.Model.IsoCustomer.State.get -> string?
+AgriSharp.IsoXml.Model.IsoCustomer.State.set -> void
+AgriSharp.IsoXml.Model.IsoCustomer.Street.get -> string?
+AgriSharp.IsoXml.Model.IsoCustomer.Street.set -> void
+AgriSharp.IsoXml.Model.IsoDataLogTrigger
+AgriSharp.IsoXml.Model.IsoDataLogTrigger.Ddi.get -> AgriSharp.IsoXml.Model.IsoDdi
+AgriSharp.IsoXml.Model.IsoDataLogTrigger.Ddi.set -> void
+AgriSharp.IsoXml.Model.IsoDataLogTrigger.DeepClone() -> AgriSharp.IsoXml.Model.IsoDataLogTrigger!
+AgriSharp.IsoXml.Model.IsoDataLogTrigger.DeviceElement.get -> AgriSharp.IsoXml.Model.Ref<AgriSharp.IsoXml.Model.IsoDeviceElement!>?
+AgriSharp.IsoXml.Model.IsoDataLogTrigger.DeviceElement.set -> void
+AgriSharp.IsoXml.Model.IsoDataLogTrigger.DistanceInterval.get -> int?
+AgriSharp.IsoXml.Model.IsoDataLogTrigger.DistanceInterval.set -> void
+AgriSharp.IsoXml.Model.IsoDataLogTrigger.IsoDataLogTrigger() -> void
+AgriSharp.IsoXml.Model.IsoDataLogTrigger.Pgn.get -> uint?
+AgriSharp.IsoXml.Model.IsoDataLogTrigger.Pgn.set -> void
+AgriSharp.IsoXml.Model.IsoDataLogTrigger.PgnStartBit.get -> byte?
+AgriSharp.IsoXml.Model.IsoDataLogTrigger.PgnStartBit.set -> void
+AgriSharp.IsoXml.Model.IsoDataLogTrigger.PgnStopBit.get -> byte?
+AgriSharp.IsoXml.Model.IsoDataLogTrigger.PgnStopBit.set -> void
+AgriSharp.IsoXml.Model.IsoDataLogTrigger.ThresholdChange.get -> int?
+AgriSharp.IsoXml.Model.IsoDataLogTrigger.ThresholdChange.set -> void
+AgriSharp.IsoXml.Model.IsoDataLogTrigger.ThresholdMaximum.get -> int?
+AgriSharp.IsoXml.Model.IsoDataLogTrigger.ThresholdMaximum.set -> void
+AgriSharp.IsoXml.Model.IsoDataLogTrigger.ThresholdMinimum.get -> int?
+AgriSharp.IsoXml.Model.IsoDataLogTrigger.ThresholdMinimum.set -> void
+AgriSharp.IsoXml.Model.IsoDataLogTrigger.TimeInterval.get -> System.TimeSpan?
+AgriSharp.IsoXml.Model.IsoDataLogTrigger.TimeInterval.set -> void
+AgriSharp.IsoXml.Model.IsoDataLogTrigger.TriggerMethods.get -> AgriSharp.IsoXml.Model.IsoTriggerMethods
+AgriSharp.IsoXml.Model.IsoDataLogTrigger.TriggerMethods.set -> void
+AgriSharp.IsoXml.Model.IsoDataLogTrigger.ValuePresentation.get -> AgriSharp.IsoXml.Model.Ref<AgriSharp.IsoXml.Model.IsoValuePresentation!>?
+AgriSharp.IsoXml.Model.IsoDataLogTrigger.ValuePresentation.set -> void
+AgriSharp.IsoXml.Model.IsoDataLogValue
+AgriSharp.IsoXml.Model.IsoDataLogValue.Ddi.get -> AgriSharp.IsoXml.Model.IsoDdi
+AgriSharp.IsoXml.Model.IsoDataLogValue.Ddi.set -> void
+AgriSharp.IsoXml.Model.IsoDataLogValue.DeepClone() -> AgriSharp.IsoXml.Model.IsoDataLogValue!
+AgriSharp.IsoXml.Model.IsoDataLogValue.DeviceElement.get -> AgriSharp.IsoXml.Model.Ref<AgriSharp.IsoXml.Model.IsoDeviceElement!>?
+AgriSharp.IsoXml.Model.IsoDataLogValue.DeviceElement.set -> void
+AgriSharp.IsoXml.Model.IsoDataLogValue.IsoDataLogValue() -> void
+AgriSharp.IsoXml.Model.IsoDataLogValue.Pgn.get -> uint?
+AgriSharp.IsoXml.Model.IsoDataLogValue.Pgn.set -> void
+AgriSharp.IsoXml.Model.IsoDataLogValue.PgnStartBit.get -> byte?
+AgriSharp.IsoXml.Model.IsoDataLogValue.PgnStartBit.set -> void
+AgriSharp.IsoXml.Model.IsoDataLogValue.PgnStopBit.get -> byte?
+AgriSharp.IsoXml.Model.IsoDataLogValue.PgnStopBit.set -> void
+AgriSharp.IsoXml.Model.IsoDataLogValue.Value.get -> int
+AgriSharp.IsoXml.Model.IsoDataLogValue.Value.set -> void
+AgriSharp.IsoXml.Model.IsoDataTransferOrigin
+AgriSharp.IsoXml.Model.IsoDataTransferOrigin.Fmis = 1 -> AgriSharp.IsoXml.Model.IsoDataTransferOrigin
+AgriSharp.IsoXml.Model.IsoDataTransferOrigin.Mics = 2 -> AgriSharp.IsoXml.Model.IsoDataTransferOrigin
+AgriSharp.IsoXml.Model.IsoDateTime
+AgriSharp.IsoXml.Model.IsoDateTime.Equals(AgriSharp.IsoXml.Model.IsoDateTime other) -> bool
+override AgriSharp.IsoXml.Model.IsoDateTime.Equals(object? obj) -> bool
+static AgriSharp.IsoXml.Model.IsoDateTime.FromDateTimeOffset(System.DateTimeOffset value) -> AgriSharp.IsoXml.Model.IsoDateTime
+override AgriSharp.IsoXml.Model.IsoDateTime.GetHashCode() -> int
+AgriSharp.IsoXml.Model.IsoDateTime.IsoDateTime() -> void
+AgriSharp.IsoXml.Model.IsoDateTime.IsoDateTime(System.DateTime value, System.TimeSpan? offset = null) -> void
+AgriSharp.IsoXml.Model.IsoDateTime.Offset.get -> System.TimeSpan?
+static AgriSharp.IsoXml.Model.IsoDateTime.Parse(string! text) -> AgriSharp.IsoXml.Model.IsoDateTime
+AgriSharp.IsoXml.Model.IsoDateTime.ToDateTimeOffset(System.TimeSpan assumedOffset) -> System.DateTimeOffset
+override AgriSharp.IsoXml.Model.IsoDateTime.ToString() -> string!
+static AgriSharp.IsoXml.Model.IsoDateTime.TryParse(string? text, out AgriSharp.IsoXml.Model.IsoDateTime value) -> bool
+AgriSharp.IsoXml.Model.IsoDateTime.Value.get -> System.DateTime
+static AgriSharp.IsoXml.Model.IsoDateTime.implicit operator AgriSharp.IsoXml.Model.IsoDateTime(System.DateTimeOffset value) -> AgriSharp.IsoXml.Model.IsoDateTime
+static AgriSharp.IsoXml.Model.IsoDateTime.operator !=(AgriSharp.IsoXml.Model.IsoDateTime left, AgriSharp.IsoXml.Model.IsoDateTime right) -> bool
+static AgriSharp.IsoXml.Model.IsoDateTime.operator ==(AgriSharp.IsoXml.Model.IsoDateTime left, AgriSharp.IsoXml.Model.IsoDateTime right) -> bool
+AgriSharp.IsoXml.Model.IsoDdi
+AgriSharp.IsoXml.Model.IsoDdi.CompareTo(AgriSharp.IsoXml.Model.IsoDdi other) -> int
+AgriSharp.IsoXml.Model.IsoDdi.Equals(AgriSharp.IsoXml.Model.IsoDdi other) -> bool
+override AgriSharp.IsoXml.Model.IsoDdi.Equals(object? obj) -> bool
+override AgriSharp.IsoXml.Model.IsoDdi.GetHashCode() -> int
+AgriSharp.IsoXml.Model.IsoDdi.IsProprietary.get -> bool
+AgriSharp.IsoXml.Model.IsoDdi.IsReserved.get -> bool
+AgriSharp.IsoXml.Model.IsoDdi.IsoDdi() -> void
+AgriSharp.IsoXml.Model.IsoDdi.IsoDdi(ushort value) -> void
+static AgriSharp.IsoXml.Model.IsoDdi.Parse(string! text) -> AgriSharp.IsoXml.Model.IsoDdi
+override AgriSharp.IsoXml.Model.IsoDdi.ToString() -> string!
+static AgriSharp.IsoXml.Model.IsoDdi.TryParse(string? text, out AgriSharp.IsoXml.Model.IsoDdi ddi) -> bool
+AgriSharp.IsoXml.Model.IsoDdi.Value.get -> ushort
+static AgriSharp.IsoXml.Model.IsoDdi.operator !=(AgriSharp.IsoXml.Model.IsoDdi left, AgriSharp.IsoXml.Model.IsoDdi right) -> bool
+static AgriSharp.IsoXml.Model.IsoDdi.operator <(AgriSharp.IsoXml.Model.IsoDdi left, AgriSharp.IsoXml.Model.IsoDdi right) -> bool
+static AgriSharp.IsoXml.Model.IsoDdi.operator <=(AgriSharp.IsoXml.Model.IsoDdi left, AgriSharp.IsoXml.Model.IsoDdi right) -> bool
+static AgriSharp.IsoXml.Model.IsoDdi.operator ==(AgriSharp.IsoXml.Model.IsoDdi left, AgriSharp.IsoXml.Model.IsoDdi right) -> bool
+static AgriSharp.IsoXml.Model.IsoDdi.operator >(AgriSharp.IsoXml.Model.IsoDdi left, AgriSharp.IsoXml.Model.IsoDdi right) -> bool
+static AgriSharp.IsoXml.Model.IsoDdi.operator >=(AgriSharp.IsoXml.Model.IsoDdi left, AgriSharp.IsoXml.Model.IsoDdi right) -> bool
+AgriSharp.IsoXml.Model.IsoDevice
+AgriSharp.IsoXml.Model.IsoDevice.ClientName.get -> AgriSharp.IsoXml.Model.IsoName
+AgriSharp.IsoXml.Model.IsoDevice.ClientName.set -> void
+AgriSharp.IsoXml.Model.IsoDevice.DeepClone() -> AgriSharp.IsoXml.Model.IsoDevice!
+AgriSharp.IsoXml.Model.IsoDevice.Designator.get -> string?
+AgriSharp.IsoXml.Model.IsoDevice.Designator.set -> void
+AgriSharp.IsoXml.Model.IsoDevice.Elements.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoDeviceElement!>!
+AgriSharp.IsoXml.Model.IsoDevice.GetElementTree() -> AgriSharp.IsoXml.Devices.DeviceElementTree!
+AgriSharp.IsoXml.Model.IsoDevice.Id.get -> AgriSharp.IsoXml.Model.IsoId?
+AgriSharp.IsoXml.Model.IsoDevice.Id.set -> void
+AgriSharp.IsoXml.Model.IsoDevice.IsoDevice() -> void
+AgriSharp.IsoXml.Model.IsoDevice.LocalizationLabel.get -> AgriSharp.IsoXml.Model.IsoLocalizationLabel
+AgriSharp.IsoXml.Model.IsoDevice.LocalizationLabel.set -> void
+AgriSharp.IsoXml.Model.IsoDevice.ProcessData.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoDeviceProcessData!>!
+AgriSharp.IsoXml.Model.IsoDevice.Properties.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoDeviceProperty!>!
+AgriSharp.IsoXml.Model.IsoDevice.SerialNumber.get -> string?
+AgriSharp.IsoXml.Model.IsoDevice.SerialNumber.set -> void
+AgriSharp.IsoXml.Model.IsoDevice.SoftwareVersion.get -> string?
+AgriSharp.IsoXml.Model.IsoDevice.SoftwareVersion.set -> void
+AgriSharp.IsoXml.Model.IsoDevice.StructureLabel.get -> AgriSharp.IsoXml.Model.IsoStructureLabel
+AgriSharp.IsoXml.Model.IsoDevice.StructureLabel.set -> void
+AgriSharp.IsoXml.Model.IsoDevice.ValuePresentations.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoDeviceValuePresentation!>!
+AgriSharp.IsoXml.Model.IsoDeviceAllocation
+AgriSharp.IsoXml.Model.IsoDeviceAllocation.AllocationStamps.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoAllocationStamp!>!
+AgriSharp.IsoXml.Model.IsoDeviceAllocation.ClientName.get -> AgriSharp.IsoXml.Model.IsoName
+AgriSharp.IsoXml.Model.IsoDeviceAllocation.ClientName.set -> void
+AgriSharp.IsoXml.Model.IsoDeviceAllocation.ClientNameMask.get -> AgriSharp.IsoXml.Model.IsoName?
+AgriSharp.IsoXml.Model.IsoDeviceAllocation.ClientNameMask.set -> void
+AgriSharp.IsoXml.Model.IsoDeviceAllocation.DeepClone() -> AgriSharp.IsoXml.Model.IsoDeviceAllocation!
+AgriSharp.IsoXml.Model.IsoDeviceAllocation.Device.get -> AgriSharp.IsoXml.Model.Ref<AgriSharp.IsoXml.Model.IsoDevice!>?
+AgriSharp.IsoXml.Model.IsoDeviceAllocation.Device.set -> void
+AgriSharp.IsoXml.Model.IsoDeviceAllocation.IsoDeviceAllocation() -> void
+AgriSharp.IsoXml.Model.IsoDeviceElement
+AgriSharp.IsoXml.Model.IsoDeviceElement.DeepClone() -> AgriSharp.IsoXml.Model.IsoDeviceElement!
+AgriSharp.IsoXml.Model.IsoDeviceElement.Designator.get -> string?
+AgriSharp.IsoXml.Model.IsoDeviceElement.Designator.set -> void
+AgriSharp.IsoXml.Model.IsoDeviceElement.Id.get -> AgriSharp.IsoXml.Model.IsoId?
+AgriSharp.IsoXml.Model.IsoDeviceElement.Id.set -> void
+AgriSharp.IsoXml.Model.IsoDeviceElement.IsoDeviceElement() -> void
+AgriSharp.IsoXml.Model.IsoDeviceElement.Number.get -> ushort
+AgriSharp.IsoXml.Model.IsoDeviceElement.Number.set -> void
+AgriSharp.IsoXml.Model.IsoDeviceElement.ObjectId.get -> ushort
+AgriSharp.IsoXml.Model.IsoDeviceElement.ObjectId.set -> void
+AgriSharp.IsoXml.Model.IsoDeviceElement.ObjectReferences.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoDeviceObjectReference!>!
+AgriSharp.IsoXml.Model.IsoDeviceElement.ParentObjectId.get -> ushort
+AgriSharp.IsoXml.Model.IsoDeviceElement.ParentObjectId.set -> void
+AgriSharp.IsoXml.Model.IsoDeviceElement.Type.get -> AgriSharp.IsoXml.Model.IsoDeviceElementType
+AgriSharp.IsoXml.Model.IsoDeviceElement.Type.set -> void
+AgriSharp.IsoXml.Model.IsoDeviceElementType
+AgriSharp.IsoXml.Model.IsoDeviceElementType.Bin = 3 -> AgriSharp.IsoXml.Model.IsoDeviceElementType
+AgriSharp.IsoXml.Model.IsoDeviceElementType.Connector = 6 -> AgriSharp.IsoXml.Model.IsoDeviceElementType
+AgriSharp.IsoXml.Model.IsoDeviceElementType.Device = 1 -> AgriSharp.IsoXml.Model.IsoDeviceElementType
+AgriSharp.IsoXml.Model.IsoDeviceElementType.Function = 2 -> AgriSharp.IsoXml.Model.IsoDeviceElementType
+AgriSharp.IsoXml.Model.IsoDeviceElementType.Navigation = 7 -> AgriSharp.IsoXml.Model.IsoDeviceElementType
+AgriSharp.IsoXml.Model.IsoDeviceElementType.Section = 4 -> AgriSharp.IsoXml.Model.IsoDeviceElementType
+AgriSharp.IsoXml.Model.IsoDeviceElementType.Unit = 5 -> AgriSharp.IsoXml.Model.IsoDeviceElementType
+AgriSharp.IsoXml.Model.IsoDeviceObjectReference
+AgriSharp.IsoXml.Model.IsoDeviceObjectReference.DeepClone() -> AgriSharp.IsoXml.Model.IsoDeviceObjectReference!
+AgriSharp.IsoXml.Model.IsoDeviceObjectReference.IsoDeviceObjectReference() -> void
+AgriSharp.IsoXml.Model.IsoDeviceObjectReference.ObjectId.get -> ushort
+AgriSharp.IsoXml.Model.IsoDeviceObjectReference.ObjectId.set -> void
+AgriSharp.IsoXml.Model.IsoDeviceProcessData
+AgriSharp.IsoXml.Model.IsoDeviceProcessData.Ddi.get -> AgriSharp.IsoXml.Model.IsoDdi
+AgriSharp.IsoXml.Model.IsoDeviceProcessData.Ddi.set -> void
+AgriSharp.IsoXml.Model.IsoDeviceProcessData.DeepClone() -> AgriSharp.IsoXml.Model.IsoDeviceProcessData!
+AgriSharp.IsoXml.Model.IsoDeviceProcessData.Designator.get -> string?
+AgriSharp.IsoXml.Model.IsoDeviceProcessData.Designator.set -> void
+AgriSharp.IsoXml.Model.IsoDeviceProcessData.IsoDeviceProcessData() -> void
+AgriSharp.IsoXml.Model.IsoDeviceProcessData.ObjectId.get -> ushort
+AgriSharp.IsoXml.Model.IsoDeviceProcessData.ObjectId.set -> void
+AgriSharp.IsoXml.Model.IsoDeviceProcessData.Properties.get -> AgriSharp.IsoXml.Model.IsoProcessDataProperties
+AgriSharp.IsoXml.Model.IsoDeviceProcessData.Properties.set -> void
+AgriSharp.IsoXml.Model.IsoDeviceProcessData.TriggerMethods.get -> AgriSharp.IsoXml.Model.IsoTriggerMethods
+AgriSharp.IsoXml.Model.IsoDeviceProcessData.TriggerMethods.set -> void
+AgriSharp.IsoXml.Model.IsoDeviceProcessData.ValuePresentationObjectId.get -> ushort?
+AgriSharp.IsoXml.Model.IsoDeviceProcessData.ValuePresentationObjectId.set -> void
+AgriSharp.IsoXml.Model.IsoDeviceProperty
+AgriSharp.IsoXml.Model.IsoDeviceProperty.Ddi.get -> AgriSharp.IsoXml.Model.IsoDdi
+AgriSharp.IsoXml.Model.IsoDeviceProperty.Ddi.set -> void
+AgriSharp.IsoXml.Model.IsoDeviceProperty.DeepClone() -> AgriSharp.IsoXml.Model.IsoDeviceProperty!
+AgriSharp.IsoXml.Model.IsoDeviceProperty.Designator.get -> string?
+AgriSharp.IsoXml.Model.IsoDeviceProperty.Designator.set -> void
+AgriSharp.IsoXml.Model.IsoDeviceProperty.IsoDeviceProperty() -> void
+AgriSharp.IsoXml.Model.IsoDeviceProperty.ObjectId.get -> ushort
+AgriSharp.IsoXml.Model.IsoDeviceProperty.ObjectId.set -> void
+AgriSharp.IsoXml.Model.IsoDeviceProperty.Value.get -> int
+AgriSharp.IsoXml.Model.IsoDeviceProperty.Value.set -> void
+AgriSharp.IsoXml.Model.IsoDeviceProperty.ValuePresentationObjectId.get -> ushort?
+AgriSharp.IsoXml.Model.IsoDeviceProperty.ValuePresentationObjectId.set -> void
+AgriSharp.IsoXml.Model.IsoDeviceValuePresentation
+AgriSharp.IsoXml.Model.IsoDeviceValuePresentation.DeepClone() -> AgriSharp.IsoXml.Model.IsoDeviceValuePresentation!
+AgriSharp.IsoXml.Model.IsoDeviceValuePresentation.GetDisplayValue(long raw) -> double?
+AgriSharp.IsoXml.Model.IsoDeviceValuePresentation.IsoDeviceValuePresentation() -> void
+AgriSharp.IsoXml.Model.IsoDeviceValuePresentation.NumberOfDecimals.get -> byte
+AgriSharp.IsoXml.Model.IsoDeviceValuePresentation.NumberOfDecimals.set -> void
+AgriSharp.IsoXml.Model.IsoDeviceValuePresentation.ObjectId.get -> ushort
+AgriSharp.IsoXml.Model.IsoDeviceValuePresentation.ObjectId.set -> void
+AgriSharp.IsoXml.Model.IsoDeviceValuePresentation.Offset.get -> int
+AgriSharp.IsoXml.Model.IsoDeviceValuePresentation.Offset.set -> void
+AgriSharp.IsoXml.Model.IsoDeviceValuePresentation.Scale.get -> double
+AgriSharp.IsoXml.Model.IsoDeviceValuePresentation.Scale.set -> void
+AgriSharp.IsoXml.Model.IsoDeviceValuePresentation.UnitDesignator.get -> string?
+AgriSharp.IsoXml.Model.IsoDeviceValuePresentation.UnitDesignator.set -> void
+AgriSharp.IsoXml.Model.IsoElement
+AgriSharp.IsoXml.Model.IsoElement.AddUnknownElement(System.Xml.Linq.XElement! element) -> void
+AgriSharp.IsoXml.Model.IsoElement.DeepClone() -> AgriSharp.IsoXml.Model.IsoElement!
+AgriSharp.IsoXml.Model.IsoElement.GetUnknownAttributes() -> System.Collections.Generic.IReadOnlyDictionary<System.Xml.Linq.XName!, string!>!
+AgriSharp.IsoXml.Model.IsoElement.GetUnknownElements() -> System.Collections.Generic.IReadOnlyList<System.Xml.Linq.XElement!>!
+AgriSharp.IsoXml.Model.IsoElement.Parent.get -> AgriSharp.IsoXml.Model.IsoElement?
+AgriSharp.IsoXml.Model.IsoElement.RemoveUnknownAttribute(System.Xml.Linq.XName! name) -> bool
+AgriSharp.IsoXml.Model.IsoElement.RemoveUnknownElements(System.Func<System.Xml.Linq.XElement!, bool>! predicate) -> int
+AgriSharp.IsoXml.Model.IsoElement.SetUnknownAttribute(System.Xml.Linq.XName! name, string! value) -> void
+AgriSharp.IsoXml.Model.IsoFarm
+AgriSharp.IsoXml.Model.IsoFarm.City.get -> string?
+AgriSharp.IsoXml.Model.IsoFarm.City.set -> void
+AgriSharp.IsoXml.Model.IsoFarm.Country.get -> string?
+AgriSharp.IsoXml.Model.IsoFarm.Country.set -> void
+AgriSharp.IsoXml.Model.IsoFarm.Customer.get -> AgriSharp.IsoXml.Model.Ref<AgriSharp.IsoXml.Model.IsoCustomer!>?
+AgriSharp.IsoXml.Model.IsoFarm.Customer.set -> void
+AgriSharp.IsoXml.Model.IsoFarm.DeepClone() -> AgriSharp.IsoXml.Model.IsoFarm!
+AgriSharp.IsoXml.Model.IsoFarm.Designator.get -> string!
+AgriSharp.IsoXml.Model.IsoFarm.Designator.set -> void
+AgriSharp.IsoXml.Model.IsoFarm.Id.get -> AgriSharp.IsoXml.Model.IsoId?
+AgriSharp.IsoXml.Model.IsoFarm.Id.set -> void
+AgriSharp.IsoXml.Model.IsoFarm.IsoFarm() -> void
+AgriSharp.IsoXml.Model.IsoFarm.POBox.get -> string?
+AgriSharp.IsoXml.Model.IsoFarm.POBox.set -> void
+AgriSharp.IsoXml.Model.IsoFarm.PostalCode.get -> string?
+AgriSharp.IsoXml.Model.IsoFarm.PostalCode.set -> void
+AgriSharp.IsoXml.Model.IsoFarm.State.get -> string?
+AgriSharp.IsoXml.Model.IsoFarm.State.set -> void
+AgriSharp.IsoXml.Model.IsoFarm.Street.get -> string?
+AgriSharp.IsoXml.Model.IsoFarm.Street.set -> void
+AgriSharp.IsoXml.Model.IsoGnssMethod
+AgriSharp.IsoXml.Model.IsoGnssMethod.DeadReckoning = 6 -> AgriSharp.IsoXml.Model.IsoGnssMethod
+AgriSharp.IsoXml.Model.IsoGnssMethod.DesktopGenerated = 16 -> AgriSharp.IsoXml.Model.IsoGnssMethod
+AgriSharp.IsoXml.Model.IsoGnssMethod.DgnssFix = 2 -> AgriSharp.IsoXml.Model.IsoGnssMethod
+AgriSharp.IsoXml.Model.IsoGnssMethod.GnssFix = 1 -> AgriSharp.IsoXml.Model.IsoGnssMethod
+AgriSharp.IsoXml.Model.IsoGnssMethod.ManualInput = 7 -> AgriSharp.IsoXml.Model.IsoGnssMethod
+AgriSharp.IsoXml.Model.IsoGnssMethod.NoGnssFix = 0 -> AgriSharp.IsoXml.Model.IsoGnssMethod
+AgriSharp.IsoXml.Model.IsoGnssMethod.Other = 17 -> AgriSharp.IsoXml.Model.IsoGnssMethod
+AgriSharp.IsoXml.Model.IsoGnssMethod.PreciseGnss = 3 -> AgriSharp.IsoXml.Model.IsoGnssMethod
+AgriSharp.IsoXml.Model.IsoGnssMethod.RtkFixedInteger = 4 -> AgriSharp.IsoXml.Model.IsoGnssMethod
+AgriSharp.IsoXml.Model.IsoGnssMethod.RtkFloat = 5 -> AgriSharp.IsoXml.Model.IsoGnssMethod
+AgriSharp.IsoXml.Model.IsoGnssMethod.Simulated = 8 -> AgriSharp.IsoXml.Model.IsoGnssMethod
+AgriSharp.IsoXml.Model.IsoGrid
+AgriSharp.IsoXml.Model.IsoGrid.CellEastSize.get -> double
+AgriSharp.IsoXml.Model.IsoGrid.CellEastSize.set -> void
+AgriSharp.IsoXml.Model.IsoGrid.CellNorthSize.get -> double
+AgriSharp.IsoXml.Model.IsoGrid.CellNorthSize.set -> void
+AgriSharp.IsoXml.Model.IsoGrid.DeepClone() -> AgriSharp.IsoXml.Model.IsoGrid!
+AgriSharp.IsoXml.Model.IsoGrid.FileLength.get -> uint?
+AgriSharp.IsoXml.Model.IsoGrid.FileLength.set -> void
+AgriSharp.IsoXml.Model.IsoGrid.FileName.get -> string!
+AgriSharp.IsoXml.Model.IsoGrid.FileName.set -> void
+AgriSharp.IsoXml.Model.IsoGrid.IsoGrid() -> void
+AgriSharp.IsoXml.Model.IsoGrid.MaximumColumn.get -> uint
+AgriSharp.IsoXml.Model.IsoGrid.MaximumColumn.set -> void
+AgriSharp.IsoXml.Model.IsoGrid.MaximumRow.get -> uint
+AgriSharp.IsoXml.Model.IsoGrid.MaximumRow.set -> void
+AgriSharp.IsoXml.Model.IsoGrid.MinimumEastPosition.get -> double
+AgriSharp.IsoXml.Model.IsoGrid.MinimumEastPosition.set -> void
+AgriSharp.IsoXml.Model.IsoGrid.MinimumNorthPosition.get -> double
+AgriSharp.IsoXml.Model.IsoGrid.MinimumNorthPosition.set -> void
+AgriSharp.IsoXml.Model.IsoGrid.TreatmentZoneCode.get -> byte?
+AgriSharp.IsoXml.Model.IsoGrid.TreatmentZoneCode.set -> void
+AgriSharp.IsoXml.Model.IsoGrid.Type.get -> AgriSharp.IsoXml.Model.IsoGridType
+AgriSharp.IsoXml.Model.IsoGrid.Type.set -> void
+AgriSharp.IsoXml.Model.IsoGridType
+AgriSharp.IsoXml.Model.IsoGridType.Type1 = 1 -> AgriSharp.IsoXml.Model.IsoGridType
+AgriSharp.IsoXml.Model.IsoGridType.Type2 = 2 -> AgriSharp.IsoXml.Model.IsoGridType
+AgriSharp.IsoXml.Model.IsoGuidanceAllocation
+AgriSharp.IsoXml.Model.IsoGuidanceAllocation.AllocationStamps.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoAllocationStamp!>!
+AgriSharp.IsoXml.Model.IsoGuidanceAllocation.DeepClone() -> AgriSharp.IsoXml.Model.IsoGuidanceAllocation!
+AgriSharp.IsoXml.Model.IsoGuidanceAllocation.GuidanceGroup.get -> AgriSharp.IsoXml.Model.Ref<AgriSharp.IsoXml.Model.IsoGuidanceGroup!>?
+AgriSharp.IsoXml.Model.IsoGuidanceAllocation.GuidanceGroup.set -> void
+AgriSharp.IsoXml.Model.IsoGuidanceAllocation.IsoGuidanceAllocation() -> void
+AgriSharp.IsoXml.Model.IsoGuidanceAllocation.Shifts.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoGuidanceShift!>!
+AgriSharp.IsoXml.Model.IsoGuidanceGroup
+AgriSharp.IsoXml.Model.IsoGuidanceGroup.DeepClone() -> AgriSharp.IsoXml.Model.IsoGuidanceGroup!
+AgriSharp.IsoXml.Model.IsoGuidanceGroup.Designator.get -> string?
+AgriSharp.IsoXml.Model.IsoGuidanceGroup.Designator.set -> void
+AgriSharp.IsoXml.Model.IsoGuidanceGroup.Id.get -> AgriSharp.IsoXml.Model.IsoId?
+AgriSharp.IsoXml.Model.IsoGuidanceGroup.Id.set -> void
+AgriSharp.IsoXml.Model.IsoGuidanceGroup.IsoGuidanceGroup() -> void
+AgriSharp.IsoXml.Model.IsoGuidanceGroup.Patterns.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoGuidancePattern!>!
+AgriSharp.IsoXml.Model.IsoGuidanceGroup.Polygons.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoPolygon!>!
+AgriSharp.IsoXml.Model.IsoGuidancePattern
+AgriSharp.IsoXml.Model.IsoGuidancePattern.BaseStation.get -> AgriSharp.IsoXml.Model.Ref<AgriSharp.IsoXml.Model.IsoBaseStation!>?
+AgriSharp.IsoXml.Model.IsoGuidancePattern.BaseStation.set -> void
+AgriSharp.IsoXml.Model.IsoGuidancePattern.DeepClone() -> AgriSharp.IsoXml.Model.IsoGuidancePattern!
+AgriSharp.IsoXml.Model.IsoGuidancePattern.Designator.get -> string?
+AgriSharp.IsoXml.Model.IsoGuidancePattern.Designator.set -> void
+AgriSharp.IsoXml.Model.IsoGuidancePattern.Extension.get -> AgriSharp.IsoXml.Model.IsoGuidancePatternExtension?
+AgriSharp.IsoXml.Model.IsoGuidancePattern.Extension.set -> void
+AgriSharp.IsoXml.Model.IsoGuidancePattern.GnssMethod.get -> AgriSharp.IsoXml.Model.IsoGnssMethod?
+AgriSharp.IsoXml.Model.IsoGuidancePattern.GnssMethod.set -> void
+AgriSharp.IsoXml.Model.IsoGuidancePattern.Heading.get -> double?
+AgriSharp.IsoXml.Model.IsoGuidancePattern.Heading.set -> void
+AgriSharp.IsoXml.Model.IsoGuidancePattern.HorizontalAccuracy.get -> double?
+AgriSharp.IsoXml.Model.IsoGuidancePattern.HorizontalAccuracy.set -> void
+AgriSharp.IsoXml.Model.IsoGuidancePattern.Id.get -> AgriSharp.IsoXml.Model.IsoId?
+AgriSharp.IsoXml.Model.IsoGuidancePattern.Id.set -> void
+AgriSharp.IsoXml.Model.IsoGuidancePattern.IsoGuidancePattern() -> void
+AgriSharp.IsoXml.Model.IsoGuidancePattern.LineStrings.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoLineString!>!
+AgriSharp.IsoXml.Model.IsoGuidancePattern.NumberOfSwathsLeft.get -> uint?
+AgriSharp.IsoXml.Model.IsoGuidancePattern.NumberOfSwathsLeft.set -> void
+AgriSharp.IsoXml.Model.IsoGuidancePattern.NumberOfSwathsRight.get -> uint?
+AgriSharp.IsoXml.Model.IsoGuidancePattern.NumberOfSwathsRight.set -> void
+AgriSharp.IsoXml.Model.IsoGuidancePattern.Option.get -> AgriSharp.IsoXml.Model.IsoGuidancePatternOption?
+AgriSharp.IsoXml.Model.IsoGuidancePattern.Option.set -> void
+AgriSharp.IsoXml.Model.IsoGuidancePattern.OriginalSrid.get -> string?
+AgriSharp.IsoXml.Model.IsoGuidancePattern.OriginalSrid.set -> void
+AgriSharp.IsoXml.Model.IsoGuidancePattern.Polygons.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoPolygon!>!
+AgriSharp.IsoXml.Model.IsoGuidancePattern.PropagationDirection.get -> AgriSharp.IsoXml.Model.IsoGuidancePatternPropagationDirection?
+AgriSharp.IsoXml.Model.IsoGuidancePattern.PropagationDirection.set -> void
+AgriSharp.IsoXml.Model.IsoGuidancePattern.Radius.get -> uint?
+AgriSharp.IsoXml.Model.IsoGuidancePattern.Radius.set -> void
+AgriSharp.IsoXml.Model.IsoGuidancePattern.Type.get -> AgriSharp.IsoXml.Model.IsoGuidancePatternType
+AgriSharp.IsoXml.Model.IsoGuidancePattern.Type.set -> void
+AgriSharp.IsoXml.Model.IsoGuidancePattern.VerticalAccuracy.get -> double?
+AgriSharp.IsoXml.Model.IsoGuidancePattern.VerticalAccuracy.set -> void
+AgriSharp.IsoXml.Model.IsoGuidancePatternExtension
+AgriSharp.IsoXml.Model.IsoGuidancePatternExtension.FromFirstAndLastPoint = 1 -> AgriSharp.IsoXml.Model.IsoGuidancePatternExtension
+AgriSharp.IsoXml.Model.IsoGuidancePatternExtension.FromFirstPointOnly = 2 -> AgriSharp.IsoXml.Model.IsoGuidancePatternExtension
+AgriSharp.IsoXml.Model.IsoGuidancePatternExtension.FromLastPointOnly = 3 -> AgriSharp.IsoXml.Model.IsoGuidancePatternExtension
+AgriSharp.IsoXml.Model.IsoGuidancePatternExtension.NoExtensions = 4 -> AgriSharp.IsoXml.Model.IsoGuidancePatternExtension
+AgriSharp.IsoXml.Model.IsoGuidancePatternOption
+AgriSharp.IsoXml.Model.IsoGuidancePatternOption.Clockwise = 1 -> AgriSharp.IsoXml.Model.IsoGuidancePatternOption
+AgriSharp.IsoXml.Model.IsoGuidancePatternOption.CounterClockwise = 2 -> AgriSharp.IsoXml.Model.IsoGuidancePatternOption
+AgriSharp.IsoXml.Model.IsoGuidancePatternOption.FullCircle = 3 -> AgriSharp.IsoXml.Model.IsoGuidancePatternOption
+AgriSharp.IsoXml.Model.IsoGuidancePatternPropagationDirection
+AgriSharp.IsoXml.Model.IsoGuidancePatternPropagationDirection.Both = 1 -> AgriSharp.IsoXml.Model.IsoGuidancePatternPropagationDirection
+AgriSharp.IsoXml.Model.IsoGuidancePatternPropagationDirection.LeftOnly = 2 -> AgriSharp.IsoXml.Model.IsoGuidancePatternPropagationDirection
+AgriSharp.IsoXml.Model.IsoGuidancePatternPropagationDirection.NoPropagation = 4 -> AgriSharp.IsoXml.Model.IsoGuidancePatternPropagationDirection
+AgriSharp.IsoXml.Model.IsoGuidancePatternPropagationDirection.RightOnly = 3 -> AgriSharp.IsoXml.Model.IsoGuidancePatternPropagationDirection
+AgriSharp.IsoXml.Model.IsoGuidancePatternType
+AgriSharp.IsoXml.Model.IsoGuidancePatternType.AB = 1 -> AgriSharp.IsoXml.Model.IsoGuidancePatternType
+AgriSharp.IsoXml.Model.IsoGuidancePatternType.APlus = 2 -> AgriSharp.IsoXml.Model.IsoGuidancePatternType
+AgriSharp.IsoXml.Model.IsoGuidancePatternType.Curve = 3 -> AgriSharp.IsoXml.Model.IsoGuidancePatternType
+AgriSharp.IsoXml.Model.IsoGuidancePatternType.Pivot = 4 -> AgriSharp.IsoXml.Model.IsoGuidancePatternType
+AgriSharp.IsoXml.Model.IsoGuidancePatternType.Spiral = 5 -> AgriSharp.IsoXml.Model.IsoGuidancePatternType
+AgriSharp.IsoXml.Model.IsoGuidanceShift
+AgriSharp.IsoXml.Model.IsoGuidanceShift.AllocationStamps.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoAllocationStamp!>!
+AgriSharp.IsoXml.Model.IsoGuidanceShift.DeepClone() -> AgriSharp.IsoXml.Model.IsoGuidanceShift!
+AgriSharp.IsoXml.Model.IsoGuidanceShift.EastShift.get -> int?
+AgriSharp.IsoXml.Model.IsoGuidanceShift.EastShift.set -> void
+AgriSharp.IsoXml.Model.IsoGuidanceShift.GuidanceGroup.get -> AgriSharp.IsoXml.Model.Ref<AgriSharp.IsoXml.Model.IsoGuidanceGroup!>?
+AgriSharp.IsoXml.Model.IsoGuidanceShift.GuidanceGroup.set -> void
+AgriSharp.IsoXml.Model.IsoGuidanceShift.GuidancePattern.get -> AgriSharp.IsoXml.Model.Ref<AgriSharp.IsoXml.Model.IsoGuidancePattern!>?
+AgriSharp.IsoXml.Model.IsoGuidanceShift.GuidancePattern.set -> void
+AgriSharp.IsoXml.Model.IsoGuidanceShift.IsoGuidanceShift() -> void
+AgriSharp.IsoXml.Model.IsoGuidanceShift.NorthShift.get -> int?
+AgriSharp.IsoXml.Model.IsoGuidanceShift.NorthShift.set -> void
+AgriSharp.IsoXml.Model.IsoGuidanceShift.PropagationOffset.get -> int?
+AgriSharp.IsoXml.Model.IsoGuidanceShift.PropagationOffset.set -> void
+AgriSharp.IsoXml.Model.IsoId
+AgriSharp.IsoXml.Model.IsoId.CompareTo(AgriSharp.IsoXml.Model.IsoId other) -> int
+AgriSharp.IsoXml.Model.IsoId.Equals(AgriSharp.IsoXml.Model.IsoId other) -> bool
+override AgriSharp.IsoXml.Model.IsoId.Equals(object? obj) -> bool
+override AgriSharp.IsoXml.Model.IsoId.GetHashCode() -> int
+AgriSharp.IsoXml.Model.IsoId.IsoId() -> void
+AgriSharp.IsoXml.Model.IsoId.IsoId(string! typeCode, long number) -> void
+AgriSharp.IsoXml.Model.IsoId.Number.get -> long
+static AgriSharp.IsoXml.Model.IsoId.Parse(string! text) -> AgriSharp.IsoXml.Model.IsoId
+override AgriSharp.IsoXml.Model.IsoId.ToString() -> string!
+static AgriSharp.IsoXml.Model.IsoId.TryParse(string? text, out AgriSharp.IsoXml.Model.IsoId id) -> bool
+AgriSharp.IsoXml.Model.IsoId.TypeCode.get -> string!
+static AgriSharp.IsoXml.Model.IsoId.operator !=(AgriSharp.IsoXml.Model.IsoId left, AgriSharp.IsoXml.Model.IsoId right) -> bool
+static AgriSharp.IsoXml.Model.IsoId.operator <(AgriSharp.IsoXml.Model.IsoId left, AgriSharp.IsoXml.Model.IsoId right) -> bool
+static AgriSharp.IsoXml.Model.IsoId.operator <=(AgriSharp.IsoXml.Model.IsoId left, AgriSharp.IsoXml.Model.IsoId right) -> bool
+static AgriSharp.IsoXml.Model.IsoId.operator ==(AgriSharp.IsoXml.Model.IsoId left, AgriSharp.IsoXml.Model.IsoId right) -> bool
+static AgriSharp.IsoXml.Model.IsoId.operator >(AgriSharp.IsoXml.Model.IsoId left, AgriSharp.IsoXml.Model.IsoId right) -> bool
+static AgriSharp.IsoXml.Model.IsoId.operator >=(AgriSharp.IsoXml.Model.IsoId left, AgriSharp.IsoXml.Model.IsoId right) -> bool
+AgriSharp.IsoXml.Model.IsoLineString
+AgriSharp.IsoXml.Model.IsoLineString.Colour.get -> byte?
+AgriSharp.IsoXml.Model.IsoLineString.Colour.set -> void
+AgriSharp.IsoXml.Model.IsoLineString.DeepClone() -> AgriSharp.IsoXml.Model.IsoLineString!
+AgriSharp.IsoXml.Model.IsoLineString.Designator.get -> string?
+AgriSharp.IsoXml.Model.IsoLineString.Designator.set -> void
+AgriSharp.IsoXml.Model.IsoLineString.Id.get -> AgriSharp.IsoXml.Model.IsoId?
+AgriSharp.IsoXml.Model.IsoLineString.Id.set -> void
+AgriSharp.IsoXml.Model.IsoLineString.IsoLineString() -> void
+AgriSharp.IsoXml.Model.IsoLineString.Length.get -> uint?
+AgriSharp.IsoXml.Model.IsoLineString.Length.set -> void
+AgriSharp.IsoXml.Model.IsoLineString.Points.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoPoint!>!
+AgriSharp.IsoXml.Model.IsoLineString.Type.get -> AgriSharp.IsoXml.Model.IsoLineStringType
+AgriSharp.IsoXml.Model.IsoLineString.Type.set -> void
+AgriSharp.IsoXml.Model.IsoLineString.Width.get -> uint?
+AgriSharp.IsoXml.Model.IsoLineString.Width.set -> void
+AgriSharp.IsoXml.Model.IsoLineStringType
+AgriSharp.IsoXml.Model.IsoLineStringType.Drainage = 6 -> AgriSharp.IsoXml.Model.IsoLineStringType
+AgriSharp.IsoXml.Model.IsoLineStringType.Fence = 7 -> AgriSharp.IsoXml.Model.IsoLineStringType
+AgriSharp.IsoXml.Model.IsoLineStringType.Flag = 8 -> AgriSharp.IsoXml.Model.IsoLineStringType
+AgriSharp.IsoXml.Model.IsoLineStringType.GuidancePattern = 5 -> AgriSharp.IsoXml.Model.IsoLineStringType
+AgriSharp.IsoXml.Model.IsoLineStringType.Obstacle = 9 -> AgriSharp.IsoXml.Model.IsoLineStringType
+AgriSharp.IsoXml.Model.IsoLineStringType.PolygonExterior = 1 -> AgriSharp.IsoXml.Model.IsoLineStringType
+AgriSharp.IsoXml.Model.IsoLineStringType.PolygonInterior = 2 -> AgriSharp.IsoXml.Model.IsoLineStringType
+AgriSharp.IsoXml.Model.IsoLineStringType.SamplingRoute = 4 -> AgriSharp.IsoXml.Model.IsoLineStringType
+AgriSharp.IsoXml.Model.IsoLineStringType.TramLine = 3 -> AgriSharp.IsoXml.Model.IsoLineStringType
+AgriSharp.IsoXml.Model.IsoLink
+AgriSharp.IsoXml.Model.IsoLink.DeepClone() -> AgriSharp.IsoXml.Model.IsoLink!
+AgriSharp.IsoXml.Model.IsoLink.Designator.get -> string?
+AgriSharp.IsoXml.Model.IsoLink.Designator.set -> void
+AgriSharp.IsoXml.Model.IsoLink.Element.get -> AgriSharp.IsoXml.Model.Ref<AgriSharp.IsoXml.Model.IsoElement!>?
+AgriSharp.IsoXml.Model.IsoLink.Element.set -> void
+AgriSharp.IsoXml.Model.IsoLink.IsoLink() -> void
+AgriSharp.IsoXml.Model.IsoLink.Value.get -> string!
+AgriSharp.IsoXml.Model.IsoLink.Value.set -> void
+AgriSharp.IsoXml.Model.IsoLinkGroup
+AgriSharp.IsoXml.Model.IsoLinkGroup.DeepClone() -> AgriSharp.IsoXml.Model.IsoLinkGroup!
+AgriSharp.IsoXml.Model.IsoLinkGroup.Designator.get -> string?
+AgriSharp.IsoXml.Model.IsoLinkGroup.Designator.set -> void
+AgriSharp.IsoXml.Model.IsoLinkGroup.Id.get -> AgriSharp.IsoXml.Model.IsoId?
+AgriSharp.IsoXml.Model.IsoLinkGroup.Id.set -> void
+AgriSharp.IsoXml.Model.IsoLinkGroup.IsoLinkGroup() -> void
+AgriSharp.IsoXml.Model.IsoLinkGroup.Links.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoLink!>!
+AgriSharp.IsoXml.Model.IsoLinkGroup.ManufacturerGln.get -> string?
+AgriSharp.IsoXml.Model.IsoLinkGroup.ManufacturerGln.set -> void
+AgriSharp.IsoXml.Model.IsoLinkGroup.Namespace.get -> string?
+AgriSharp.IsoXml.Model.IsoLinkGroup.Namespace.set -> void
+AgriSharp.IsoXml.Model.IsoLinkGroup.Type.get -> AgriSharp.IsoXml.Model.IsoLinkGroupType
+AgriSharp.IsoXml.Model.IsoLinkGroup.Type.set -> void
+AgriSharp.IsoXml.Model.IsoLinkGroupType
+AgriSharp.IsoXml.Model.IsoLinkGroupType.InformationalResolvableUris = 4 -> AgriSharp.IsoXml.Model.IsoLinkGroupType
+AgriSharp.IsoXml.Model.IsoLinkGroupType.ManufacturerProprietary = 2 -> AgriSharp.IsoXml.Model.IsoLinkGroupType
+AgriSharp.IsoXml.Model.IsoLinkGroupType.UniqueResolvableUris = 3 -> AgriSharp.IsoXml.Model.IsoLinkGroupType
+AgriSharp.IsoXml.Model.IsoLinkGroupType.Uuids = 1 -> AgriSharp.IsoXml.Model.IsoLinkGroupType
+AgriSharp.IsoXml.Model.IsoLinkList
+AgriSharp.IsoXml.Model.IsoLinkList.DataTransferOrigin.get -> AgriSharp.IsoXml.Model.IsoDataTransferOrigin
+AgriSharp.IsoXml.Model.IsoLinkList.DataTransferOrigin.set -> void
+AgriSharp.IsoXml.Model.IsoLinkList.DeepClone() -> AgriSharp.IsoXml.Model.IsoLinkList!
+AgriSharp.IsoXml.Model.IsoLinkList.FileVersion.get -> string?
+AgriSharp.IsoXml.Model.IsoLinkList.FileVersion.set -> void
+AgriSharp.IsoXml.Model.IsoLinkList.Groups.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoLinkGroup!>!
+AgriSharp.IsoXml.Model.IsoLinkList.IsoLinkList() -> void
+AgriSharp.IsoXml.Model.IsoLinkList.ManagementSoftwareManufacturer.get -> string!
+AgriSharp.IsoXml.Model.IsoLinkList.ManagementSoftwareManufacturer.set -> void
+AgriSharp.IsoXml.Model.IsoLinkList.ManagementSoftwareVersion.get -> string!
+AgriSharp.IsoXml.Model.IsoLinkList.ManagementSoftwareVersion.set -> void
+AgriSharp.IsoXml.Model.IsoLinkList.TaskControllerManufacturer.get -> string?
+AgriSharp.IsoXml.Model.IsoLinkList.TaskControllerManufacturer.set -> void
+AgriSharp.IsoXml.Model.IsoLinkList.TaskControllerVersion.get -> string?
+AgriSharp.IsoXml.Model.IsoLinkList.TaskControllerVersion.set -> void
+AgriSharp.IsoXml.Model.IsoLinkList.VersionMajor.get -> AgriSharp.IsoXml.IsoVersion
+AgriSharp.IsoXml.Model.IsoLinkList.VersionMajor.set -> void
+AgriSharp.IsoXml.Model.IsoLinkList.VersionMinor.get -> byte
+AgriSharp.IsoXml.Model.IsoLinkList.VersionMinor.set -> void
+AgriSharp.IsoXml.Model.IsoList<T>
+AgriSharp.IsoXml.Model.IsoLocalizationLabel
+AgriSharp.IsoXml.Model.IsoLocalizationLabel.AsSpan() -> System.ReadOnlySpan<byte>
+AgriSharp.IsoXml.Model.IsoLocalizationLabel.Equals(AgriSharp.IsoXml.Model.IsoLocalizationLabel other) -> bool
+override AgriSharp.IsoXml.Model.IsoLocalizationLabel.Equals(object? obj) -> bool
+override AgriSharp.IsoXml.Model.IsoLocalizationLabel.GetHashCode() -> int
+AgriSharp.IsoXml.Model.IsoLocalizationLabel.IsoLocalizationLabel() -> void
+AgriSharp.IsoXml.Model.IsoLocalizationLabel.IsoLocalizationLabel(System.ReadOnlySpan<byte> bytes) -> void
+AgriSharp.IsoXml.Model.IsoLocalizationLabel.Length.get -> int
+static AgriSharp.IsoXml.Model.IsoLocalizationLabel.Parse(string! text) -> AgriSharp.IsoXml.Model.IsoLocalizationLabel
+AgriSharp.IsoXml.Model.IsoLocalizationLabel.ToArray() -> byte[]!
+override AgriSharp.IsoXml.Model.IsoLocalizationLabel.ToString() -> string!
+static AgriSharp.IsoXml.Model.IsoLocalizationLabel.TryParse(string? text, out AgriSharp.IsoXml.Model.IsoLocalizationLabel label) -> bool
+static AgriSharp.IsoXml.Model.IsoLocalizationLabel.operator !=(AgriSharp.IsoXml.Model.IsoLocalizationLabel left, AgriSharp.IsoXml.Model.IsoLocalizationLabel right) -> bool
+static AgriSharp.IsoXml.Model.IsoLocalizationLabel.operator ==(AgriSharp.IsoXml.Model.IsoLocalizationLabel left, AgriSharp.IsoXml.Model.IsoLocalizationLabel right) -> bool
+AgriSharp.IsoXml.Model.IsoName
+AgriSharp.IsoXml.Model.IsoName.DeviceClass.get -> byte
+AgriSharp.IsoXml.Model.IsoName.DeviceClassInstance.get -> byte
+AgriSharp.IsoXml.Model.IsoName.EcuInstance.get -> byte
+AgriSharp.IsoXml.Model.IsoName.Equals(AgriSharp.IsoXml.Model.IsoName other) -> bool
+override AgriSharp.IsoXml.Model.IsoName.Equals(object? obj) -> bool
+AgriSharp.IsoXml.Model.IsoName.Function.get -> byte
+AgriSharp.IsoXml.Model.IsoName.FunctionInstance.get -> byte
+override AgriSharp.IsoXml.Model.IsoName.GetHashCode() -> int
+AgriSharp.IsoXml.Model.IsoName.IdentityNumber.get -> uint
+AgriSharp.IsoXml.Model.IsoName.IndustryGroup.get -> byte
+AgriSharp.IsoXml.Model.IsoName.IsoName() -> void
+AgriSharp.IsoXml.Model.IsoName.IsoName(ulong value) -> void
+AgriSharp.IsoXml.Model.IsoName.ManufacturerCode.get -> ushort
+static AgriSharp.IsoXml.Model.IsoName.Parse(string! text) -> AgriSharp.IsoXml.Model.IsoName
+AgriSharp.IsoXml.Model.IsoName.SelfConfigurableAddress.get -> bool
+override AgriSharp.IsoXml.Model.IsoName.ToString() -> string!
+static AgriSharp.IsoXml.Model.IsoName.TryParse(string? text, out AgriSharp.IsoXml.Model.IsoName name) -> bool
+AgriSharp.IsoXml.Model.IsoName.Value.get -> ulong
+static AgriSharp.IsoXml.Model.IsoName.operator !=(AgriSharp.IsoXml.Model.IsoName left, AgriSharp.IsoXml.Model.IsoName right) -> bool
+static AgriSharp.IsoXml.Model.IsoName.operator ==(AgriSharp.IsoXml.Model.IsoName left, AgriSharp.IsoXml.Model.IsoName right) -> bool
+AgriSharp.IsoXml.Model.IsoOperationTechnique
+AgriSharp.IsoXml.Model.IsoOperationTechnique.DeepClone() -> AgriSharp.IsoXml.Model.IsoOperationTechnique!
+AgriSharp.IsoXml.Model.IsoOperationTechnique.Designator.get -> string!
+AgriSharp.IsoXml.Model.IsoOperationTechnique.Designator.set -> void
+AgriSharp.IsoXml.Model.IsoOperationTechnique.Id.get -> AgriSharp.IsoXml.Model.IsoId?
+AgriSharp.IsoXml.Model.IsoOperationTechnique.Id.set -> void
+AgriSharp.IsoXml.Model.IsoOperationTechnique.IsoOperationTechnique() -> void
+AgriSharp.IsoXml.Model.IsoOperationTechniquePractice
+AgriSharp.IsoXml.Model.IsoOperationTechniquePractice.CulturalPractice.get -> AgriSharp.IsoXml.Model.Ref<AgriSharp.IsoXml.Model.IsoCulturalPractice!>?
+AgriSharp.IsoXml.Model.IsoOperationTechniquePractice.CulturalPractice.set -> void
+AgriSharp.IsoXml.Model.IsoOperationTechniquePractice.DeepClone() -> AgriSharp.IsoXml.Model.IsoOperationTechniquePractice!
+AgriSharp.IsoXml.Model.IsoOperationTechniquePractice.IsoOperationTechniquePractice() -> void
+AgriSharp.IsoXml.Model.IsoOperationTechniquePractice.OperationTechnique.get -> AgriSharp.IsoXml.Model.Ref<AgriSharp.IsoXml.Model.IsoOperationTechnique!>?
+AgriSharp.IsoXml.Model.IsoOperationTechniquePractice.OperationTechnique.set -> void
+AgriSharp.IsoXml.Model.IsoOperationTechniqueReference
+AgriSharp.IsoXml.Model.IsoOperationTechniqueReference.DeepClone() -> AgriSharp.IsoXml.Model.IsoOperationTechniqueReference!
+AgriSharp.IsoXml.Model.IsoOperationTechniqueReference.IsoOperationTechniqueReference() -> void
+AgriSharp.IsoXml.Model.IsoOperationTechniqueReference.OperationTechnique.get -> AgriSharp.IsoXml.Model.Ref<AgriSharp.IsoXml.Model.IsoOperationTechnique!>?
+AgriSharp.IsoXml.Model.IsoOperationTechniqueReference.OperationTechnique.set -> void
+AgriSharp.IsoXml.Model.IsoPartfield
+AgriSharp.IsoXml.Model.IsoPartfield.Area.get -> uint
+AgriSharp.IsoXml.Model.IsoPartfield.Area.set -> void
+AgriSharp.IsoXml.Model.IsoPartfield.Code.get -> string?
+AgriSharp.IsoXml.Model.IsoPartfield.Code.set -> void
+AgriSharp.IsoXml.Model.IsoPartfield.CropType.get -> AgriSharp.IsoXml.Model.Ref<AgriSharp.IsoXml.Model.IsoCropType!>?
+AgriSharp.IsoXml.Model.IsoPartfield.CropType.set -> void
+AgriSharp.IsoXml.Model.IsoPartfield.CropVariety.get -> AgriSharp.IsoXml.Model.Ref<AgriSharp.IsoXml.Model.IsoCropVariety!>?
+AgriSharp.IsoXml.Model.IsoPartfield.CropVariety.set -> void
+AgriSharp.IsoXml.Model.IsoPartfield.Customer.get -> AgriSharp.IsoXml.Model.Ref<AgriSharp.IsoXml.Model.IsoCustomer!>?
+AgriSharp.IsoXml.Model.IsoPartfield.Customer.set -> void
+AgriSharp.IsoXml.Model.IsoPartfield.DeepClone() -> AgriSharp.IsoXml.Model.IsoPartfield!
+AgriSharp.IsoXml.Model.IsoPartfield.Designator.get -> string!
+AgriSharp.IsoXml.Model.IsoPartfield.Designator.set -> void
+AgriSharp.IsoXml.Model.IsoPartfield.Farm.get -> AgriSharp.IsoXml.Model.Ref<AgriSharp.IsoXml.Model.IsoFarm!>?
+AgriSharp.IsoXml.Model.IsoPartfield.Farm.set -> void
+AgriSharp.IsoXml.Model.IsoPartfield.Field.get -> AgriSharp.IsoXml.Model.Ref<AgriSharp.IsoXml.Model.IsoPartfield!>?
+AgriSharp.IsoXml.Model.IsoPartfield.Field.set -> void
+AgriSharp.IsoXml.Model.IsoPartfield.GuidanceGroups.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoGuidanceGroup!>!
+AgriSharp.IsoXml.Model.IsoPartfield.Id.get -> AgriSharp.IsoXml.Model.IsoId?
+AgriSharp.IsoXml.Model.IsoPartfield.Id.set -> void
+AgriSharp.IsoXml.Model.IsoPartfield.IsoPartfield() -> void
+AgriSharp.IsoXml.Model.IsoPartfield.LineStrings.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoLineString!>!
+AgriSharp.IsoXml.Model.IsoPartfield.Points.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoPoint!>!
+AgriSharp.IsoXml.Model.IsoPartfield.Polygons.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoPolygon!>!
+AgriSharp.IsoXml.Model.IsoPoint
+AgriSharp.IsoXml.Model.IsoPoint.Colour.get -> byte?
+AgriSharp.IsoXml.Model.IsoPoint.Colour.set -> void
+AgriSharp.IsoXml.Model.IsoPoint.DeepClone() -> AgriSharp.IsoXml.Model.IsoPoint!
+AgriSharp.IsoXml.Model.IsoPoint.Designator.get -> string?
+AgriSharp.IsoXml.Model.IsoPoint.Designator.set -> void
+AgriSharp.IsoXml.Model.IsoPoint.FileFields.get -> AgriSharp.IsoXml.Model.PointFileFields
+AgriSharp.IsoXml.Model.IsoPoint.FileLength.get -> uint?
+AgriSharp.IsoXml.Model.IsoPoint.FileLength.set -> void
+AgriSharp.IsoXml.Model.IsoPoint.FileName.get -> string?
+AgriSharp.IsoXml.Model.IsoPoint.FileName.set -> void
+AgriSharp.IsoXml.Model.IsoPoint.Height.get -> long?
+AgriSharp.IsoXml.Model.IsoPoint.Height.set -> void
+AgriSharp.IsoXml.Model.IsoPoint.HorizontalAccuracy.get -> double?
+AgriSharp.IsoXml.Model.IsoPoint.HorizontalAccuracy.set -> void
+AgriSharp.IsoXml.Model.IsoPoint.Id.get -> AgriSharp.IsoXml.Model.IsoId?
+AgriSharp.IsoXml.Model.IsoPoint.Id.set -> void
+AgriSharp.IsoXml.Model.IsoPoint.IsPointFile.get -> bool
+AgriSharp.IsoXml.Model.IsoPoint.IsoPoint() -> void
+AgriSharp.IsoXml.Model.IsoPoint.Latitude.get -> double?
+AgriSharp.IsoXml.Model.IsoPoint.Latitude.set -> void
+AgriSharp.IsoXml.Model.IsoPoint.Longitude.get -> double?
+AgriSharp.IsoXml.Model.IsoPoint.Longitude.set -> void
+AgriSharp.IsoXml.Model.IsoPoint.Type.get -> AgriSharp.IsoXml.Model.IsoPointType?
+AgriSharp.IsoXml.Model.IsoPoint.Type.set -> void
+AgriSharp.IsoXml.Model.IsoPoint.VerticalAccuracy.get -> double?
+AgriSharp.IsoXml.Model.IsoPoint.VerticalAccuracy.set -> void
+AgriSharp.IsoXml.Model.IsoPointType
+AgriSharp.IsoXml.Model.IsoPointType.FieldAccess = 3 -> AgriSharp.IsoXml.Model.IsoPointType
+AgriSharp.IsoXml.Model.IsoPointType.Flag = 1 -> AgriSharp.IsoXml.Model.IsoPointType
+AgriSharp.IsoXml.Model.IsoPointType.GuidancePoint = 9 -> AgriSharp.IsoXml.Model.IsoPointType
+AgriSharp.IsoXml.Model.IsoPointType.GuidanceReferenceA = 6 -> AgriSharp.IsoXml.Model.IsoPointType
+AgriSharp.IsoXml.Model.IsoPointType.GuidanceReferenceB = 7 -> AgriSharp.IsoXml.Model.IsoPointType
+AgriSharp.IsoXml.Model.IsoPointType.GuidanceReferenceCenter = 8 -> AgriSharp.IsoXml.Model.IsoPointType
+AgriSharp.IsoXml.Model.IsoPointType.Homebase = 11 -> AgriSharp.IsoXml.Model.IsoPointType
+AgriSharp.IsoXml.Model.IsoPointType.Obstacle = 5 -> AgriSharp.IsoXml.Model.IsoPointType
+AgriSharp.IsoXml.Model.IsoPointType.Other = 2 -> AgriSharp.IsoXml.Model.IsoPointType
+AgriSharp.IsoXml.Model.IsoPointType.PartfieldReferencePoint = 10 -> AgriSharp.IsoXml.Model.IsoPointType
+AgriSharp.IsoXml.Model.IsoPointType.Storage = 4 -> AgriSharp.IsoXml.Model.IsoPointType
+AgriSharp.IsoXml.Model.IsoPolygon
+AgriSharp.IsoXml.Model.IsoPolygon.Area.get -> uint?
+AgriSharp.IsoXml.Model.IsoPolygon.Area.set -> void
+AgriSharp.IsoXml.Model.IsoPolygon.Colour.get -> byte?
+AgriSharp.IsoXml.Model.IsoPolygon.Colour.set -> void
+AgriSharp.IsoXml.Model.IsoPolygon.DeepClone() -> AgriSharp.IsoXml.Model.IsoPolygon!
+AgriSharp.IsoXml.Model.IsoPolygon.Designator.get -> string?
+AgriSharp.IsoXml.Model.IsoPolygon.Designator.set -> void
+AgriSharp.IsoXml.Model.IsoPolygon.Id.get -> AgriSharp.IsoXml.Model.IsoId?
+AgriSharp.IsoXml.Model.IsoPolygon.Id.set -> void
+AgriSharp.IsoXml.Model.IsoPolygon.IsoPolygon() -> void
+AgriSharp.IsoXml.Model.IsoPolygon.LineStrings.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoLineString!>!
+AgriSharp.IsoXml.Model.IsoPolygon.Type.get -> AgriSharp.IsoXml.Model.IsoPolygonType
+AgriSharp.IsoXml.Model.IsoPolygon.Type.set -> void
+AgriSharp.IsoXml.Model.IsoPolygonType
+AgriSharp.IsoXml.Model.IsoPolygonType.BufferZone = 11 -> AgriSharp.IsoXml.Model.IsoPolygonType
+AgriSharp.IsoXml.Model.IsoPolygonType.Building = 4 -> AgriSharp.IsoXml.Model.IsoPolygonType
+AgriSharp.IsoXml.Model.IsoPolygonType.Flag = 7 -> AgriSharp.IsoXml.Model.IsoPolygonType
+AgriSharp.IsoXml.Model.IsoPolygonType.Headland = 10 -> AgriSharp.IsoXml.Model.IsoPolygonType
+AgriSharp.IsoXml.Model.IsoPolygonType.Mainfield = 9 -> AgriSharp.IsoXml.Model.IsoPolygonType
+AgriSharp.IsoXml.Model.IsoPolygonType.Obstacle = 6 -> AgriSharp.IsoXml.Model.IsoPolygonType
+AgriSharp.IsoXml.Model.IsoPolygonType.Other = 8 -> AgriSharp.IsoXml.Model.IsoPolygonType
+AgriSharp.IsoXml.Model.IsoPolygonType.PartfieldBoundary = 1 -> AgriSharp.IsoXml.Model.IsoPolygonType
+AgriSharp.IsoXml.Model.IsoPolygonType.Road = 5 -> AgriSharp.IsoXml.Model.IsoPolygonType
+AgriSharp.IsoXml.Model.IsoPolygonType.TreatmentZone = 2 -> AgriSharp.IsoXml.Model.IsoPolygonType
+AgriSharp.IsoXml.Model.IsoPolygonType.WaterSurface = 3 -> AgriSharp.IsoXml.Model.IsoPolygonType
+AgriSharp.IsoXml.Model.IsoPolygonType.Windbreak = 12 -> AgriSharp.IsoXml.Model.IsoPolygonType
+AgriSharp.IsoXml.Model.IsoPosition
+AgriSharp.IsoXml.Model.IsoPosition.Altitude.get -> long?
+AgriSharp.IsoXml.Model.IsoPosition.Altitude.set -> void
+AgriSharp.IsoXml.Model.IsoPosition.DeepClone() -> AgriSharp.IsoXml.Model.IsoPosition!
+AgriSharp.IsoXml.Model.IsoPosition.GpsUtcDate.get -> System.DateTime?
+AgriSharp.IsoXml.Model.IsoPosition.GpsUtcDate.set -> void
+AgriSharp.IsoXml.Model.IsoPosition.GpsUtcTime.get -> System.TimeSpan?
+AgriSharp.IsoXml.Model.IsoPosition.GpsUtcTime.set -> void
+AgriSharp.IsoXml.Model.IsoPosition.Hdop.get -> double?
+AgriSharp.IsoXml.Model.IsoPosition.Hdop.set -> void
+AgriSharp.IsoXml.Model.IsoPosition.IsoPosition() -> void
+AgriSharp.IsoXml.Model.IsoPosition.Latitude.get -> double
+AgriSharp.IsoXml.Model.IsoPosition.Latitude.set -> void
+AgriSharp.IsoXml.Model.IsoPosition.Longitude.get -> double
+AgriSharp.IsoXml.Model.IsoPosition.Longitude.set -> void
+AgriSharp.IsoXml.Model.IsoPosition.Pdop.get -> double?
+AgriSharp.IsoXml.Model.IsoPosition.Pdop.set -> void
+AgriSharp.IsoXml.Model.IsoPosition.PositionStatus.get -> AgriSharp.IsoXml.Model.IsoPositionStatus
+AgriSharp.IsoXml.Model.IsoPosition.PositionStatus.set -> void
+AgriSharp.IsoXml.Model.IsoPosition.Satellites.get -> byte?
+AgriSharp.IsoXml.Model.IsoPosition.Satellites.set -> void
+AgriSharp.IsoXml.Model.IsoPositionStatus
+AgriSharp.IsoXml.Model.IsoPositionStatus.DeadReckoning = 6 -> AgriSharp.IsoXml.Model.IsoPositionStatus
+AgriSharp.IsoXml.Model.IsoPositionStatus.DgnssFix = 2 -> AgriSharp.IsoXml.Model.IsoPositionStatus
+AgriSharp.IsoXml.Model.IsoPositionStatus.Error = 14 -> AgriSharp.IsoXml.Model.IsoPositionStatus
+AgriSharp.IsoXml.Model.IsoPositionStatus.GnssFix = 1 -> AgriSharp.IsoXml.Model.IsoPositionStatus
+AgriSharp.IsoXml.Model.IsoPositionStatus.ManualInput = 7 -> AgriSharp.IsoXml.Model.IsoPositionStatus
+AgriSharp.IsoXml.Model.IsoPositionStatus.NoGnssFix = 0 -> AgriSharp.IsoXml.Model.IsoPositionStatus
+AgriSharp.IsoXml.Model.IsoPositionStatus.NotAvailable = 15 -> AgriSharp.IsoXml.Model.IsoPositionStatus
+AgriSharp.IsoXml.Model.IsoPositionStatus.PreciseGnss = 3 -> AgriSharp.IsoXml.Model.IsoPositionStatus
+AgriSharp.IsoXml.Model.IsoPositionStatus.RtkFixedInteger = 4 -> AgriSharp.IsoXml.Model.IsoPositionStatus
+AgriSharp.IsoXml.Model.IsoPositionStatus.RtkFloat = 5 -> AgriSharp.IsoXml.Model.IsoPositionStatus
+AgriSharp.IsoXml.Model.IsoPositionStatus.Simulated = 8 -> AgriSharp.IsoXml.Model.IsoPositionStatus
+AgriSharp.IsoXml.Model.IsoProcessDataProperties
+AgriSharp.IsoXml.Model.IsoProcessDataProperties.ControlSource = 4 -> AgriSharp.IsoXml.Model.IsoProcessDataProperties
+AgriSharp.IsoXml.Model.IsoProcessDataProperties.DefaultSet = 1 -> AgriSharp.IsoXml.Model.IsoProcessDataProperties
+AgriSharp.IsoXml.Model.IsoProcessDataProperties.None = 0 -> AgriSharp.IsoXml.Model.IsoProcessDataProperties
+AgriSharp.IsoXml.Model.IsoProcessDataProperties.Settable = 2 -> AgriSharp.IsoXml.Model.IsoProcessDataProperties
+AgriSharp.IsoXml.Model.IsoProcessDataVariable
+AgriSharp.IsoXml.Model.IsoProcessDataVariable.ActualCulturalPracticeValue.get -> int?
+AgriSharp.IsoXml.Model.IsoProcessDataVariable.ActualCulturalPracticeValue.set -> void
+AgriSharp.IsoXml.Model.IsoProcessDataVariable.Ddi.get -> AgriSharp.IsoXml.Model.IsoDdi
+AgriSharp.IsoXml.Model.IsoProcessDataVariable.Ddi.set -> void
+AgriSharp.IsoXml.Model.IsoProcessDataVariable.DeepClone() -> AgriSharp.IsoXml.Model.IsoProcessDataVariable!
+AgriSharp.IsoXml.Model.IsoProcessDataVariable.DeviceElement.get -> AgriSharp.IsoXml.Model.Ref<AgriSharp.IsoXml.Model.IsoDeviceElement!>?
+AgriSharp.IsoXml.Model.IsoProcessDataVariable.DeviceElement.set -> void
+AgriSharp.IsoXml.Model.IsoProcessDataVariable.ElementTypeInstanceValue.get -> int?
+AgriSharp.IsoXml.Model.IsoProcessDataVariable.ElementTypeInstanceValue.set -> void
+AgriSharp.IsoXml.Model.IsoProcessDataVariable.IsoProcessDataVariable() -> void
+AgriSharp.IsoXml.Model.IsoProcessDataVariable.ProcessDataVariables.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoProcessDataVariable!>!
+AgriSharp.IsoXml.Model.IsoProcessDataVariable.Product.get -> AgriSharp.IsoXml.Model.Ref<AgriSharp.IsoXml.Model.IsoProduct!>?
+AgriSharp.IsoXml.Model.IsoProcessDataVariable.Product.set -> void
+AgriSharp.IsoXml.Model.IsoProcessDataVariable.Value.get -> int
+AgriSharp.IsoXml.Model.IsoProcessDataVariable.Value.set -> void
+AgriSharp.IsoXml.Model.IsoProcessDataVariable.ValuePresentation.get -> AgriSharp.IsoXml.Model.Ref<AgriSharp.IsoXml.Model.IsoValuePresentation!>?
+AgriSharp.IsoXml.Model.IsoProcessDataVariable.ValuePresentation.set -> void
+AgriSharp.IsoXml.Model.IsoProduct
+AgriSharp.IsoXml.Model.IsoProduct.DeepClone() -> AgriSharp.IsoXml.Model.IsoProduct!
+AgriSharp.IsoXml.Model.IsoProduct.DensityMassPerCount.get -> int?
+AgriSharp.IsoXml.Model.IsoProduct.DensityMassPerCount.set -> void
+AgriSharp.IsoXml.Model.IsoProduct.DensityMassPerVolume.get -> int?
+AgriSharp.IsoXml.Model.IsoProduct.DensityMassPerVolume.set -> void
+AgriSharp.IsoXml.Model.IsoProduct.DensityVolumePerCount.get -> int?
+AgriSharp.IsoXml.Model.IsoProduct.DensityVolumePerCount.set -> void
+AgriSharp.IsoXml.Model.IsoProduct.Designator.get -> string!
+AgriSharp.IsoXml.Model.IsoProduct.Designator.set -> void
+AgriSharp.IsoXml.Model.IsoProduct.Id.get -> AgriSharp.IsoXml.Model.IsoId?
+AgriSharp.IsoXml.Model.IsoProduct.Id.set -> void
+AgriSharp.IsoXml.Model.IsoProduct.IsoProduct() -> void
+AgriSharp.IsoXml.Model.IsoProduct.MixtureRecipeQuantity.get -> int?
+AgriSharp.IsoXml.Model.IsoProduct.MixtureRecipeQuantity.set -> void
+AgriSharp.IsoXml.Model.IsoProduct.ProductGroup.get -> AgriSharp.IsoXml.Model.Ref<AgriSharp.IsoXml.Model.IsoProductGroup!>?
+AgriSharp.IsoXml.Model.IsoProduct.ProductGroup.set -> void
+AgriSharp.IsoXml.Model.IsoProduct.ProductRelations.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoProductRelation!>!
+AgriSharp.IsoXml.Model.IsoProduct.QuantityDdi.get -> AgriSharp.IsoXml.Model.IsoDdi?
+AgriSharp.IsoXml.Model.IsoProduct.QuantityDdi.set -> void
+AgriSharp.IsoXml.Model.IsoProduct.Type.get -> AgriSharp.IsoXml.Model.IsoProductType?
+AgriSharp.IsoXml.Model.IsoProduct.Type.set -> void
+AgriSharp.IsoXml.Model.IsoProduct.ValuePresentation.get -> AgriSharp.IsoXml.Model.Ref<AgriSharp.IsoXml.Model.IsoValuePresentation!>?
+AgriSharp.IsoXml.Model.IsoProduct.ValuePresentation.set -> void
+AgriSharp.IsoXml.Model.IsoProductAllocation
+AgriSharp.IsoXml.Model.IsoProductAllocation.AllocationStamps.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoAllocationStamp!>!
+AgriSharp.IsoXml.Model.IsoProductAllocation.DeepClone() -> AgriSharp.IsoXml.Model.IsoProductAllocation!
+AgriSharp.IsoXml.Model.IsoProductAllocation.DeviceElement.get -> AgriSharp.IsoXml.Model.Ref<AgriSharp.IsoXml.Model.IsoDeviceElement!>?
+AgriSharp.IsoXml.Model.IsoProductAllocation.DeviceElement.set -> void
+AgriSharp.IsoXml.Model.IsoProductAllocation.IsoProductAllocation() -> void
+AgriSharp.IsoXml.Model.IsoProductAllocation.Product.get -> AgriSharp.IsoXml.Model.Ref<AgriSharp.IsoXml.Model.IsoProduct!>?
+AgriSharp.IsoXml.Model.IsoProductAllocation.Product.set -> void
+AgriSharp.IsoXml.Model.IsoProductAllocation.ProductSubType.get -> AgriSharp.IsoXml.Model.Ref<AgriSharp.IsoXml.Model.IsoProduct!>?
+AgriSharp.IsoXml.Model.IsoProductAllocation.ProductSubType.set -> void
+AgriSharp.IsoXml.Model.IsoProductAllocation.QuantityDdi.get -> AgriSharp.IsoXml.Model.IsoDdi?
+AgriSharp.IsoXml.Model.IsoProductAllocation.QuantityDdi.set -> void
+AgriSharp.IsoXml.Model.IsoProductAllocation.QuantityValue.get -> int?
+AgriSharp.IsoXml.Model.IsoProductAllocation.QuantityValue.set -> void
+AgriSharp.IsoXml.Model.IsoProductAllocation.TransferMode.get -> AgriSharp.IsoXml.Model.IsoTransferMode?
+AgriSharp.IsoXml.Model.IsoProductAllocation.TransferMode.set -> void
+AgriSharp.IsoXml.Model.IsoProductAllocation.ValuePresentation.get -> AgriSharp.IsoXml.Model.Ref<AgriSharp.IsoXml.Model.IsoValuePresentation!>?
+AgriSharp.IsoXml.Model.IsoProductAllocation.ValuePresentation.set -> void
+AgriSharp.IsoXml.Model.IsoProductGroup
+AgriSharp.IsoXml.Model.IsoProductGroup.DeepClone() -> AgriSharp.IsoXml.Model.IsoProductGroup!
+AgriSharp.IsoXml.Model.IsoProductGroup.Designator.get -> string!
+AgriSharp.IsoXml.Model.IsoProductGroup.Designator.set -> void
+AgriSharp.IsoXml.Model.IsoProductGroup.Id.get -> AgriSharp.IsoXml.Model.IsoId?
+AgriSharp.IsoXml.Model.IsoProductGroup.Id.set -> void
+AgriSharp.IsoXml.Model.IsoProductGroup.IsoProductGroup() -> void
+AgriSharp.IsoXml.Model.IsoProductGroup.Type.get -> AgriSharp.IsoXml.Model.IsoProductGroupType?
+AgriSharp.IsoXml.Model.IsoProductGroup.Type.set -> void
+AgriSharp.IsoXml.Model.IsoProductGroupType
+AgriSharp.IsoXml.Model.IsoProductGroupType.CropType = 2 -> AgriSharp.IsoXml.Model.IsoProductGroupType
+AgriSharp.IsoXml.Model.IsoProductGroupType.ProductGroup = 1 -> AgriSharp.IsoXml.Model.IsoProductGroupType
+AgriSharp.IsoXml.Model.IsoProductRelation
+AgriSharp.IsoXml.Model.IsoProductRelation.DeepClone() -> AgriSharp.IsoXml.Model.IsoProductRelation!
+AgriSharp.IsoXml.Model.IsoProductRelation.IsoProductRelation() -> void
+AgriSharp.IsoXml.Model.IsoProductRelation.Product.get -> AgriSharp.IsoXml.Model.Ref<AgriSharp.IsoXml.Model.IsoProduct!>?
+AgriSharp.IsoXml.Model.IsoProductRelation.Product.set -> void
+AgriSharp.IsoXml.Model.IsoProductRelation.QuantityValue.get -> int
+AgriSharp.IsoXml.Model.IsoProductRelation.QuantityValue.set -> void
+AgriSharp.IsoXml.Model.IsoProductType
+AgriSharp.IsoXml.Model.IsoProductType.Mixture = 2 -> AgriSharp.IsoXml.Model.IsoProductType
+AgriSharp.IsoXml.Model.IsoProductType.Single = 1 -> AgriSharp.IsoXml.Model.IsoProductType
+AgriSharp.IsoXml.Model.IsoProductType.TemporaryMixture = 3 -> AgriSharp.IsoXml.Model.IsoProductType
+AgriSharp.IsoXml.Model.IsoStructureLabel
+AgriSharp.IsoXml.Model.IsoStructureLabel.AsSpan() -> System.ReadOnlySpan<byte>
+AgriSharp.IsoXml.Model.IsoStructureLabel.Equals(AgriSharp.IsoXml.Model.IsoStructureLabel other) -> bool
+override AgriSharp.IsoXml.Model.IsoStructureLabel.Equals(object? obj) -> bool
+override AgriSharp.IsoXml.Model.IsoStructureLabel.GetHashCode() -> int
+AgriSharp.IsoXml.Model.IsoStructureLabel.IsoStructureLabel() -> void
+AgriSharp.IsoXml.Model.IsoStructureLabel.IsoStructureLabel(System.ReadOnlySpan<byte> bytes) -> void
+AgriSharp.IsoXml.Model.IsoStructureLabel.Length.get -> int
+static AgriSharp.IsoXml.Model.IsoStructureLabel.Parse(string! text) -> AgriSharp.IsoXml.Model.IsoStructureLabel
+AgriSharp.IsoXml.Model.IsoStructureLabel.ToArray() -> byte[]!
+override AgriSharp.IsoXml.Model.IsoStructureLabel.ToString() -> string!
+static AgriSharp.IsoXml.Model.IsoStructureLabel.TryParse(string? text, out AgriSharp.IsoXml.Model.IsoStructureLabel label) -> bool
+static AgriSharp.IsoXml.Model.IsoStructureLabel.operator !=(AgriSharp.IsoXml.Model.IsoStructureLabel left, AgriSharp.IsoXml.Model.IsoStructureLabel right) -> bool
+static AgriSharp.IsoXml.Model.IsoStructureLabel.operator ==(AgriSharp.IsoXml.Model.IsoStructureLabel left, AgriSharp.IsoXml.Model.IsoStructureLabel right) -> bool
+AgriSharp.IsoXml.Model.IsoTask
+AgriSharp.IsoXml.Model.IsoTask.CommentAllocations.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoCommentAllocation!>!
+AgriSharp.IsoXml.Model.IsoTask.Connections.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoConnection!>!
+AgriSharp.IsoXml.Model.IsoTask.ControlAssignments.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoControlAssignment!>!
+AgriSharp.IsoXml.Model.IsoTask.Customer.get -> AgriSharp.IsoXml.Model.Ref<AgriSharp.IsoXml.Model.IsoCustomer!>?
+AgriSharp.IsoXml.Model.IsoTask.Customer.set -> void
+AgriSharp.IsoXml.Model.IsoTask.DataLogTriggers.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoDataLogTrigger!>!
+AgriSharp.IsoXml.Model.IsoTask.DeepClone() -> AgriSharp.IsoXml.Model.IsoTask!
+AgriSharp.IsoXml.Model.IsoTask.DefaultTreatmentZoneCode.get -> byte?
+AgriSharp.IsoXml.Model.IsoTask.DefaultTreatmentZoneCode.set -> void
+AgriSharp.IsoXml.Model.IsoTask.Designator.get -> string?
+AgriSharp.IsoXml.Model.IsoTask.Designator.set -> void
+AgriSharp.IsoXml.Model.IsoTask.DeviceAllocations.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoDeviceAllocation!>!
+AgriSharp.IsoXml.Model.IsoTask.Farm.get -> AgriSharp.IsoXml.Model.Ref<AgriSharp.IsoXml.Model.IsoFarm!>?
+AgriSharp.IsoXml.Model.IsoTask.Farm.set -> void
+AgriSharp.IsoXml.Model.IsoTask.Grids.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoGrid!>!
+AgriSharp.IsoXml.Model.IsoTask.GuidanceAllocations.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoGuidanceAllocation!>!
+AgriSharp.IsoXml.Model.IsoTask.Id.get -> AgriSharp.IsoXml.Model.IsoId?
+AgriSharp.IsoXml.Model.IsoTask.Id.set -> void
+AgriSharp.IsoXml.Model.IsoTask.IsoTask() -> void
+AgriSharp.IsoXml.Model.IsoTask.OperationTechniquePractices.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoOperationTechniquePractice!>!
+AgriSharp.IsoXml.Model.IsoTask.OutOfFieldTreatmentZoneCode.get -> byte?
+AgriSharp.IsoXml.Model.IsoTask.OutOfFieldTreatmentZoneCode.set -> void
+AgriSharp.IsoXml.Model.IsoTask.Partfield.get -> AgriSharp.IsoXml.Model.Ref<AgriSharp.IsoXml.Model.IsoPartfield!>?
+AgriSharp.IsoXml.Model.IsoTask.Partfield.set -> void
+AgriSharp.IsoXml.Model.IsoTask.PositionLostTreatmentZoneCode.get -> byte?
+AgriSharp.IsoXml.Model.IsoTask.PositionLostTreatmentZoneCode.set -> void
+AgriSharp.IsoXml.Model.IsoTask.ProductAllocations.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoProductAllocation!>!
+AgriSharp.IsoXml.Model.IsoTask.ResponsibleWorker.get -> AgriSharp.IsoXml.Model.Ref<AgriSharp.IsoXml.Model.IsoWorker!>?
+AgriSharp.IsoXml.Model.IsoTask.ResponsibleWorker.set -> void
+AgriSharp.IsoXml.Model.IsoTask.Status.get -> AgriSharp.IsoXml.Model.IsoTaskStatus
+AgriSharp.IsoXml.Model.IsoTask.Status.set -> void
+AgriSharp.IsoXml.Model.IsoTask.TimeLogs.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoTimeLog!>!
+AgriSharp.IsoXml.Model.IsoTask.Times.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoTime!>!
+AgriSharp.IsoXml.Model.IsoTask.TreatmentZones.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoTreatmentZone!>!
+AgriSharp.IsoXml.Model.IsoTask.WorkerAllocations.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoWorkerAllocation!>!
+AgriSharp.IsoXml.Model.IsoTaskControllerCapabilities
+AgriSharp.IsoXml.Model.IsoTaskControllerCapabilities.ControlFunctionName.get -> AgriSharp.IsoXml.Model.IsoName
+AgriSharp.IsoXml.Model.IsoTaskControllerCapabilities.ControlFunctionName.set -> void
+AgriSharp.IsoXml.Model.IsoTaskControllerCapabilities.DeepClone() -> AgriSharp.IsoXml.Model.IsoTaskControllerCapabilities!
+AgriSharp.IsoXml.Model.IsoTaskControllerCapabilities.Designator.get -> string!
+AgriSharp.IsoXml.Model.IsoTaskControllerCapabilities.Designator.set -> void
+AgriSharp.IsoXml.Model.IsoTaskControllerCapabilities.IsoTaskControllerCapabilities() -> void
+AgriSharp.IsoXml.Model.IsoTaskControllerCapabilities.NumberOfBoomsSectionControl.get -> byte
+AgriSharp.IsoXml.Model.IsoTaskControllerCapabilities.NumberOfBoomsSectionControl.set -> void
+AgriSharp.IsoXml.Model.IsoTaskControllerCapabilities.NumberOfControlChannels.get -> byte
+AgriSharp.IsoXml.Model.IsoTaskControllerCapabilities.NumberOfControlChannels.set -> void
+AgriSharp.IsoXml.Model.IsoTaskControllerCapabilities.NumberOfSectionsSectionControl.get -> byte
+AgriSharp.IsoXml.Model.IsoTaskControllerCapabilities.NumberOfSectionsSectionControl.set -> void
+AgriSharp.IsoXml.Model.IsoTaskControllerCapabilities.ProvidedCapabilities.get -> byte
+AgriSharp.IsoXml.Model.IsoTaskControllerCapabilities.ProvidedCapabilities.set -> void
+AgriSharp.IsoXml.Model.IsoTaskControllerCapabilities.VersionNumber.get -> AgriSharp.IsoXml.Model.IsoTaskControllerVersion
+AgriSharp.IsoXml.Model.IsoTaskControllerCapabilities.VersionNumber.set -> void
+AgriSharp.IsoXml.Model.IsoTaskControllerVersion
+AgriSharp.IsoXml.Model.IsoTaskControllerVersion.Dis1 = 0 -> AgriSharp.IsoXml.Model.IsoTaskControllerVersion
+AgriSharp.IsoXml.Model.IsoTaskControllerVersion.E2Dis = 3 -> AgriSharp.IsoXml.Model.IsoTaskControllerVersion
+AgriSharp.IsoXml.Model.IsoTaskControllerVersion.E2Fdis = 4 -> AgriSharp.IsoXml.Model.IsoTaskControllerVersion
+AgriSharp.IsoXml.Model.IsoTaskControllerVersion.Fdis1 = 1 -> AgriSharp.IsoXml.Model.IsoTaskControllerVersion
+AgriSharp.IsoXml.Model.IsoTaskControllerVersion.Fdis2 = 2 -> AgriSharp.IsoXml.Model.IsoTaskControllerVersion
+AgriSharp.IsoXml.Model.IsoTaskData
+AgriSharp.IsoXml.Model.IsoTaskData.AttachedFiles.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoAttachedFile!>!
+AgriSharp.IsoXml.Model.IsoTaskData.BaseStations.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoBaseStation!>!
+AgriSharp.IsoXml.Model.IsoTaskData.CodedCommentGroups.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoCodedCommentGroup!>!
+AgriSharp.IsoXml.Model.IsoTaskData.CodedComments.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoCodedComment!>!
+AgriSharp.IsoXml.Model.IsoTaskData.ColourLegends.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoColourLegend!>!
+AgriSharp.IsoXml.Model.IsoTaskData.CropTypes.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoCropType!>!
+AgriSharp.IsoXml.Model.IsoTaskData.CulturalPractices.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoCulturalPractice!>!
+AgriSharp.IsoXml.Model.IsoTaskData.Customers.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoCustomer!>!
+AgriSharp.IsoXml.Model.IsoTaskData.DataTransferOrigin.get -> AgriSharp.IsoXml.Model.IsoDataTransferOrigin
+AgriSharp.IsoXml.Model.IsoTaskData.DataTransferOrigin.set -> void
+AgriSharp.IsoXml.Model.IsoTaskData.DeepClone() -> AgriSharp.IsoXml.Model.IsoTaskData!
+AgriSharp.IsoXml.Model.IsoTaskData.Devices.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoDevice!>!
+AgriSharp.IsoXml.Model.IsoTaskData.Farms.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoFarm!>!
+AgriSharp.IsoXml.Model.IsoTaskData.IsoTaskData() -> void
+AgriSharp.IsoXml.Model.IsoTaskData.Language.get -> string?
+AgriSharp.IsoXml.Model.IsoTaskData.Language.set -> void
+AgriSharp.IsoXml.Model.IsoTaskData.ManagementSoftwareManufacturer.get -> string!
+AgriSharp.IsoXml.Model.IsoTaskData.ManagementSoftwareManufacturer.set -> void
+AgriSharp.IsoXml.Model.IsoTaskData.ManagementSoftwareVersion.get -> string!
+AgriSharp.IsoXml.Model.IsoTaskData.ManagementSoftwareVersion.set -> void
+AgriSharp.IsoXml.Model.IsoTaskData.OperationTechniques.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoOperationTechnique!>!
+AgriSharp.IsoXml.Model.IsoTaskData.Partfields.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoPartfield!>!
+AgriSharp.IsoXml.Model.IsoTaskData.ProductGroups.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoProductGroup!>!
+AgriSharp.IsoXml.Model.IsoTaskData.Products.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoProduct!>!
+AgriSharp.IsoXml.Model.IsoTaskData.TaskControllerCapabilities.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoTaskControllerCapabilities!>!
+AgriSharp.IsoXml.Model.IsoTaskData.TaskControllerManufacturer.get -> string?
+AgriSharp.IsoXml.Model.IsoTaskData.TaskControllerManufacturer.set -> void
+AgriSharp.IsoXml.Model.IsoTaskData.TaskControllerVersion.get -> string?
+AgriSharp.IsoXml.Model.IsoTaskData.TaskControllerVersion.set -> void
+AgriSharp.IsoXml.Model.IsoTaskData.Tasks.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoTask!>!
+AgriSharp.IsoXml.Model.IsoTaskData.ValuePresentations.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoValuePresentation!>!
+AgriSharp.IsoXml.Model.IsoTaskData.VersionMajor.get -> AgriSharp.IsoXml.IsoVersion
+AgriSharp.IsoXml.Model.IsoTaskData.VersionMajor.set -> void
+AgriSharp.IsoXml.Model.IsoTaskData.VersionMinor.get -> byte
+AgriSharp.IsoXml.Model.IsoTaskData.VersionMinor.set -> void
+AgriSharp.IsoXml.Model.IsoTaskData.Workers.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoWorker!>!
+AgriSharp.IsoXml.Model.IsoTaskStatus
+AgriSharp.IsoXml.Model.IsoTaskStatus.Canceled = 6 -> AgriSharp.IsoXml.Model.IsoTaskStatus
+AgriSharp.IsoXml.Model.IsoTaskStatus.Completed = 4 -> AgriSharp.IsoXml.Model.IsoTaskStatus
+AgriSharp.IsoXml.Model.IsoTaskStatus.Paused = 3 -> AgriSharp.IsoXml.Model.IsoTaskStatus
+AgriSharp.IsoXml.Model.IsoTaskStatus.Planned = 1 -> AgriSharp.IsoXml.Model.IsoTaskStatus
+AgriSharp.IsoXml.Model.IsoTaskStatus.Running = 2 -> AgriSharp.IsoXml.Model.IsoTaskStatus
+AgriSharp.IsoXml.Model.IsoTaskStatus.Template = 5 -> AgriSharp.IsoXml.Model.IsoTaskStatus
+AgriSharp.IsoXml.Model.IsoTime
+AgriSharp.IsoXml.Model.IsoTime.DataLogValues.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoDataLogValue!>!
+AgriSharp.IsoXml.Model.IsoTime.DeepClone() -> AgriSharp.IsoXml.Model.IsoTime!
+AgriSharp.IsoXml.Model.IsoTime.Duration.get -> System.TimeSpan?
+AgriSharp.IsoXml.Model.IsoTime.Duration.set -> void
+AgriSharp.IsoXml.Model.IsoTime.IsoTime() -> void
+AgriSharp.IsoXml.Model.IsoTime.Positions.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoPosition!>!
+AgriSharp.IsoXml.Model.IsoTime.Start.get -> AgriSharp.IsoXml.Model.IsoDateTime
+AgriSharp.IsoXml.Model.IsoTime.Start.set -> void
+AgriSharp.IsoXml.Model.IsoTime.Stop.get -> AgriSharp.IsoXml.Model.IsoDateTime?
+AgriSharp.IsoXml.Model.IsoTime.Stop.set -> void
+AgriSharp.IsoXml.Model.IsoTime.Type.get -> AgriSharp.IsoXml.Model.IsoTimeType
+AgriSharp.IsoXml.Model.IsoTime.Type.set -> void
+AgriSharp.IsoXml.Model.IsoTimeLog
+AgriSharp.IsoXml.Model.IsoTimeLog.DeepClone() -> AgriSharp.IsoXml.Model.IsoTimeLog!
+AgriSharp.IsoXml.Model.IsoTimeLog.FileLength.get -> uint?
+AgriSharp.IsoXml.Model.IsoTimeLog.FileLength.set -> void
+AgriSharp.IsoXml.Model.IsoTimeLog.FileName.get -> string!
+AgriSharp.IsoXml.Model.IsoTimeLog.FileName.set -> void
+AgriSharp.IsoXml.Model.IsoTimeLog.IsoTimeLog() -> void
+AgriSharp.IsoXml.Model.IsoTimeLog.Type.get -> AgriSharp.IsoXml.Model.IsoTimeLogType
+AgriSharp.IsoXml.Model.IsoTimeLog.Type.set -> void
+AgriSharp.IsoXml.Model.IsoTimeLogType
+AgriSharp.IsoXml.Model.IsoTimeLogType.Binary = 1 -> AgriSharp.IsoXml.Model.IsoTimeLogType
+AgriSharp.IsoXml.Model.IsoTimeType
+AgriSharp.IsoXml.Model.IsoTimeType.Clearing = 7 -> AgriSharp.IsoXml.Model.IsoTimeType
+AgriSharp.IsoXml.Model.IsoTimeType.Effective = 4 -> AgriSharp.IsoXml.Model.IsoTimeType
+AgriSharp.IsoXml.Model.IsoTimeType.Ineffective = 5 -> AgriSharp.IsoXml.Model.IsoTimeType
+AgriSharp.IsoXml.Model.IsoTimeType.Planned = 1 -> AgriSharp.IsoXml.Model.IsoTimeType
+AgriSharp.IsoXml.Model.IsoTimeType.PoweredDown = 8 -> AgriSharp.IsoXml.Model.IsoTimeType
+AgriSharp.IsoXml.Model.IsoTimeType.Preliminary = 2 -> AgriSharp.IsoXml.Model.IsoTimeType
+AgriSharp.IsoXml.Model.IsoTimeType.Preparation = 3 -> AgriSharp.IsoXml.Model.IsoTimeType
+AgriSharp.IsoXml.Model.IsoTimeType.Repair = 6 -> AgriSharp.IsoXml.Model.IsoTimeType
+AgriSharp.IsoXml.Model.IsoTransferMode
+AgriSharp.IsoXml.Model.IsoTransferMode.Emptying = 2 -> AgriSharp.IsoXml.Model.IsoTransferMode
+AgriSharp.IsoXml.Model.IsoTransferMode.Filling = 1 -> AgriSharp.IsoXml.Model.IsoTransferMode
+AgriSharp.IsoXml.Model.IsoTransferMode.Remainder = 3 -> AgriSharp.IsoXml.Model.IsoTransferMode
+AgriSharp.IsoXml.Model.IsoTreatmentZone
+AgriSharp.IsoXml.Model.IsoTreatmentZone.Code.get -> byte
+AgriSharp.IsoXml.Model.IsoTreatmentZone.Code.set -> void
+AgriSharp.IsoXml.Model.IsoTreatmentZone.Colour.get -> byte?
+AgriSharp.IsoXml.Model.IsoTreatmentZone.Colour.set -> void
+AgriSharp.IsoXml.Model.IsoTreatmentZone.DeepClone() -> AgriSharp.IsoXml.Model.IsoTreatmentZone!
+AgriSharp.IsoXml.Model.IsoTreatmentZone.Designator.get -> string?
+AgriSharp.IsoXml.Model.IsoTreatmentZone.Designator.set -> void
+AgriSharp.IsoXml.Model.IsoTreatmentZone.IsoTreatmentZone() -> void
+AgriSharp.IsoXml.Model.IsoTreatmentZone.Polygons.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoPolygon!>!
+AgriSharp.IsoXml.Model.IsoTreatmentZone.ProcessDataVariables.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoProcessDataVariable!>!
+AgriSharp.IsoXml.Model.IsoTriggerMethods
+AgriSharp.IsoXml.Model.IsoTriggerMethods.DistanceInterval = 2 -> AgriSharp.IsoXml.Model.IsoTriggerMethods
+AgriSharp.IsoXml.Model.IsoTriggerMethods.None = 0 -> AgriSharp.IsoXml.Model.IsoTriggerMethods
+AgriSharp.IsoXml.Model.IsoTriggerMethods.OnChange = 8 -> AgriSharp.IsoXml.Model.IsoTriggerMethods
+AgriSharp.IsoXml.Model.IsoTriggerMethods.ThresholdLimits = 4 -> AgriSharp.IsoXml.Model.IsoTriggerMethods
+AgriSharp.IsoXml.Model.IsoTriggerMethods.TimeInterval = 1 -> AgriSharp.IsoXml.Model.IsoTriggerMethods
+AgriSharp.IsoXml.Model.IsoTriggerMethods.Total = 16 -> AgriSharp.IsoXml.Model.IsoTriggerMethods
+AgriSharp.IsoXml.Model.IsoValuePresentation
+AgriSharp.IsoXml.Model.IsoValuePresentation.ColourLegend.get -> AgriSharp.IsoXml.Model.Ref<AgriSharp.IsoXml.Model.IsoColourLegend!>?
+AgriSharp.IsoXml.Model.IsoValuePresentation.ColourLegend.set -> void
+AgriSharp.IsoXml.Model.IsoValuePresentation.DeepClone() -> AgriSharp.IsoXml.Model.IsoValuePresentation!
+AgriSharp.IsoXml.Model.IsoValuePresentation.GetDisplayValue(long raw) -> double?
+AgriSharp.IsoXml.Model.IsoValuePresentation.Id.get -> AgriSharp.IsoXml.Model.IsoId?
+AgriSharp.IsoXml.Model.IsoValuePresentation.Id.set -> void
+AgriSharp.IsoXml.Model.IsoValuePresentation.IsoValuePresentation() -> void
+AgriSharp.IsoXml.Model.IsoValuePresentation.NumberOfDecimals.get -> byte
+AgriSharp.IsoXml.Model.IsoValuePresentation.NumberOfDecimals.set -> void
+AgriSharp.IsoXml.Model.IsoValuePresentation.Offset.get -> int
+AgriSharp.IsoXml.Model.IsoValuePresentation.Offset.set -> void
+AgriSharp.IsoXml.Model.IsoValuePresentation.Scale.get -> double
+AgriSharp.IsoXml.Model.IsoValuePresentation.Scale.set -> void
+AgriSharp.IsoXml.Model.IsoValuePresentation.UnitDesignator.get -> string?
+AgriSharp.IsoXml.Model.IsoValuePresentation.UnitDesignator.set -> void
+AgriSharp.IsoXml.Model.IsoWorker
+AgriSharp.IsoXml.Model.IsoWorker.City.get -> string?
+AgriSharp.IsoXml.Model.IsoWorker.City.set -> void
+AgriSharp.IsoXml.Model.IsoWorker.Country.get -> string?
+AgriSharp.IsoXml.Model.IsoWorker.Country.set -> void
+AgriSharp.IsoXml.Model.IsoWorker.DeepClone() -> AgriSharp.IsoXml.Model.IsoWorker!
+AgriSharp.IsoXml.Model.IsoWorker.EMail.get -> string?
+AgriSharp.IsoXml.Model.IsoWorker.EMail.set -> void
+AgriSharp.IsoXml.Model.IsoWorker.FirstName.get -> string?
+AgriSharp.IsoXml.Model.IsoWorker.FirstName.set -> void
+AgriSharp.IsoXml.Model.IsoWorker.Id.get -> AgriSharp.IsoXml.Model.IsoId?
+AgriSharp.IsoXml.Model.IsoWorker.Id.set -> void
+AgriSharp.IsoXml.Model.IsoWorker.IsoWorker() -> void
+AgriSharp.IsoXml.Model.IsoWorker.LastName.get -> string!
+AgriSharp.IsoXml.Model.IsoWorker.LastName.set -> void
+AgriSharp.IsoXml.Model.IsoWorker.LicenseNumber.get -> string?
+AgriSharp.IsoXml.Model.IsoWorker.LicenseNumber.set -> void
+AgriSharp.IsoXml.Model.IsoWorker.Mobile.get -> string?
+AgriSharp.IsoXml.Model.IsoWorker.Mobile.set -> void
+AgriSharp.IsoXml.Model.IsoWorker.POBox.get -> string?
+AgriSharp.IsoXml.Model.IsoWorker.POBox.set -> void
+AgriSharp.IsoXml.Model.IsoWorker.Phone.get -> string?
+AgriSharp.IsoXml.Model.IsoWorker.Phone.set -> void
+AgriSharp.IsoXml.Model.IsoWorker.PostalCode.get -> string?
+AgriSharp.IsoXml.Model.IsoWorker.PostalCode.set -> void
+AgriSharp.IsoXml.Model.IsoWorker.State.get -> string?
+AgriSharp.IsoXml.Model.IsoWorker.State.set -> void
+AgriSharp.IsoXml.Model.IsoWorker.Street.get -> string?
+AgriSharp.IsoXml.Model.IsoWorker.Street.set -> void
+AgriSharp.IsoXml.Model.IsoWorkerAllocation
+AgriSharp.IsoXml.Model.IsoWorkerAllocation.AllocationStamps.get -> AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoAllocationStamp!>!
+AgriSharp.IsoXml.Model.IsoWorkerAllocation.DeepClone() -> AgriSharp.IsoXml.Model.IsoWorkerAllocation!
+AgriSharp.IsoXml.Model.IsoWorkerAllocation.IsoWorkerAllocation() -> void
+AgriSharp.IsoXml.Model.IsoWorkerAllocation.Worker.get -> AgriSharp.IsoXml.Model.Ref<AgriSharp.IsoXml.Model.IsoWorker!>?
+AgriSharp.IsoXml.Model.IsoWorkerAllocation.Worker.set -> void
+AgriSharp.IsoXml.Model.PointFileFields
+AgriSharp.IsoXml.Model.PointFileFields.Colour = 16 -> AgriSharp.IsoXml.Model.PointFileFields
+AgriSharp.IsoXml.Model.PointFileFields.Height = 8 -> AgriSharp.IsoXml.Model.PointFileFields
+AgriSharp.IsoXml.Model.PointFileFields.HorizontalAccuracy = 32 -> AgriSharp.IsoXml.Model.PointFileFields
+AgriSharp.IsoXml.Model.PointFileFields.Latitude = 2 -> AgriSharp.IsoXml.Model.PointFileFields
+AgriSharp.IsoXml.Model.PointFileFields.Longitude = 4 -> AgriSharp.IsoXml.Model.PointFileFields
+AgriSharp.IsoXml.Model.PointFileFields.None = 0 -> AgriSharp.IsoXml.Model.PointFileFields
+AgriSharp.IsoXml.Model.PointFileFields.Type = 1 -> AgriSharp.IsoXml.Model.PointFileFields
+AgriSharp.IsoXml.Model.PointFileFields.VerticalAccuracy = 64 -> AgriSharp.IsoXml.Model.PointFileFields
+AgriSharp.IsoXml.Model.Ref
+static AgriSharp.IsoXml.Model.Ref.To<T>(T! target) -> AgriSharp.IsoXml.Model.Ref<T!>!
+static AgriSharp.IsoXml.Model.Ref.Unresolved<T>(AgriSharp.IsoXml.Model.IsoId id) -> AgriSharp.IsoXml.Model.Ref<T!>!
+AgriSharp.IsoXml.Model.Ref<T>
+AgriSharp.IsoXml.Model.Ref<T>.Id.get -> AgriSharp.IsoXml.Model.IsoId?
+AgriSharp.IsoXml.Model.Ref<T>.IsResolved.get -> bool
+AgriSharp.IsoXml.Model.Ref<T>.Target.get -> T?
+override AgriSharp.IsoXml.Model.Ref<T>.ToString() -> string!
+static AgriSharp.IsoXml.Model.Ref<T>.implicit operator AgriSharp.IsoXml.Model.Ref<T!>?(T? target) -> AgriSharp.IsoXml.Model.Ref<T!>?
+AgriSharp.IsoXml.SaveOptions
+AgriSharp.IsoXml.SaveOptions.<Clone>$() -> AgriSharp.IsoXml.SaveOptions!
+static AgriSharp.IsoXml.SaveOptions.Default.get -> AgriSharp.IsoXml.SaveOptions!
+AgriSharp.IsoXml.SaveOptions.DropUnknownContent.get -> bool
+AgriSharp.IsoXml.SaveOptions.DropUnknownContent.init -> void
+AgriSharp.IsoXml.SaveOptions.Equals(AgriSharp.IsoXml.SaveOptions? other) -> bool
+override AgriSharp.IsoXml.SaveOptions.Equals(object? obj) -> bool
+AgriSharp.IsoXml.SaveOptions.ExternalFiles.get -> AgriSharp.IsoXml.ExternalFilesMode
+AgriSharp.IsoXml.SaveOptions.ExternalFiles.init -> void
+override AgriSharp.IsoXml.SaveOptions.GetHashCode() -> int
+AgriSharp.IsoXml.SaveOptions.Normalize.get -> bool
+AgriSharp.IsoXml.SaveOptions.Normalize.init -> void
+AgriSharp.IsoXml.SaveOptions.Overwrite.get -> bool
+AgriSharp.IsoXml.SaveOptions.Overwrite.init -> void
+AgriSharp.IsoXml.SaveOptions.SaveOptions() -> void
+AgriSharp.IsoXml.SaveOptions.Strict.get -> bool
+AgriSharp.IsoXml.SaveOptions.Strict.init -> void
+override AgriSharp.IsoXml.SaveOptions.ToString() -> string!
+static AgriSharp.IsoXml.SaveOptions.operator !=(AgriSharp.IsoXml.SaveOptions? left, AgriSharp.IsoXml.SaveOptions? right) -> bool
+static AgriSharp.IsoXml.SaveOptions.operator ==(AgriSharp.IsoXml.SaveOptions? left, AgriSharp.IsoXml.SaveOptions? right) -> bool
+AgriSharp.IsoXml.SaveResult
+AgriSharp.IsoXml.SaveResult.ThrowIfErrors() -> AgriSharp.IsoXml.SaveResult!
+AgriSharp.IsoXml.Storage.DirectoryTaskDataSource
+AgriSharp.IsoXml.Storage.DirectoryTaskDataSource.BeginUpdateAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<AgriSharp.IsoXml.Storage.ITaskDataUpdate!>
+AgriSharp.IsoXml.Storage.DirectoryTaskDataSource.DirectoryTaskDataSource(string! path) -> void
+AgriSharp.IsoXml.Storage.DirectoryTaskDataSource.ListFilesAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<AgriSharp.IsoXml.Storage.TaskDataFile!>!>
+AgriSharp.IsoXml.Storage.DirectoryTaskDataSource.OpenReadAsync(string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.IO.Stream!>
+AgriSharp.IsoXml.Storage.DirectoryTaskDataSource.RootPath.get -> string!
+AgriSharp.IsoXml.Storage.DirectoryTaskDataTarget
+AgriSharp.IsoXml.Storage.DirectoryTaskDataTarget.CommitAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+AgriSharp.IsoXml.Storage.DirectoryTaskDataTarget.CreateAsync(string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.IO.Stream!>
+AgriSharp.IsoXml.Storage.DirectoryTaskDataTarget.DirectoryTaskDataTarget(string! path, bool overwrite = false) -> void
+AgriSharp.IsoXml.Storage.DirectoryTaskDataTarget.DisposeAsync() -> System.Threading.Tasks.ValueTask
+AgriSharp.IsoXml.Storage.DirectoryTaskDataTarget.TargetPath.get -> string!
+AgriSharp.IsoXml.Storage.ITaskDataSource
+AgriSharp.IsoXml.Storage.ITaskDataSource.ListFilesAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<AgriSharp.IsoXml.Storage.TaskDataFile!>!>
+AgriSharp.IsoXml.Storage.ITaskDataSource.OpenReadAsync(string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.IO.Stream!>
+AgriSharp.IsoXml.Storage.ITaskDataTarget
+AgriSharp.IsoXml.Storage.ITaskDataTarget.CommitAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+AgriSharp.IsoXml.Storage.ITaskDataTarget.CreateAsync(string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.IO.Stream!>
+AgriSharp.IsoXml.Storage.ITaskDataUpdate
+AgriSharp.IsoXml.Storage.ITaskDataUpdate.CommitAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+AgriSharp.IsoXml.Storage.ITaskDataUpdate.CreateAsync(string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.IO.Stream!>
+AgriSharp.IsoXml.Storage.ITaskDataUpdate.DeleteAsync(string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+AgriSharp.IsoXml.Storage.IUpdatableTaskDataSource
+AgriSharp.IsoXml.Storage.IUpdatableTaskDataSource.BeginUpdateAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<AgriSharp.IsoXml.Storage.ITaskDataUpdate!>
+AgriSharp.IsoXml.Storage.MemoryTaskDataStore
+AgriSharp.IsoXml.Storage.MemoryTaskDataStore.BeginUpdateAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<AgriSharp.IsoXml.Storage.ITaskDataUpdate!>
+AgriSharp.IsoXml.Storage.MemoryTaskDataStore.CommitAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+AgriSharp.IsoXml.Storage.MemoryTaskDataStore.CreateAsync(string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.IO.Stream!>
+AgriSharp.IsoXml.Storage.MemoryTaskDataStore.DisposeAsync() -> System.Threading.Tasks.ValueTask
+AgriSharp.IsoXml.Storage.MemoryTaskDataStore.GetFile(string! path) -> byte[]!
+AgriSharp.IsoXml.Storage.MemoryTaskDataStore.ListFilesAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<AgriSharp.IsoXml.Storage.TaskDataFile!>!>
+AgriSharp.IsoXml.Storage.MemoryTaskDataStore.MemoryTaskDataStore() -> void
+AgriSharp.IsoXml.Storage.MemoryTaskDataStore.OpenReadAsync(string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.IO.Stream!>
+AgriSharp.IsoXml.Storage.MemoryTaskDataStore.Paths.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
+AgriSharp.IsoXml.Storage.MemoryTaskDataStore.SetFile(string! path, byte[]! content) -> void
+AgriSharp.IsoXml.Storage.TaskDataFile
+AgriSharp.IsoXml.Storage.TaskDataFile.<Clone>$() -> AgriSharp.IsoXml.Storage.TaskDataFile!
+AgriSharp.IsoXml.Storage.TaskDataFile.Deconstruct(out string! Path, out long? Length) -> void
+AgriSharp.IsoXml.Storage.TaskDataFile.Equals(AgriSharp.IsoXml.Storage.TaskDataFile? other) -> bool
+override AgriSharp.IsoXml.Storage.TaskDataFile.Equals(object? obj) -> bool
+override AgriSharp.IsoXml.Storage.TaskDataFile.GetHashCode() -> int
+AgriSharp.IsoXml.Storage.TaskDataFile.Length.get -> long?
+AgriSharp.IsoXml.Storage.TaskDataFile.Length.init -> void
+AgriSharp.IsoXml.Storage.TaskDataFile.Path.get -> string!
+AgriSharp.IsoXml.Storage.TaskDataFile.Path.init -> void
+AgriSharp.IsoXml.Storage.TaskDataFile.TaskDataFile(string! Path, long? Length) -> void
+override AgriSharp.IsoXml.Storage.TaskDataFile.ToString() -> string!
+static AgriSharp.IsoXml.Storage.TaskDataFile.operator !=(AgriSharp.IsoXml.Storage.TaskDataFile? left, AgriSharp.IsoXml.Storage.TaskDataFile? right) -> bool
+static AgriSharp.IsoXml.Storage.TaskDataFile.operator ==(AgriSharp.IsoXml.Storage.TaskDataFile? left, AgriSharp.IsoXml.Storage.TaskDataFile? right) -> bool
+AgriSharp.IsoXml.Storage.ZipTaskDataSource
+AgriSharp.IsoXml.Storage.ZipTaskDataSource.ListFilesAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<AgriSharp.IsoXml.Storage.TaskDataFile!>!>
+AgriSharp.IsoXml.Storage.ZipTaskDataSource.OpenReadAsync(string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.IO.Stream!>
+AgriSharp.IsoXml.Storage.ZipTaskDataSource.ZipTaskDataSource(System.IO.Stream! stream) -> void
+AgriSharp.IsoXml.Storage.ZipTaskDataSource.ZipTaskDataSource(string! filePath) -> void
+AgriSharp.IsoXml.Storage.ZipTaskDataTarget
+AgriSharp.IsoXml.Storage.ZipTaskDataTarget.CommitAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+AgriSharp.IsoXml.Storage.ZipTaskDataTarget.CreateAsync(string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.IO.Stream!>
+AgriSharp.IsoXml.Storage.ZipTaskDataTarget.DisposeAsync() -> System.Threading.Tasks.ValueTask
+AgriSharp.IsoXml.Storage.ZipTaskDataTarget.ZipTaskDataTarget(System.IO.Stream! stream) -> void
+AgriSharp.IsoXml.Storage.ZipTaskDataTarget.ZipTaskDataTarget(string! filePath, bool overwrite = false) -> void
+AgriSharp.IsoXml.TaskDataSet
+AgriSharp.IsoXml.TaskDataSet.ConvertAsync(AgriSharp.IsoXml.IsoVersion version, AgriSharp.IsoXml.ConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<AgriSharp.IsoXml.ConversionResult!>!
+AgriSharp.IsoXml.TaskDataSet.CreateTimeLog(AgriSharp.IsoXml.Model.IsoTask! task, AgriSharp.IsoXml.TimeLogs.TimeLogHeader! header) -> AgriSharp.IsoXml.TimeLogs.PendingTimeLog!
+AgriSharp.IsoXml.TaskDataSet.CreateValueGridCells(AgriSharp.IsoXml.Model.IsoTask! task, AgriSharp.IsoXml.Model.IsoGrid! grid) -> AgriSharp.IsoXml.Grids.ValueGridCells!
+AgriSharp.IsoXml.TaskDataSet.CreateZoneGridCells(AgriSharp.IsoXml.Model.IsoTask! task, AgriSharp.IsoXml.Model.IsoGrid! grid) -> AgriSharp.IsoXml.Grids.ZoneGridCells!
+AgriSharp.IsoXml.TaskDataSet.ExternalFiles.get -> System.Collections.Generic.IReadOnlyList<AgriSharp.IsoXml.TaskDataSetExternalFile!>!
+AgriSharp.IsoXml.TaskDataSet.Files.get -> AgriSharp.IsoXml.TaskDataSetFiles!
+AgriSharp.IsoXml.TaskDataSet.GetExternalFile(AgriSharp.IsoXml.Model.IsoElement! element) -> string?
+AgriSharp.IsoXml.TaskDataSet.LinkList.get -> AgriSharp.IsoXml.Model.IsoLinkList?
+AgriSharp.IsoXml.TaskDataSet.LinkList.set -> void
+static AgriSharp.IsoXml.TaskDataSet.LoadAsync(AgriSharp.IsoXml.Storage.ITaskDataSource! source, AgriSharp.IsoXml.LoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<AgriSharp.IsoXml.LoadResult!>!
+static AgriSharp.IsoXml.TaskDataSet.LoadAsync(System.IO.Stream! stream, AgriSharp.IsoXml.LoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<AgriSharp.IsoXml.LoadResult!>!
+static AgriSharp.IsoXml.TaskDataSet.LoadAsync(string! path, AgriSharp.IsoXml.LoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<AgriSharp.IsoXml.LoadResult!>!
+AgriSharp.IsoXml.TaskDataSet.MoveToExternalFile(AgriSharp.IsoXml.Model.IsoElement! element, string! fileName) -> void
+AgriSharp.IsoXml.TaskDataSet.MoveToTaskData(AgriSharp.IsoXml.Model.IsoElement! element) -> void
+AgriSharp.IsoXml.TaskDataSet.OpenTimeLogAsync(AgriSharp.IsoXml.Model.IsoTimeLog! timeLog, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<AgriSharp.IsoXml.TimeLogs.TimeLogReader!>!
+AgriSharp.IsoXml.TaskDataSet.ReadGridCellsAsync(AgriSharp.IsoXml.Model.IsoGrid! grid, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<AgriSharp.IsoXml.Grids.GridCells!>!
+AgriSharp.IsoXml.TaskDataSet.ReadPointFileAsync(AgriSharp.IsoXml.Model.IsoPoint! point, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<AgriSharp.IsoXml.Geometry.PointList!>!
+AgriSharp.IsoXml.TaskDataSet.ReadPointsAsync(AgriSharp.IsoXml.Model.IsoList<AgriSharp.IsoXml.Model.IsoPoint!>! points, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<AgriSharp.IsoXml.Geometry.PointList!>!
+AgriSharp.IsoXml.TaskDataSet.ReadRegionAsync(AgriSharp.IsoXml.Model.IsoPartfield! partfield, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<AgriSharp.IsoXml.Geometry.GeoRegion!>!
+AgriSharp.IsoXml.TaskDataSet.RemoveExternalFile(string! fileName) -> bool
+AgriSharp.IsoXml.TaskDataSet.SaveAsync(AgriSharp.IsoXml.SaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<AgriSharp.IsoXml.SaveResult!>!
+AgriSharp.IsoXml.TaskDataSet.SaveAsync(AgriSharp.IsoXml.Storage.ITaskDataTarget! target, AgriSharp.IsoXml.SaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<AgriSharp.IsoXml.SaveResult!>!
+AgriSharp.IsoXml.TaskDataSet.SaveAsync(string! path, AgriSharp.IsoXml.SaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<AgriSharp.IsoXml.SaveResult!>!
+AgriSharp.IsoXml.TaskDataSet.SaveXmlAsync(System.IO.Stream! stream, AgriSharp.IsoXml.SaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<AgriSharp.IsoXml.SaveResult!>!
+AgriSharp.IsoXml.TaskDataSet.SaveZipAsync(System.IO.Stream! stream, AgriSharp.IsoXml.SaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<AgriSharp.IsoXml.SaveResult!>!
+AgriSharp.IsoXml.TaskDataSet.SetGridCells(AgriSharp.IsoXml.Grids.GridCells! cells) -> void
+AgriSharp.IsoXml.TaskDataSet.SetPointFile(AgriSharp.IsoXml.Model.IsoPoint! point, System.Collections.Generic.IEnumerable<AgriSharp.IsoXml.Geometry.PointRecord>! records) -> void
+AgriSharp.IsoXml.TaskDataSet.TaskData.get -> AgriSharp.IsoXml.Model.IsoTaskData!
+AgriSharp.IsoXml.TaskDataSet.TaskDataSet(AgriSharp.IsoXml.IsoVersion version, AgriSharp.IsoXml.Model.IsoDataTransferOrigin dataTransferOrigin) -> void
+AgriSharp.IsoXml.TaskDataSet.ValidateAsync(AgriSharp.IsoXml.ValidationOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<AgriSharp.IsoXml.ValidationResult!>!
+AgriSharp.IsoXml.TaskDataSetExternalFile
+AgriSharp.IsoXml.TaskDataSetExternalFile.IsAvailable.get -> bool
+AgriSharp.IsoXml.TaskDataSetExternalFile.Name.get -> string!
+override AgriSharp.IsoXml.TaskDataSetExternalFile.ToString() -> string!
+AgriSharp.IsoXml.TaskDataSetExternalFile.UnavailableReason.get -> string?
+AgriSharp.IsoXml.TaskDataSetFile
+AgriSharp.IsoXml.TaskDataSetFile.IsAvailable.get -> bool
+AgriSharp.IsoXml.TaskDataSetFile.Length.get -> long?
+AgriSharp.IsoXml.TaskDataSetFile.Name.get -> string!
+override AgriSharp.IsoXml.TaskDataSetFile.ToString() -> string!
+AgriSharp.IsoXml.TaskDataSetFile.UnavailableReason.get -> string?
+AgriSharp.IsoXml.TaskDataSetFiles
+AgriSharp.IsoXml.TaskDataSetFiles.Contains(string! name) -> bool
+AgriSharp.IsoXml.TaskDataSetFiles.Count.get -> int
+AgriSharp.IsoXml.TaskDataSetFiles.Find(string! name) -> AgriSharp.IsoXml.TaskDataSetFile?
+AgriSharp.IsoXml.TaskDataSetFiles.GetEnumerator() -> System.Collections.Generic.IEnumerator<AgriSharp.IsoXml.TaskDataSetFile!>!
+AgriSharp.IsoXml.TaskDataSetFiles.OpenReadAsync(string! name, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.IO.Stream!>!
+AgriSharp.IsoXml.TaskDataSetFiles.Remove(string! name) -> bool
+AgriSharp.IsoXml.TaskDataSetFiles.Set(string! name, byte[]! content) -> void
+AgriSharp.IsoXml.TaskDataSetFiles.SetAsync(string! name, System.IO.Stream! content, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+AgriSharp.IsoXml.TaskDataSetFiles.SetFromFile(string! name, string! path) -> void
+AgriSharp.IsoXml.TimeLogs.PendingTimeLog
+AgriSharp.IsoXml.TimeLogs.PendingTimeLog.BytesWritten.get -> long
+AgriSharp.IsoXml.TimeLogs.PendingTimeLog.CommitAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<AgriSharp.IsoXml.Model.IsoTimeLog!>!
+AgriSharp.IsoXml.TimeLogs.PendingTimeLog.DisposeAsync() -> System.Threading.Tasks.ValueTask
+AgriSharp.IsoXml.TimeLogs.PendingTimeLog.Header.get -> AgriSharp.IsoXml.TimeLogs.TimeLogHeader!
+AgriSharp.IsoXml.TimeLogs.PendingTimeLog.WriteAsync(AgriSharp.IsoXml.TimeLogs.TimeLogEntry! entry, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+AgriSharp.IsoXml.TimeLogs.TimeLogEntry
+AgriSharp.IsoXml.TimeLogs.TimeLogEntry.GpsUtcTime.get -> System.DateTime?
+AgriSharp.IsoXml.TimeLogs.TimeLogEntry.GpsUtcTime.set -> void
+AgriSharp.IsoXml.TimeLogs.TimeLogEntry.Hdop.get -> double?
+AgriSharp.IsoXml.TimeLogs.TimeLogEntry.Hdop.set -> void
+AgriSharp.IsoXml.TimeLogs.TimeLogEntry.Pdop.get -> double?
+AgriSharp.IsoXml.TimeLogs.TimeLogEntry.Pdop.set -> void
+AgriSharp.IsoXml.TimeLogs.TimeLogEntry.Position.get -> AgriSharp.IsoXml.Geometry.GeoPosition?
+AgriSharp.IsoXml.TimeLogs.TimeLogEntry.Position.set -> void
+AgriSharp.IsoXml.TimeLogs.TimeLogEntry.PositionStatus.get -> AgriSharp.IsoXml.Model.IsoPositionStatus?
+AgriSharp.IsoXml.TimeLogs.TimeLogEntry.PositionStatus.set -> void
+AgriSharp.IsoXml.TimeLogs.TimeLogEntry.Satellites.get -> byte?
+AgriSharp.IsoXml.TimeLogs.TimeLogEntry.Satellites.set -> void
+AgriSharp.IsoXml.TimeLogs.TimeLogEntry.Time.get -> System.DateTime
+AgriSharp.IsoXml.TimeLogs.TimeLogEntry.Time.set -> void
+AgriSharp.IsoXml.TimeLogs.TimeLogEntry.TimeLogEntry() -> void
+AgriSharp.IsoXml.TimeLogs.TimeLogEntry.Values.get -> AgriSharp.IsoXml.TimeLogs.TimeLogValueCollection!
+AgriSharp.IsoXml.TimeLogs.TimeLogField
+static AgriSharp.IsoXml.TimeLogs.TimeLogField.Absent.get -> AgriSharp.IsoXml.TimeLogs.TimeLogFieldWithoutValue
+static AgriSharp.IsoXml.TimeLogs.TimeLogField.Fixed<T>(T value) -> AgriSharp.IsoXml.TimeLogs.TimeLogField<T>
+static AgriSharp.IsoXml.TimeLogs.TimeLogField.Logged.get -> AgriSharp.IsoXml.TimeLogs.TimeLogFieldWithoutValue
+AgriSharp.IsoXml.TimeLogs.TimeLogField<T>
+AgriSharp.IsoXml.TimeLogs.TimeLogField<T>.Equals(AgriSharp.IsoXml.TimeLogs.TimeLogField<T> other) -> bool
+override AgriSharp.IsoXml.TimeLogs.TimeLogField<T>.Equals(object? obj) -> bool
+AgriSharp.IsoXml.TimeLogs.TimeLogField<T>.FixedValue.get -> T?
+override AgriSharp.IsoXml.TimeLogs.TimeLogField<T>.GetHashCode() -> int
+AgriSharp.IsoXml.TimeLogs.TimeLogField<T>.State.get -> AgriSharp.IsoXml.TimeLogs.TimeLogFieldState
+AgriSharp.IsoXml.TimeLogs.TimeLogField<T>.TimeLogField() -> void
+override AgriSharp.IsoXml.TimeLogs.TimeLogField<T>.ToString() -> string!
+static AgriSharp.IsoXml.TimeLogs.TimeLogField<T>.implicit operator AgriSharp.IsoXml.TimeLogs.TimeLogField<T>(AgriSharp.IsoXml.TimeLogs.TimeLogFieldWithoutValue field) -> AgriSharp.IsoXml.TimeLogs.TimeLogField<T>
+static AgriSharp.IsoXml.TimeLogs.TimeLogField<T>.operator !=(AgriSharp.IsoXml.TimeLogs.TimeLogField<T> left, AgriSharp.IsoXml.TimeLogs.TimeLogField<T> right) -> bool
+static AgriSharp.IsoXml.TimeLogs.TimeLogField<T>.operator ==(AgriSharp.IsoXml.TimeLogs.TimeLogField<T> left, AgriSharp.IsoXml.TimeLogs.TimeLogField<T> right) -> bool
+AgriSharp.IsoXml.TimeLogs.TimeLogFieldState
+AgriSharp.IsoXml.TimeLogs.TimeLogFieldState.Absent = 0 -> AgriSharp.IsoXml.TimeLogs.TimeLogFieldState
+AgriSharp.IsoXml.TimeLogs.TimeLogFieldState.Fixed = 2 -> AgriSharp.IsoXml.TimeLogs.TimeLogFieldState
+AgriSharp.IsoXml.TimeLogs.TimeLogFieldState.Logged = 1 -> AgriSharp.IsoXml.TimeLogs.TimeLogFieldState
+AgriSharp.IsoXml.TimeLogs.TimeLogFieldWithoutValue
+AgriSharp.IsoXml.TimeLogs.TimeLogFieldWithoutValue.Equals(AgriSharp.IsoXml.TimeLogs.TimeLogFieldWithoutValue other) -> bool
+override AgriSharp.IsoXml.TimeLogs.TimeLogFieldWithoutValue.Equals(object? obj) -> bool
+override AgriSharp.IsoXml.TimeLogs.TimeLogFieldWithoutValue.GetHashCode() -> int
+AgriSharp.IsoXml.TimeLogs.TimeLogFieldWithoutValue.State.get -> AgriSharp.IsoXml.TimeLogs.TimeLogFieldState
+AgriSharp.IsoXml.TimeLogs.TimeLogFieldWithoutValue.TimeLogFieldWithoutValue() -> void
+override AgriSharp.IsoXml.TimeLogs.TimeLogFieldWithoutValue.ToString() -> string!
+static AgriSharp.IsoXml.TimeLogs.TimeLogFieldWithoutValue.operator !=(AgriSharp.IsoXml.TimeLogs.TimeLogFieldWithoutValue left, AgriSharp.IsoXml.TimeLogs.TimeLogFieldWithoutValue right) -> bool
+static AgriSharp.IsoXml.TimeLogs.TimeLogFieldWithoutValue.operator ==(AgriSharp.IsoXml.TimeLogs.TimeLogFieldWithoutValue left, AgriSharp.IsoXml.TimeLogs.TimeLogFieldWithoutValue right) -> bool
+AgriSharp.IsoXml.TimeLogs.TimeLogHeader
+const AgriSharp.IsoXml.TimeLogs.TimeLogHeader.MaxValueDefinitions = 255 -> int
+AgriSharp.IsoXml.TimeLogs.TimeLogHeader.Position.get -> AgriSharp.IsoXml.TimeLogs.TimeLogPositionLayout!
+AgriSharp.IsoXml.TimeLogs.TimeLogHeader.TimeLogHeader(System.Collections.Generic.IEnumerable<AgriSharp.IsoXml.TimeLogs.TimeLogValueDefinition!>! valueDefinitions, AgriSharp.IsoXml.TimeLogs.TimeLogPositionLayout? position = null) -> void
+AgriSharp.IsoXml.TimeLogs.TimeLogHeader.ValueDefinitions.get -> System.Collections.Generic.IReadOnlyList<AgriSharp.IsoXml.TimeLogs.TimeLogValueDefinition!>!
+AgriSharp.IsoXml.TimeLogs.TimeLogHeader.WriteXmlAsync(System.IO.Stream! stream, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+AgriSharp.IsoXml.TimeLogs.TimeLogIssue
+AgriSharp.IsoXml.TimeLogs.TimeLogIssue.EarlierTime = 4 -> AgriSharp.IsoXml.TimeLogs.TimeLogIssue
+AgriSharp.IsoXml.TimeLogs.TimeLogIssue.InvalidValueIndex = 16 -> AgriSharp.IsoXml.TimeLogs.TimeLogIssue
+AgriSharp.IsoXml.TimeLogs.TimeLogIssue.None = 0 -> AgriSharp.IsoXml.TimeLogs.TimeLogIssue
+AgriSharp.IsoXml.TimeLogs.TimeLogIssue.SameTime = 2 -> AgriSharp.IsoXml.TimeLogs.TimeLogIssue
+AgriSharp.IsoXml.TimeLogs.TimeLogIssue.SkippedBytes = 1 -> AgriSharp.IsoXml.TimeLogs.TimeLogIssue
+AgriSharp.IsoXml.TimeLogs.TimeLogIssue.Truncated = 8 -> AgriSharp.IsoXml.TimeLogs.TimeLogIssue
+AgriSharp.IsoXml.TimeLogs.TimeLogPositionLayout
+AgriSharp.IsoXml.TimeLogs.TimeLogPositionLayout.Altitude.get -> AgriSharp.IsoXml.TimeLogs.TimeLogField<long>
+AgriSharp.IsoXml.TimeLogs.TimeLogPositionLayout.Altitude.init -> void
+AgriSharp.IsoXml.TimeLogs.TimeLogPositionLayout.GpsUtcDate.get -> AgriSharp.IsoXml.TimeLogs.TimeLogField<System.DateTime>
+AgriSharp.IsoXml.TimeLogs.TimeLogPositionLayout.GpsUtcDate.init -> void
+AgriSharp.IsoXml.TimeLogs.TimeLogPositionLayout.GpsUtcTime.get -> AgriSharp.IsoXml.TimeLogs.TimeLogField<System.TimeSpan>
+AgriSharp.IsoXml.TimeLogs.TimeLogPositionLayout.GpsUtcTime.init -> void
+AgriSharp.IsoXml.TimeLogs.TimeLogPositionLayout.Hdop.get -> AgriSharp.IsoXml.TimeLogs.TimeLogField<double>
+AgriSharp.IsoXml.TimeLogs.TimeLogPositionLayout.Hdop.init -> void
+AgriSharp.IsoXml.TimeLogs.TimeLogPositionLayout.IsEmpty.get -> bool
+AgriSharp.IsoXml.TimeLogs.TimeLogPositionLayout.Latitude.get -> AgriSharp.IsoXml.TimeLogs.TimeLogField<double>
+AgriSharp.IsoXml.TimeLogs.TimeLogPositionLayout.Latitude.init -> void
+AgriSharp.IsoXml.TimeLogs.TimeLogPositionLayout.Longitude.get -> AgriSharp.IsoXml.TimeLogs.TimeLogField<double>
+AgriSharp.IsoXml.TimeLogs.TimeLogPositionLayout.Longitude.init -> void
+AgriSharp.IsoXml.TimeLogs.TimeLogPositionLayout.Pdop.get -> AgriSharp.IsoXml.TimeLogs.TimeLogField<double>
+AgriSharp.IsoXml.TimeLogs.TimeLogPositionLayout.Pdop.init -> void
+AgriSharp.IsoXml.TimeLogs.TimeLogPositionLayout.PositionStatus.get -> AgriSharp.IsoXml.TimeLogs.TimeLogField<AgriSharp.IsoXml.Model.IsoPositionStatus>
+AgriSharp.IsoXml.TimeLogs.TimeLogPositionLayout.PositionStatus.init -> void
+AgriSharp.IsoXml.TimeLogs.TimeLogPositionLayout.Satellites.get -> AgriSharp.IsoXml.TimeLogs.TimeLogField<byte>
+AgriSharp.IsoXml.TimeLogs.TimeLogPositionLayout.Satellites.init -> void
+AgriSharp.IsoXml.TimeLogs.TimeLogPositionLayout.TimeLogPositionLayout() -> void
+AgriSharp.IsoXml.TimeLogs.TimeLogReader
+AgriSharp.IsoXml.TimeLogs.TimeLogReader.DisposeAsync() -> System.Threading.Tasks.ValueTask
+AgriSharp.IsoXml.TimeLogs.TimeLogReader.GetAsyncEnumerator(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerator<AgriSharp.IsoXml.TimeLogs.TimeLogRecord!>!
+AgriSharp.IsoXml.TimeLogs.TimeLogReader.Header.get -> AgriSharp.IsoXml.TimeLogs.TimeLogHeader!
+AgriSharp.IsoXml.TimeLogs.TimeLogReader.IsAtEnd.get -> bool
+AgriSharp.IsoXml.TimeLogs.TimeLogReader.Name.get -> string!
+AgriSharp.IsoXml.TimeLogs.TimeLogReader.ReadStatesAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<AgriSharp.IsoXml.TimeLogs.TimeLogState!>!
+AgriSharp.IsoXml.TimeLogs.TimeLogReader.ThrowIfErrors() -> AgriSharp.IsoXml.TimeLogs.TimeLogReader!
+override AgriSharp.IsoXml.TimeLogs.TimeLogReader.ToString() -> string!
+AgriSharp.IsoXml.TimeLogs.TimeLogReader.UnreadBytes.get -> long
+AgriSharp.IsoXml.TimeLogs.TimeLogRecord
+AgriSharp.IsoXml.TimeLogs.TimeLogRecord.ByteOffset.get -> long
+AgriSharp.IsoXml.TimeLogs.TimeLogRecord.GpsUtcTime.get -> System.DateTime?
+AgriSharp.IsoXml.TimeLogs.TimeLogRecord.Hdop.get -> double?
+AgriSharp.IsoXml.TimeLogs.TimeLogRecord.Issue.get -> AgriSharp.IsoXml.TimeLogs.TimeLogIssue
+AgriSharp.IsoXml.TimeLogs.TimeLogRecord.Pdop.get -> double?
+AgriSharp.IsoXml.TimeLogs.TimeLogRecord.Position.get -> AgriSharp.IsoXml.Geometry.GeoPosition?
+AgriSharp.IsoXml.TimeLogs.TimeLogRecord.PositionStatus.get -> AgriSharp.IsoXml.Model.IsoPositionStatus?
+AgriSharp.IsoXml.TimeLogs.TimeLogRecord.Satellites.get -> byte?
+AgriSharp.IsoXml.TimeLogs.TimeLogRecord.SkippedBytes.get -> int
+AgriSharp.IsoXml.TimeLogs.TimeLogRecord.Time.get -> System.DateTime
+AgriSharp.IsoXml.TimeLogs.TimeLogRecord.TryGetValue(AgriSharp.IsoXml.TimeLogs.TimeLogValueDefinition! definition, out int value) -> bool
+AgriSharp.IsoXml.TimeLogs.TimeLogRecord.Values.get -> System.Collections.Generic.IReadOnlyList<AgriSharp.IsoXml.TimeLogs.TimeLogValue>!
+AgriSharp.IsoXml.TimeLogs.TimeLogState
+AgriSharp.IsoXml.TimeLogs.TimeLogState.Position.get -> AgriSharp.IsoXml.Geometry.GeoPosition?
+AgriSharp.IsoXml.TimeLogs.TimeLogState.Record.get -> AgriSharp.IsoXml.TimeLogs.TimeLogRecord!
+AgriSharp.IsoXml.TimeLogs.TimeLogState.Time.get -> System.DateTime
+AgriSharp.IsoXml.TimeLogs.TimeLogState.TryGetValue(AgriSharp.IsoXml.TimeLogs.TimeLogValueDefinition! definition, out int value) -> bool
+AgriSharp.IsoXml.TimeLogs.TimeLogValue
+AgriSharp.IsoXml.TimeLogs.TimeLogValue.Definition.get -> AgriSharp.IsoXml.TimeLogs.TimeLogValueDefinition!
+AgriSharp.IsoXml.TimeLogs.TimeLogValue.Equals(AgriSharp.IsoXml.TimeLogs.TimeLogValue other) -> bool
+override AgriSharp.IsoXml.TimeLogs.TimeLogValue.Equals(object? obj) -> bool
+override AgriSharp.IsoXml.TimeLogs.TimeLogValue.GetHashCode() -> int
+AgriSharp.IsoXml.TimeLogs.TimeLogValue.TimeLogValue() -> void
+override AgriSharp.IsoXml.TimeLogs.TimeLogValue.ToString() -> string!
+AgriSharp.IsoXml.TimeLogs.TimeLogValue.Value.get -> int
+static AgriSharp.IsoXml.TimeLogs.TimeLogValue.operator !=(AgriSharp.IsoXml.TimeLogs.TimeLogValue left, AgriSharp.IsoXml.TimeLogs.TimeLogValue right) -> bool
+static AgriSharp.IsoXml.TimeLogs.TimeLogValue.operator ==(AgriSharp.IsoXml.TimeLogs.TimeLogValue left, AgriSharp.IsoXml.TimeLogs.TimeLogValue right) -> bool
+AgriSharp.IsoXml.TimeLogs.TimeLogValueCollection
+AgriSharp.IsoXml.TimeLogs.TimeLogValueCollection.Add(AgriSharp.IsoXml.TimeLogs.TimeLogValueDefinition! definition, int value) -> void
+AgriSharp.IsoXml.TimeLogs.TimeLogValueCollection.Clear() -> void
+AgriSharp.IsoXml.TimeLogs.TimeLogValueCollection.Count.get -> int
+AgriSharp.IsoXml.TimeLogs.TimeLogValueCollection.GetEnumerator() -> System.Collections.Generic.IEnumerator<AgriSharp.IsoXml.TimeLogs.TimeLogValue>!
+AgriSharp.IsoXml.TimeLogs.TimeLogValueCollection.this[int index].get -> AgriSharp.IsoXml.TimeLogs.TimeLogValue
+AgriSharp.IsoXml.TimeLogs.TimeLogValueDefinition
+AgriSharp.IsoXml.TimeLogs.TimeLogValueDefinition.Ddi.get -> AgriSharp.IsoXml.Model.IsoDdi?
+AgriSharp.IsoXml.TimeLogs.TimeLogValueDefinition.DeviceElementId.get -> AgriSharp.IsoXml.Model.IsoId?
+AgriSharp.IsoXml.TimeLogs.TimeLogValueDefinition.Index.get -> int
+AgriSharp.IsoXml.TimeLogs.TimeLogValueDefinition.Pgn.get -> uint?
+AgriSharp.IsoXml.TimeLogs.TimeLogValueDefinition.Pgn.init -> void
+AgriSharp.IsoXml.TimeLogs.TimeLogValueDefinition.PgnStartBit.get -> byte?
+AgriSharp.IsoXml.TimeLogs.TimeLogValueDefinition.PgnStartBit.init -> void
+AgriSharp.IsoXml.TimeLogs.TimeLogValueDefinition.PgnStopBit.get -> byte?
+AgriSharp.IsoXml.TimeLogs.TimeLogValueDefinition.PgnStopBit.init -> void
+AgriSharp.IsoXml.TimeLogs.TimeLogValueDefinition.TimeLogValueDefinition(AgriSharp.IsoXml.Model.IsoDdi ddi, AgriSharp.IsoXml.Model.IsoId deviceElementId) -> void
+override AgriSharp.IsoXml.TimeLogs.TimeLogValueDefinition.ToString() -> string!
+AgriSharp.IsoXml.TimeLogs.TimeLogWriter
+AgriSharp.IsoXml.TimeLogs.TimeLogWriter.BytesWritten.get -> long
+AgriSharp.IsoXml.TimeLogs.TimeLogWriter.DisposeAsync() -> System.Threading.Tasks.ValueTask
+AgriSharp.IsoXml.TimeLogs.TimeLogWriter.FlushAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+AgriSharp.IsoXml.TimeLogs.TimeLogWriter.Header.get -> AgriSharp.IsoXml.TimeLogs.TimeLogHeader!
+AgriSharp.IsoXml.TimeLogs.TimeLogWriter.TimeLogWriter(System.IO.Stream! stream, AgriSharp.IsoXml.TimeLogs.TimeLogHeader! header, bool leaveOpen = false) -> void
+AgriSharp.IsoXml.TimeLogs.TimeLogWriter.WriteAsync(AgriSharp.IsoXml.TimeLogs.TimeLogEntry! entry, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+AgriSharp.IsoXml.ValidationOptions
+AgriSharp.IsoXml.ValidationOptions.<Clone>$() -> AgriSharp.IsoXml.ValidationOptions!
+static AgriSharp.IsoXml.ValidationOptions.Default.get -> AgriSharp.IsoXml.ValidationOptions!
+AgriSharp.IsoXml.ValidationOptions.Equals(AgriSharp.IsoXml.ValidationOptions? other) -> bool
+override AgriSharp.IsoXml.ValidationOptions.Equals(object? obj) -> bool
+override AgriSharp.IsoXml.ValidationOptions.GetHashCode() -> int
+AgriSharp.IsoXml.ValidationOptions.Normalize.get -> bool
+AgriSharp.IsoXml.ValidationOptions.Normalize.init -> void
+override AgriSharp.IsoXml.ValidationOptions.ToString() -> string!
+AgriSharp.IsoXml.ValidationOptions.ValidationOptions() -> void
+static AgriSharp.IsoXml.ValidationOptions.operator !=(AgriSharp.IsoXml.ValidationOptions? left, AgriSharp.IsoXml.ValidationOptions? right) -> bool
+static AgriSharp.IsoXml.ValidationOptions.operator ==(AgriSharp.IsoXml.ValidationOptions? left, AgriSharp.IsoXml.ValidationOptions? right) -> bool
+AgriSharp.IsoXml.ValidationResult
+AgriSharp.IsoXml.ValidationResult.ThrowIfErrors() -> AgriSharp.IsoXml.ValidationResult!
+~override AgriSharp.IsoXml.Geometry.GeoPosition.Equals(object obj) -> bool
+~override AgriSharp.IsoXml.Geometry.GeoPosition.ToString() -> string
+~override AgriSharp.IsoXml.Geometry.PointRecord.Equals(object obj) -> bool
+~override AgriSharp.IsoXml.Geometry.PointRecord.ToString() -> string
+~override AgriSharp.IsoXml.Grids.GridCellBounds.Equals(object obj) -> bool
+~override AgriSharp.IsoXml.Grids.GridCellBounds.ToString() -> string
+~override AgriSharp.IsoXml.Grids.GridValue.Equals(object obj) -> bool
+~override AgriSharp.IsoXml.Grids.GridValue.ToString() -> string

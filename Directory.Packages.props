@@ -8,6 +8,7 @@
     <PackageVersion Include="MinVer" Version="8.0.0" />
     <PackageVersion Include="PolySharp" Version="1.17.1" />
     <PackageVersion Include="Microsoft.VisualStudio.Threading.Analyzers" Version="18.12.1" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="5.6.0" />
   </ItemGroup>
 
   <ItemGroup Label="Polyfills for netstandard2.0">

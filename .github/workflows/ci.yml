@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # .NET 10 on Linux; .NET 10 and .NET Framework (net472) on Windows.
+          - os: ubuntu-latest
+            framework: --framework net10.0
+          - os: windows-latest
+            framework: ""
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # MinVer computes the version from the tags
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+
+      # The real-world task data sets are downloaded by the tests from public repositories at pinned commits.
+      - uses: actions/cache@v4
+        with:
+          path: .testfiles
+          key: testfiles-${{ hashFiles('tests/AgriSharp.IsoXml.Tests/RealWorld/manifest.tsv') }}
+
+      - run: dotnet build AgriSharp.IsoXml.slnx --configuration Release
+
+      - run: dotnet test --project tests/AgriSharp.IsoXml.Tests --configuration Release --no-build ${{ matrix.framework }}
+        env:
+          AGRISHARP_REQUIRE_TEST_FILES: "1" # fail, not skip, when the downloads are unavailable
+
+      - name: Pack
+        if: matrix.os == 'ubuntu-latest'
+        run: dotnet pack src/AgriSharp.IsoXml --configuration Release --no-build --output artifacts

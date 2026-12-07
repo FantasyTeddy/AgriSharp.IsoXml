@@ -1,0 +1,135 @@
+# Working with diagnostics
+
+The library reports problems in task data as diagnostics instead of throwing. An operation returns the data it could
+read or write, together with a list of what it found. The [diagnostics catalog](diagnostics.md) lists every code with
+its message and arguments.
+
+The types are in the `AgriSharp.IsoXml.Diagnostics` namespace.
+
+## Diagnostic
+
+| Member | Meaning |
+|---|---|
+| `Code` | The stable ID, e.g. `ISOX2001` |
+| `Severity` | `DiagnosticSeverity.Info`, `Warning` or `Error` |
+| `Message` | The English message |
+| `Location` | A `DiagnosticLocation`: `FilePath`, `Line`, `Column`, `ElementPath` (e.g. `ISO11783_TaskData/TSK[3]`) and `ElementId`; each is optional |
+| `Arguments` | The values the message was formatted from |
+| `Descriptor` | The `DiagnosticDescriptor`: `Id`, `Title`, `MessageFormat`, `DefaultSeverity` and `Category` |
+
+`ToString()` formats a diagnostic like a compiler message:
+`TASKDATA.XML(12,5) ISO11783_TaskData/TSK[3]: error ISOX2001: ...`.
+
+Codes are stable, so an application can filter or re-rank diagnostics by code. The static class `IsoXmlDiagnostics`
+holds the built-in descriptors, for comparisons without string literals:
+
+```csharp
+var unresolved = result.Diagnostics.Where(d => d.Descriptor == IsoXmlDiagnostics.UnresolvedReference);
+var problems = result.Diagnostics.Where(d => d.Severity != DiagnosticSeverity.Info);
+```
+
+The codes are grouped by category: `ISOX1xxx` structure, `ISOX2xxx` references, `ISOX3xxx` semantics, `ISOX5xxx`
+the files of a set, `ISOX6xxx` the DDI data dictionary, `ISOX7xxx` conversion.
+
+## Results
+
+`LoadResult`, `SaveResult`, `ValidationResult`, `ConversionResult` and `DdiLoadResult` derive from `IsoXmlResult`,
+and so does `TimeLogReader`. They have:
+
+- `Diagnostics`: all diagnostics, in the order they were reported.
+- `HasErrors`: whether any diagnostic has severity `Error`.
+- `ThrowIfErrors()`: throws an `IsoXmlDiagnosticsException` if there are errors; otherwise returns the result.
+
+## Strict mode and exceptions
+
+`LoadOptions.Strict`, `SaveOptions.Strict` and `ConversionOptions.Strict` throw `IsoXmlDiagnosticsException`
+instead of returning a result with errors. Its `Diagnostics` holds all diagnostics of the operation, including
+warnings and information.
+
+- A strict load fails on any error, including a value outside the schema's restrictions.
+- A strict save fails without writing anything. Losing data is an error, so a set with a file that would be left out
+  cannot be saved strictly, except over its own source.
+- A strict conversion also refuses warnings, i.e. any change that removes or changes content.
+
+Other exceptions derive from `IsoXmlException` too: `IsoXmlFormatException` when a file cannot be read at all, and
+`IsoXmlLimitExceededException` when a size limit is exceeded. File system and stream failures, invalid arguments and
+invalid calls throw the usual .NET exceptions.
+
+## What each operation reports
+
+| Operation | Where | Reports |
+|---|---|---|
+| `TaskDataSet.LoadAsync` | `LoadResult` | Structure, references and files, as read |
+| `TaskDataSet.SaveAsync` and the other saves | `SaveResult` | Structure, references and files, as written; content the set's version does not define (ISOX1006, ISOX1009) |
+| `TaskDataSet.ValidateAsync` | `ValidationResult` | What a save would report, the set's files, and rules about meaning (ISOX3xxx) |
+| `TaskDataSet.ConvertAsync` | `ConversionResult` | What the conversion changes or refuses (ISOX7xxx) |
+| `TaskDataSet.OpenTimeLogAsync` | `TimeLogReader.Diagnostics` | Problems in the TimeLog header; after reading, problems in the records |
+| `TaskDataSet.ReadGridCellsAsync` | `GridCells.Diagnostics` | Missing or duplicate treatment zones (ISOX2011, ISOX2012), a file too long (ISOX5027) |
+| `TaskDataSet.ReadPointsAsync` | `PointList.Diagnostics` | Problems with points and binary point files |
+| `IsoDevice.GetElementTree` | `DeviceElementTree.Diagnostics` | Broken object ID links within a device (ISOX2007 to ISOX2010) |
+| `DdiDictionary.LoadIsobusNetExportAsync` | `DdiLoadResult` | Problems in the export (ISOX6xxx) |
+
+## Validating
+
+`ValidateAsync` checks the set without saving or changing it:
+
+```csharp
+var result = await set.ValidateAsync();
+if (result.HasErrors) { /* ... */ }
+```
+
+It checks the structure against the schema of the set's version, the references as a save writes them, and the
+set's files as loading reports them. Only validation checks rules about meaning that the schema cannot express:
+each grid against the length of its file and its treatment zones (ISOX3001, ISOX3002), the rings of polygons (ISOX3003) and stated areas
+(ISOX3004, ISOX3005). It reads binary point files for the polygons, but no grid cells or TimeLog records.
+
+By default, IDs and references count as they were read. With `ValidationOptions.Normalize`, they count in their
+canonical spelling, as a save with `SaveOptions.Normalize` writes them; then `CTR1` and `CTR01` are one ID used twice
+(ISOX2002):
+
+```csharp
+var result = await set.ValidateAsync(new ValidationOptions { Normalize = true });
+```
+
+## Messages in another language
+
+`Message` is English. To word a diagnostic yourself, look up a text of your own by `Code` and format it with
+`Arguments`, in the order of the placeholders `{0}`, `{1}`, ... that the catalog lists for each code:
+
+```csharp
+var texts = new Dictionary<string, string>
+{
+    ["ISOX2001"] = "{0} verweist auf '{1}', das nicht existiert",
+};
+
+string Translate(Diagnostic d) =>
+    texts.TryGetValue(d.Code, out var format)
+        ? string.Format(CultureInfo.CurrentCulture, format, d.Arguments.ToArray())
+        : d.Message;
+```
+
+Arguments are data: numbers, file names, element and attribute codes, IDs and versions. Numbers are boxed integers
+of the type that holds them (`int`, `long`, `uint` or `byte`), or `double` for computed areas and percentages
+(ISOX3004, ISOX3005), so format them without relying on one type. An argument that does not apply is `null`. Some
+arguments are text: the element or attribute a message is about, and reasons the system gives, such as the message
+of a file error, in the system's language.
+
+Where the English message states an outcome or reason in words, the argument is an enum value. Word these values
+yourself; each enum documents its English words:
+
+| Enum | Used by |
+|---|---|
+| `FileOutcome` | ISOX5015, ISOX5016, ISOX5030: what happens to a missing or unreadable file |
+| `GridZoneProblem` | ISOX3002: why a grid's treatment zone is unusable |
+| `ConversionRefusal` | ISOX7004: why something cannot be converted |
+| `TimeLogHeaderIssue` | ISOX5019: why a TimeLog header value is ignored |
+| `ChildCountLimit` | ISOX1013: whether the count is below the minimum or above the maximum |
+| `MissingFileRemedy` | ISOX5013: how to resolve a reference to a missing file |
+| `PointFileFields` (in `AgriSharp.IsoXml.Model`) | ISOX1007, ISOX5029: which point value is meant |
+
+```csharp
+if (d.Descriptor == IsoXmlDiagnostics.ExternalFileMissing && d.Arguments[1] is FileOutcome outcome)
+{
+    var words = outcome == FileOutcome.Kept ? "wird beibehalten" : "wird weggelassen";
+}
+```

@@ -1,0 +1,161 @@
+# Storage
+
+A task data set is a `TASKDATA.XML` and the files directly next to it. Subfolders are not part of the set (ISOX5003).
+The storage types are in the `AgriSharp.IsoXml.Storage` namespace.
+
+## Loading
+
+| Call | Reads |
+|---|---|
+| `TaskDataSet.LoadAsync(path)` | A folder, a zip file, or a single XML file |
+| `TaskDataSet.LoadAsync(stream)` | A zip archive or a single XML file, from the stream's current position |
+| `TaskDataSet.LoadAsync(source)` | Any `ITaskDataSource`: `DirectoryTaskDataSource`, `ZipTaskDataSource`, `MemoryTaskDataStore`, or your own |
+
+A single XML file loaded by its path brings only the files it references: the files of its TimeLogs, grids and
+attached files, and its external files. Other files next to it are not part of the set (ISOX5008); load the folder to
+include them.
+
+A loaded set reads its other files from the source when they are needed: on every save and every read of a TimeLog,
+grid or file. The source must stay available, and a source stream must stay open. A seekable zip stream is read on
+demand; other streams are read into memory. Load with `LoadOptions.Detach` to copy all files into memory, so that the
+set no longer depends on its source:
+
+```csharp
+using var stream = File.OpenRead("TASKDATA.zip");
+var set = (await TaskDataSet.LoadAsync(stream, new LoadOptions { Detach = true })).TaskDataSet;
+```
+
+A zip source reads the archive's directory again for each file. To read many files one by one, load with `Detach`.
+
+## Saving
+
+| Call | Writes |
+|---|---|
+| `SaveAsync()` | Back to the source the set was loaded from |
+| `SaveAsync(path)` | A zip file if the path ends in `.zip`, a single XML file if it ends in `.xml`, otherwise a folder (the one that contains `TASKDATA.XML`) |
+| `SaveZipAsync(stream)` | A zip archive into the stream |
+| `SaveXmlAsync(stream)` | Only `TASKDATA.XML` into the stream |
+| `SaveAsync(target)` | Any `ITaskDataTarget`: `DirectoryTaskDataTarget`, `ZipTaskDataTarget`, `MemoryTaskDataStore`, or your own |
+
+A single XML file holds no other files of the set, such as TimeLogs. Each save that leaves files out reports
+ISOX5010, an error. Save as a folder or zip file to keep them.
+
+The caller disposes a target. The built-in targets take their own `overwrite` parameter:
+
+```csharp
+await using var target = new ZipTaskDataTarget("export.zip", overwrite: true);
+await set.SaveAsync(target);
+```
+
+`SaveAsync()` throws `InvalidOperationException` for a set created in code or loaded from a stream; use a path,
+a stream or a target instead.
+
+### Overwrite and saving over the source
+
+A save to a path writes files under temporary names first, so a failed save leaves the target as it was. Only if the
+final renames into a folder fail halfway can some new files stand next to the previous `TASKDATA.XML`, which is renamed
+last.
+
+- A new or empty folder receives the files without further options.
+- An existing zip or XML file, or a folder with content, needs `SaveOptions.Overwrite`. A zip or XML file is replaced
+  as a whole. A folder is used only if it contains a `TASKDATA.XML`, so that a wrong path cannot touch unrelated
+  files. ISOXML files (short names ending in `.XML` or `.BIN`) that the new set does not contain are removed; other
+  files and subfolders are left alone.
+- The folder, XML file or zip file the set was loaded from needs no `Overwrite`. The save updates it and keeps every
+  file that is not part of the set. A folder gets only what changed: `TASKDATA.XML`, files added or replaced through
+  `Files`, and files of the set that are missing there. Files removed through `Files` are deleted. A zip file is
+  rewritten without the removed files.
+
+`Overwrite` does not apply to streams and targets. A built-in target that writes to the set's own source updates it
+as described above, whatever its `overwrite` parameter. A custom target cannot be recognised and must not write over
+the set's own source.
+
+## MemoryTaskDataStore
+
+`MemoryTaskDataStore` is a source and a target in memory, e.g. for tests, for sets built in code, or to copy a set.
+
+```csharp
+var store = new MemoryTaskDataStore();
+store.SetFile("TASKDATA.XML", Encoding.UTF8.GetBytes(xml));
+var set = (await TaskDataSet.LoadAsync(store)).TaskDataSet;
+byte[] content = store.GetFile("TASKDATA.XML");
+```
+
+As a target, a commit replaces the whole content. A set loaded from the store and saved back updates it in place.
+The store keeps the arrays it is given and returns its own arrays without copying, so do not change them. Paths are
+matched exactly, including case.
+
+## Custom sources and targets
+
+Implement `ITaskDataSource` to load from storage the library does not know: `ListFilesAsync` lists all files with
+paths relative to the root and `/` as separator, and `OpenReadAsync` opens one. The library finds `TASKDATA.XML`
+and matches names ignoring case. Give the exact length in `TaskDataFile`, or `null` if the storage does not know it;
+a file longer or shorter than its stated length is treated as damaged.
+
+Implement `IUpdatableTaskDataSource` as well so that saving back writes only what changed. `BeginUpdateAsync`
+returns an `ITaskDataUpdate` that creates and deletes files and makes them take effect on `CommitAsync`. The library
+creates `TASKDATA.XML` last; the storage should make files visible in that order if it can.
+
+Implement `ITaskDataTarget` to save to such storage: the library creates one file at a time and disposes its stream
+before creating the next, then calls `CommitAsync`. Nothing should become visible before the commit, and disposing
+without a commit should discard what was written.
+
+See [CustomSource.cs](../samples/AgriSharp.IsoXml.Samples/CustomSource.cs) and
+[CustomTarget.cs](../samples/AgriSharp.IsoXml.Samples/CustomTarget.cs).
+
+## Binary and other files
+
+`set.Files` (`TaskDataSetFiles`) lists the other files of the set, such as `TLG00001.BIN` or `GRD00001.BIN`. Names
+are matched ignoring case.
+
+```csharp
+foreach (var file in set.Files)
+{
+    Console.WriteLine($"{file.Name}: {file.Length} bytes, available: {file.IsAvailable}");
+}
+
+using (var stream = await set.Files.OpenReadAsync("TLG00001.BIN")) { /* ... */ }
+set.Files.Set("GRD00002.BIN", bytes);              // add or replace from memory
+await set.Files.SetAsync("GRD00003.BIN", stream);  // read from a stream into memory
+set.Files.SetFromFile("TLG00002.BIN", path);       // read from disk on each save
+set.Files.Remove("TLG00009.BIN");
+```
+
+Changes take effect when the set is saved. References to files in the task data are not changed. A file that loading
+found damaged or too large is not available (ISOX5004). It is left out of a save elsewhere and kept unchanged by a
+save over the set's own source (ISOX5011). Give it new content or remove it to resolve this.
+
+## External files
+
+External files (`XFR`, e.g. `TSK00001.XML`) hold elements outside `TASKDATA.XML`. Loading reads their elements into
+`set.TaskData` where they are referenced. They are not listed in `Files`; `set.ExternalFiles` lists them.
+
+- `GetExternalFile(element)` returns the external file an element is saved in, or `null` for `TASKDATA.XML`.
+- `MoveToExternalFile(element, "TSK00002")` and `MoveToTaskData(element)` change where an element is saved.
+- `RemoveExternalFile("TSK00001")` places its elements in `TASKDATA.XML` and drops the reference.
+
+`SaveOptions.ExternalFiles` decides how they are saved: `ExternalFilesMode.Preserve` (the default) writes each
+element to its file, `ExternalFilesMode.Merge` writes all elements to `TASKDATA.XML`. A single XML file always merges
+them. The set keeps the placement either way.
+
+## Size limits
+
+| Option | Default | Limits |
+|---|---|---|
+| `LoadOptions.MaxXmlFileSize` | 512 MB | Each XML file. A larger `TASKDATA.XML` cannot be loaded; a larger external file is reported as unreadable (ISOX5016). |
+| `LoadOptions.MaxSetSize` | 4 GB | Bytes read from the set's files in one operation: loading with `Detach`, a later save, and `Files.SetAsync` |
+
+Only bytes actually read count; sizes that a zip or custom source declares are not trusted. Exceeding a limit throws
+`IsoXmlLimitExceededException`, whose `LimitName` and `Limit` name the limit.
+
+## Encoding
+
+Saving writes XML files as UTF-8. Loading reads a file in another declared encoding and reports it (ISOX5001). A file
+that states no encoding or claims UTF-8 but is not valid UTF-8 is read with each invalid place replaced by U+FFFD, and
+an error is reported (ISOX5006), also on every later save. If the real encoding is known, set `LoadOptions.Encoding`:
+
+```csharp
+// On .NET (not .NET Framework), register code pages once first.
+Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+var options = new LoadOptions { Encoding = Encoding.GetEncoding(1250) };
+```

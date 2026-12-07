@@ -82,8 +82,7 @@ public sealed partial class TaskDataSet
     /// <summary>Creates an empty set.</summary>
     /// <param name="version">The version of the format.</param>
     /// <param name="dataTransferOrigin">
-    /// Which kind of system creates the set. It also decides the sign of IDs that are assigned automatically:
-    /// positive for farm management software, negative for task controllers.
+    /// Which kind of system creates the set (<see cref="IsoTaskData.DataTransferOrigin"/>).
     /// </param>
     public TaskDataSet(IsoVersion version, IsoDataTransferOrigin dataTransferOrigin)
     {
