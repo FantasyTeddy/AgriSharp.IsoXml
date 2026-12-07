@@ -400,6 +400,7 @@ public sealed class TaskDataSetTests : IDisposable
     [Fact]
     public async Task Failed_zip_commit_leaves_no_temporary_file()
     {
+        Assert.SkipUnless(FileSystemTraits.LocksOpenFiles, "The file system does not lock an open file, so the commit cannot fail this way");
         var zip = Path.Combine(_root, "locked.zip");
         File.WriteAllBytes(zip, CreateZip(("TASKDATA.XML", MinimalXml)));
         var set = (await TaskDataSet.LoadAsync(new MemoryStream(Encoding.UTF8.GetBytes(MinimalXml)), cancellationToken: Ct)).TaskDataSet;
@@ -415,6 +416,7 @@ public sealed class TaskDataSetTests : IDisposable
     [Fact]
     public async Task Single_file_path_is_matched_ignoring_case()
     {
+        Assert.SkipUnless(FileSystemTraits.IgnoresCase, "The file system is case-sensitive");
         var folder = Path.Combine(_root, "case");
         WriteFile(folder, "TASKDATA.XML", MinimalXml);
 
@@ -621,6 +623,7 @@ public sealed class TaskDataSetTests : IDisposable
     [Fact]
     public async Task Xml_file_with_another_name_is_loaded_and_saved_back()
     {
+        Assert.SkipUnless(FileSystemTraits.IgnoresCase, "The file system is case-sensitive");
         var folder = Path.Combine(_root, "export");
         WriteFile(folder, "Farm.xml", MinimalXml);
         WriteFile(folder, "notes.txt", "next to it");

@@ -58,8 +58,13 @@ public sealed class DirectoryTaskDataSource : IUpdatableTaskDataSource
             List<DirectoryInfo> subfolders;
             try
             {
-                folderFiles = folder.EnumerateFiles().ToList();
-                subfolders = folder.EnumerateDirectories().Where(d => (d.Attributes & FileAttributes.ReparsePoint) == 0).ToList();
+                // Sorted, so that the set lists its files in the same order on every file system.
+                folderFiles = [.. folder.EnumerateFiles().OrderBy(f => f.Name, StringComparer.OrdinalIgnoreCase).ThenBy(f => f.Name, StringComparer.Ordinal)];
+                subfolders = [.. folder.EnumerateDirectories()
+                    .Where(d => (d.Attributes & FileAttributes.ReparsePoint) == 0)
+                    .OrderBy(d => d.Name, StringComparer.OrdinalIgnoreCase)
+                    .ThenBy(d => d.Name, StringComparer.Ordinal)
+                    .Reverse()];
             }
             catch (Exception ex) when (!isRoot && ex is UnauthorizedAccessException or IOException or System.Security.SecurityException)
             {
