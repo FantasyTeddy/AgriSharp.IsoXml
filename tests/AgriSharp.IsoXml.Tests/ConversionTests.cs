@@ -1,0 +1,408 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+using AgriSharp.IsoXml.Diagnostics;
+using AgriSharp.IsoXml.Model;
+using AgriSharp.IsoXml.Storage;
+
+namespace AgriSharp.IsoXml.Tests;
+
+/// <summary>
+/// <see cref="TaskDataSet.ConvertAsync"/> converts a set between versions 3 and 4 in place: it removes what the target
+/// version does not define, refuses what would need an interpretation, and changes nothing when refused.
+/// </summary>
+public sealed class ConversionTests
+{
+    private const string Root4 =
+        """<ISO11783_TaskData VersionMajor="4" VersionMinor="2" ManagementSoftwareManufacturer="FMIS" ManagementSoftwareVersion="1.0" DataTransferOrigin="1">""";
+
+    private const string Root3 =
+        """<ISO11783_TaskData VersionMajor="3" VersionMinor="1" ManagementSoftwareManufacturer="FMIS" ManagementSoftwareVersion="1.0" DataTransferOrigin="1">""";
+
+    // 47.5° and 8.5° in 10^-16 degrees, little-endian.
+    private static readonly byte[] North475 = [0x00, 0x80, 0x4f, 0xbc, 0xfb, 0x89, 0x97, 0x06];
+    private static readonly byte[] East85 = [0x00, 0x80, 0xe8, 0xb5, 0x0c, 0xfb, 0x2d, 0x01];
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    private static async Task<TaskDataSet> Load(string taskData, params (string Name, byte[] Content)[] files)
+    {
+        var store = new MemoryTaskDataStore();
+        store.SetFile("TASKDATA.XML", Encoding.UTF8.GetBytes(taskData + "</ISO11783_TaskData>"));
+        foreach (var (name, content) in files)
+        {
+            store.SetFile(name, content);
+        }
+
+        return (await TaskDataSet.LoadAsync(store, cancellationToken: Ct)).TaskDataSet;
+    }
+
+    private static async Task<(SaveResult Result, MemoryTaskDataStore Store)> Save(TaskDataSet set)
+    {
+        var store = new MemoryTaskDataStore();
+        return (await set.SaveAsync(store, cancellationToken: Ct), store);
+    }
+
+    private static async Task<string> SavedXml(TaskDataSet set) => Encoding.UTF8.GetString((await Save(set)).Store.GetFile("TASKDATA.XML"));
+
+    private static string[] Codes(IEnumerable<Diagnostic> diagnostics) => diagnostics.Select(d => d.Code).ToArray();
+
+    /// <summary>Saving and checking the converted set report nothing that the version lacks.</summary>
+    private static async Task AssertFitsItsVersion(TaskDataSet set)
+    {
+        string[] versionCodes = ["ISOX1006", "ISOX1009", "ISOX1013"];
+        Assert.DoesNotContain(set.Validate().Diagnostics, d => versionCodes.Contains(d.Code));
+        Assert.DoesNotContain((await Save(set)).Result.Diagnostics, d => versionCodes.Contains(d.Code));
+    }
+
+    [Fact]
+    public async Task Converting_to_version_3_removes_what_only_version_4_defines()
+    {
+        var set = await Load(Root4 + """
+            <CTP A="CTP1" B="Wheat" C="5"/>
+            <PDT A="PDT1" B="Seed" F="1"/>
+            <BSN A="BSN1" B="Base" C="47.5" D="8.5" E="400"/>
+            <PFD A="PFD1" C="North" D="1000">
+              <PLN A="1" E="PLN1"><LSG A="1" F="LSG1"><PNT A="2" C="47.5" D="8.5" G="PNT1"/><PNT A="2" C="47.6" D="8.5"/><PNT A="2" C="47.6" D="8.6"/></LSG></PLN>
+              <GGP A="GGP1" B="Guidance"/>
+            </PFD>
+            """);
+
+        var result = await set.ConvertAsync(IsoVersion.V3, cancellationToken: Ct);
+
+        Assert.False(result.HasErrors);
+        Assert.All(result.Diagnostics, d => Assert.Equal(IsoXmlDiagnostics.RemovedByConversion, d.Descriptor));
+        Assert.Equal(
+            [
+                "Attribute CTP.C of CTP CTP1 is not defined in ISOXML version 3 and is removed",
+                "Attribute LSG.F of LSG LSG1 is not defined in ISOXML version 3 and is removed",
+                "Attribute PDT.F of PDT PDT1 is not defined in ISOXML version 3 and is removed",
+                "Attribute PLN.E of PLN PLN1 is not defined in ISOXML version 3 and is removed",
+                "Attribute PNT.G of PNT PNT1 is not defined in ISOXML version 3 and is removed",
+                "Element BSN BSN1 is not defined in ISOXML version 3 and is removed",
+                "Element GGP GGP1 is not defined in ISOXML version 3 and is removed",
+            ],
+            result.Diagnostics.Select(d => d.Message).OrderBy(m => m, StringComparer.Ordinal));
+        Assert.Equal((IsoVersion.V3, (byte)3), (set.TaskData.VersionMajor, set.TaskData.VersionMinor));
+        Assert.Empty(set.TaskData.BaseStations);
+        Assert.Empty(set.TaskData.Partfields[0].GuidanceGroups);
+        Assert.Null(set.TaskData.Partfields[0].Polygons[0].Id);
+        var xml = await SavedXml(set);
+        Assert.Contains("""VersionMajor="3" VersionMinor="3" """, xml, StringComparison.Ordinal);
+        Assert.Contains("""<PNT A="2" C="47.5" D="8.5" />""", xml, StringComparison.Ordinal);
+        await AssertFitsItsVersion(set);
+    }
+
+    [Fact]
+    public async Task The_control_source_flag_is_cleared_for_version_3()
+    {
+        var set = await Load(Root4 + """
+            <DVC A="DVC1" D="A00084000E2A9B12" F="31303030303030" G="FF656E00000000">
+              <DET A="DET1" B="1" C="1" E="0"><DOR A="10"/></DET>
+              <DPD A="10" B="0074" C="5" D="16"/>
+            </DVC>
+            """);
+
+        var result = await set.ConvertAsync(IsoVersion.V3, cancellationToken: Ct);
+
+        var changed = Assert.Single(result.Diagnostics);
+        Assert.Equal(IsoXmlDiagnostics.ValueChangedByConversion, changed.Descriptor);
+        Assert.Equal(
+            "DPD.C of DPD is DefaultSet, ControlSource (5), which ISOXML version 3 does not fully define; it becomes DefaultSet (1)",
+            changed.Message);
+        Assert.Equal(IsoProcessDataProperties.DefaultSet, set.TaskData.Devices[0].ProcessData[0].Properties);
+        Assert.Contains("""<DPD A="10" B="0074" C="1" D="16" />""", await SavedXml(set), StringComparison.Ordinal);
+        await AssertFitsItsVersion(set);
+    }
+
+    [Fact]
+    public async Task A_value_that_version_3_does_not_define_refuses_the_conversion_and_nothing_changes()
+    {
+        var set = await Load(Root4 + """<CTP A="CTP1" B="Wheat" C="5"/><TSK A="TSK1" G="5"><TIM A="2026-05-04T08:00:00" D="8"/></TSK>""");
+        var before = await SavedXml(set);
+
+        var result = await set.ConvertAsync(IsoVersion.V3, cancellationToken: Ct);
+
+        Assert.True(result.HasErrors);
+        Assert.Equal(
+            [
+                "TSK.G of TSK TSK1 is Template (5), which ISOXML version 3 does not define; set a value it defines, then convert",
+                "TIM.D of TIM is PoweredDown (8), which ISOXML version 3 does not define; set a value it defines, then convert",
+            ],
+            result.Diagnostics.Where(d => d.Descriptor == IsoXmlDiagnostics.ValueNotInTargetVersion).Select(d => d.Message));
+        Assert.Contains(result.Diagnostics, d => d.Descriptor == IsoXmlDiagnostics.RemovedByConversion);
+        Assert.Equal(IsoVersion.V4, set.TaskData.VersionMajor);
+        Assert.Equal(before, await SavedXml(set));
+        _ = Assert.Throws<IsoXmlDiagnosticsException>(() => result.ThrowIfErrors());
+    }
+
+    [Fact]
+    public async Task A_value_that_version_4_no_longer_defines_refuses_the_conversion()
+    {
+        var set = await Load(Root3 + """<TSK A="TSK1" G="1"><TIM A="2026-05-04T08:00:00" D="3"/></TSK>""");
+
+        var result = await set.ConvertAsync(IsoVersion.V4, cancellationToken: Ct);
+
+        var refused = Assert.Single(result.Diagnostics);
+        Assert.Equal(IsoXmlDiagnostics.ValueNotInTargetVersion, refused.Descriptor);
+        Assert.Contains("Preparation (3)", refused.Message, StringComparison.Ordinal);
+        Assert.Equal(IsoVersion.V3, set.TaskData.VersionMajor);
+    }
+
+    [Fact]
+    public async Task Strict_refuses_a_conversion_that_loses_content_and_nothing_changes()
+    {
+        var set = await Load(Root4 + """<CTP A="CTP1" B="Wheat" C="5"/>""");
+        var before = await SavedXml(set);
+
+        var thrown = await Assert.ThrowsAsync<IsoXmlDiagnosticsException>(
+            () => set.ConvertAsync(IsoVersion.V3, new ConversionOptions { Strict = true }, Ct));
+
+        Assert.Equal([IsoXmlDiagnostics.RemovedByConversion], thrown.Diagnostics.Select(d => d.Descriptor));
+        Assert.Equal(before, await SavedXml(set));
+    }
+
+    [Fact]
+    public async Task Strict_allows_a_conversion_that_only_reports_information()
+    {
+        var set = await Load(Root3 + """<CTR A="CTR1" B="Miller"/>""");
+
+        var result = await set.ConvertAsync(IsoVersion.V4, new ConversionOptions { Strict = true }, Ct);
+
+        Assert.Empty(result.Diagnostics);
+        Assert.Equal((IsoVersion.V4, (byte)3), (set.TaskData.VersionMajor, set.TaskData.VersionMinor));
+    }
+
+    [Fact]
+    public async Task Converting_to_the_sets_own_version_changes_nothing()
+    {
+        var set = await Load(Root4 + """<CTR A="CTR1" B="Miller"/>""");
+
+        var result = await set.ConvertAsync(IsoVersion.V4, cancellationToken: Ct);
+
+        Assert.Empty(result.Diagnostics);
+        Assert.Equal((byte)2, set.TaskData.VersionMinor);
+    }
+
+    [Fact]
+    public async Task Only_versions_3_and_4_are_targets()
+    {
+        var set = await Load(Root4);
+
+        _ = await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => set.ConvertAsync((IsoVersion)2, cancellationToken: Ct));
+    }
+
+    [Fact]
+    public async Task The_points_of_a_point_file_are_written_into_the_task_data_for_version_3()
+    {
+        var file = North475.Concat(East85).Concat(North475).Concat(East85).ToArray();
+        var set = await Load(
+            Root4 + """<PFD A="PFD1" C="North" D="1000"><PLN A="1"><LSG A="1"><PNT A="2" C="47.1" D="8.1"/><PNT A="2" B="Edge" C="" D="" J="PNT00001"/><PNT A="2" C="47.2" D="8.2"/></LSG></PLN></PFD>""",
+            ("PNT00001.BIN", file));
+
+        var result = await set.ConvertAsync(IsoVersion.V3, cancellationToken: Ct);
+
+        var inlined = Assert.Single(result.Diagnostics);
+        Assert.Equal(IsoXmlDiagnostics.PointFileInlined, inlined.Descriptor);
+        Assert.Equal("The 2 points of the point file 'PNT00001.BIN' are written into the task data, as ISOXML version 3 has no point files", inlined.Message);
+        var points = set.TaskData.Partfields[0].Polygons[0].LineStrings[0].Points;
+        Assert.Equal([47.1, 47.5, 47.5, 47.2], points.Select(p => p.Latitude ?? 0));
+        Assert.All(points.Skip(1).Take(2), p => Assert.Equal(("Edge", IsoPointType.Other), (p.Designator, p.Type)));
+        Assert.Null(set.Files.Find("PNT00001.BIN"));
+        var (_, store) = await Save(set);
+        Assert.DoesNotContain("PNT00001.BIN", store.Paths);
+        await AssertFitsItsVersion(set);
+    }
+
+    [Fact]
+    public async Task A_point_file_with_a_type_version_3_does_not_define_refuses_the_conversion()
+    {
+        var set = await Load(
+            Root4 + """<PFD A="PFD1" C="North" D="1000"><PNT A="5" C="" D="" J="PNT00001"/></PFD>""",
+            ("PNT00001.BIN", North475.Concat(East85).ToArray()));
+
+        var result = await set.ConvertAsync(IsoVersion.V3, cancellationToken: Ct);
+
+        Assert.Equal(
+            [
+                "PNT cannot be converted to ISOXML version 3: its point file 'PNT00001.BIN' holds points of type Obstacle (5), which version 3 does not define; replace it with points of a type it defines, or remove it",
+            ],
+            result.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error).Select(d => d.Message));
+        Assert.NotNull(set.Files.Find("PNT00001.BIN"));
+        Assert.True(set.TaskData.Partfields[0].Points[0].IsPointFile);
+    }
+
+    [Fact]
+    public async Task An_attached_file_is_removed_with_its_file()
+    {
+        var set = await Load(Root4 + """<AFE A="ABCDEFGH.BIN" B="1" C="" D="5"/>""", ("ABCDEFGH.BIN", [1, 2, 3]));
+
+        var result = await set.ConvertAsync(IsoVersion.V3, cancellationToken: Ct);
+
+        Assert.Equal(
+            ["Element AFE 'ABCDEFGH.BIN', with its file, is not defined in ISOXML version 3 and is removed"],
+            result.Diagnostics.Select(d => d.Message));
+        Assert.Empty(set.TaskData.AttachedFiles);
+        Assert.Null(set.Files.Find("ABCDEFGH.BIN"));
+        await AssertFitsItsVersion(set);
+    }
+
+    [Fact]
+    public async Task The_link_list_is_removed_with_the_attached_file_that_announces_it()
+    {
+        var linkList = """
+            <ISO11783LinkList VersionMajor="4" VersionMinor="3" ManagementSoftwareManufacturer="FMIS" ManagementSoftwareVersion="1.0" DataTransferOrigin="1">
+              <LGP A="LGP1" B="1"><LNK A="CTR1" B="{c4a92dc2-1e83-4e82-ab0b-8c108ba733af}"/></LGP>
+            </ISO11783LinkList>
+            """;
+        var set = await Load(
+            Root4 + """<AFE A="LINKLIST.XML" B="2" C="" D="1"/><CTR A="CTR1" B="Miller"/>""", ("LINKLIST.XML", Encoding.UTF8.GetBytes(linkList)));
+
+        var result = await set.ConvertAsync(IsoVersion.V3, cancellationToken: Ct);
+
+        Assert.Equal(["The link list 'LINKLIST.XML' is not defined in ISOXML version 3 and is removed"], result.Diagnostics.Select(d => d.Message));
+        Assert.Null(set.LinkList);
+        Assert.Empty(set.TaskData.AttachedFiles);
+        var (_, store) = await Save(set);
+        Assert.DoesNotContain("LINKLIST.XML", store.Paths);
+        await AssertFitsItsVersion(set);
+    }
+
+    [Fact]
+    public async Task Content_that_needs_an_interpretation_refuses_the_conversion()
+    {
+        var set = await Load(Root4 + """
+            <DVC A="DVC1" D="A00084000E2A9B12" F="3130303030303030" G="FF656E00000000"><DET A="DET1" B="1" C="1" E="0"/></DVC>
+            <WKR A="WKR1" B="Miller"/>
+            <TSK A="TSK1" G="1"><WAN A="WKR1"><ASP A="2026-05-04T08:00:00" D="4"><PTN A="47.5" B="8.5"/><PTN A="47.6" B="8.6"/></ASP></WAN></TSK>
+            """);
+
+        var result = await set.ConvertAsync(IsoVersion.V3, cancellationToken: Ct);
+
+        Assert.Equal(
+            [
+                "DVC DVC1 cannot be converted to ISOXML version 3: its structure label (DVC.F) has 8 bytes; version 3 allows exactly 7",
+                "ASP cannot be converted to ISOXML version 3: it has 2 PTN elements; version 3 allows 0 to 1",
+            ],
+            result.Diagnostics.Where(d => d.Descriptor == IsoXmlDiagnostics.CannotBeConverted).Select(d => d.Message));
+        Assert.Equal(IsoVersion.V4, set.TaskData.VersionMajor);
+    }
+
+    [Fact]
+    public async Task Converting_to_version_4_rounds_coordinates_with_more_than_9_fraction_digits()
+    {
+        var set = await Load(Root3 + """<PFD A="PFD1" C="North" D="1000"><PNT A="2" C="47.12345678901" D="8.1234567890" E="400"/><PNT A="2" C="47.5" D="8.5"/></PFD>""");
+
+        var result = await set.ConvertAsync(IsoVersion.V4, cancellationToken: Ct);
+
+        var rounded = Assert.Single(result.Diagnostics);
+        Assert.Equal(IsoXmlDiagnostics.CoordinatesRounded, rounded.Descriptor);
+        Assert.Equal("2 coordinates with more than 9 fraction digits are rounded to 9, as ISOXML version 4 allows", rounded.Message);
+        Assert.Contains("""<PNT A="2" C="47.123456789" D="8.123456789" E="400" />""", await SavedXml(set), StringComparison.Ordinal);
+        await AssertFitsItsVersion(set);
+    }
+
+    [Fact]
+    public async Task A_removed_guidance_group_takes_its_point_files_with_it()
+    {
+        var set = await Load(
+            Root4 + """<PFD A="PFD1" C="North" D="1000"><GGP A="GGP1" B="Guidance"><GPN A="GPN1" C="1"><LSG A="5"><PNT A="6" C="" D="" J="PNT00001"/></LSG></GPN></GGP></PFD>""",
+            ("PNT00001.BIN", North475.Concat(East85).ToArray()));
+
+        var result = await set.ConvertAsync(IsoVersion.V3, cancellationToken: Ct);
+
+        Assert.Equal(
+            ["Element GGP GGP1, with the point file 'PNT00001.BIN', is not defined in ISOXML version 3 and is removed"],
+            result.Diagnostics.Select(d => d.Message));
+        Assert.Null(set.Files.Find("PNT00001.BIN"));
+        var (_, store) = await Save(set);
+        Assert.DoesNotContain("PNT00001.BIN", store.Paths);
+    }
+
+    [Fact]
+    public async Task What_the_point_naming_a_point_file_holds_besides_its_points_is_reported_as_removed()
+    {
+        var xml = Root4 + """<PFD A="PFD1" C="North" D="1000"><PNT A="2" C="" D="" G="PNT7" J="PNT00001" Z="x"/></PFD>""";
+        var file = ("PNT00001.BIN", North475.Concat(East85).ToArray());
+        var set = await Load(xml, file);
+        var strict = await Load(xml, file);
+
+        var result = await set.ConvertAsync(IsoVersion.V3, cancellationToken: Ct);
+
+        Assert.Equal(
+            [
+                "Attribute PNT.G of PNT PNT7 is not defined in ISOXML version 3 and is removed",
+                "Unknown content of PNT PNT7 is not defined in ISOXML version 3 and is removed",
+                "The 1 points of the point file 'PNT00001.BIN' are written into the task data, as ISOXML version 3 has no point files",
+            ],
+            result.Diagnostics.Select(d => d.Message));
+        _ = await Assert.ThrowsAsync<IsoXmlDiagnosticsException>(() => strict.ConvertAsync(IsoVersion.V3, new ConversionOptions { Strict = true }, Ct));
+    }
+
+    [Fact]
+    public async Task A_list_with_an_unreadable_point_file_is_refused_once()
+    {
+        var set = await Load(
+            Root4 + """<PFD A="PFD1" C="North" D="1000"><PLN A="1"><LSG A="1"><PNT A="2" C="" D="" J="PNT00001"/><PNT A="2" C="" D="" J="PNT00002"/></LSG></PLN></PFD>""",
+            ("PNT00001.BIN", North475.Concat(East85).ToArray()));
+
+        var result = await set.ConvertAsync(IsoVersion.V3, cancellationToken: Ct);
+
+        var refused = Assert.Single(result.Diagnostics);
+        Assert.Equal(IsoXmlDiagnostics.CannotBeConverted, refused.Descriptor);
+        Assert.Contains("PNT00002.BIN", refused.Message, StringComparison.Ordinal);
+        Assert.NotNull(set.Files.Find("PNT00001.BIN"));
+    }
+
+    [Fact]
+    public async Task An_external_file_that_cannot_be_read_refuses_the_conversion()
+    {
+        var set = await Load(Root4 + """<XFR A="CTR00001" B="1"/>""");
+
+        var result = await set.ConvertAsync(IsoVersion.V3, cancellationToken: Ct);
+
+        Assert.Equal(
+            ["The external file 'CTR00001.XML' cannot be converted to ISOXML version 3: it cannot be read, so its elements cannot be converted"],
+            result.Diagnostics.Select(d => d.Message));
+        Assert.Equal(IsoVersion.V4, set.TaskData.VersionMajor);
+    }
+
+    [Fact]
+    public async Task Strict_refuses_a_conversion_with_errors_by_throwing()
+    {
+        var set = await Load(Root4 + """<TSK A="TSK1" G="5"/>""");
+
+        var thrown = await Assert.ThrowsAsync<IsoXmlDiagnosticsException>(
+            () => set.ConvertAsync(IsoVersion.V3, new ConversionOptions { Strict = true }, Ct));
+
+        Assert.Equal([IsoXmlDiagnostics.ValueNotInTargetVersion], thrown.Diagnostics.Select(d => d.Descriptor));
+        Assert.Equal(IsoVersion.V4, set.TaskData.VersionMajor);
+    }
+
+    [Fact]
+    public async Task A_coordinate_that_could_not_be_read_is_not_rounded()
+    {
+        var set = await Load(Root3 + """<PFD A="PFD1" C="North" D="1000"><PNT A="2" C="47.12345678901x" D="8.5"/></PFD>""");
+
+        var result = await set.ConvertAsync(IsoVersion.V4, cancellationToken: Ct);
+
+        Assert.DoesNotContain(result.Diagnostics, d => d.Descriptor == IsoXmlDiagnostics.CoordinatesRounded);
+        Assert.Contains("""C="47.12345678901x" """, await SavedXml(set), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_set_converted_to_version_3_and_back_fits_version_4()
+    {
+        var set = await Load(Root4 + """<CTR A="CTR1" B="Miller"/><TSK A="TSK1" C="CTR1" G="1"/>""");
+
+        _ = (await set.ConvertAsync(IsoVersion.V3, cancellationToken: Ct)).ThrowIfErrors();
+        var result = (await set.ConvertAsync(IsoVersion.V4, cancellationToken: Ct)).ThrowIfErrors();
+
+        Assert.Empty(result.Diagnostics);
+        Assert.Equal((IsoVersion.V4, (byte)3), (set.TaskData.VersionMajor, set.TaskData.VersionMinor));
+        await AssertFitsItsVersion(set);
+    }
+}

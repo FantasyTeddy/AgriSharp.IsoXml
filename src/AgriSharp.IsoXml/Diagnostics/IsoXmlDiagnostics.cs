@@ -700,4 +700,78 @@ public static class IsoXmlDiagnostics
         "DD Entity {0}: the field '{1}' is missing; the fields from '{2}' on are left empty",
         DiagnosticSeverity.Warning,
         DiagnosticCategory.DataDictionary);
+
+    /// <summary>
+    /// ISOX7001: converting to another version removes an element, an attribute or a file that the target version does
+    /// not define, e.g. a guidance group with its point files for version 3. Reported by
+    /// <see cref="TaskDataSet.ConvertAsync"/>; with <see cref="ConversionOptions.Strict"/> the conversion is refused
+    /// instead.
+    /// </summary>
+    public static DiagnosticDescriptor RemovedByConversion { get; } = new(
+        "ISOX7001",
+        "Removed by conversion",
+        "{0} is not defined in ISOXML version {1} and is removed",
+        DiagnosticSeverity.Warning,
+        DiagnosticCategory.Conversion);
+
+    /// <summary>
+    /// ISOX7002: converting to another version changes a value that the target version defines only in part: the flags
+    /// it does not define are cleared, e.g. the control source flag of device process data for version 3. Reported by
+    /// <see cref="TaskDataSet.ConvertAsync"/>; with <see cref="ConversionOptions.Strict"/> the conversion is refused
+    /// instead.
+    /// </summary>
+    public static DiagnosticDescriptor ValueChangedByConversion { get; } = new(
+        "ISOX7002",
+        "Value changed by conversion",
+        "{0} of {1} is {2}, which ISOXML version {3} does not fully define; it becomes {4}",
+        DiagnosticSeverity.Warning,
+        DiagnosticCategory.Conversion);
+
+    /// <summary>
+    /// ISOX7003: a value that the target version does not define, e.g. the task status Template for version 3. The
+    /// conversion does not choose another value: it is refused, and nothing changes. Set a value the target version
+    /// defines, or remove the element, and convert again. Reported by <see cref="TaskDataSet.ConvertAsync"/>.
+    /// </summary>
+    public static DiagnosticDescriptor ValueNotInTargetVersion { get; } = new(
+        "ISOX7003",
+        "Value not defined in the target version",
+        "{0} of {1} is {2}, which ISOXML version {3} does not define; set a value it defines, then convert",
+        DiagnosticSeverity.Error,
+        DiagnosticCategory.Conversion);
+
+    /// <summary>
+    /// ISOX7004: something that cannot be converted to the target version without an interpretation, e.g. an
+    /// allocation stamp with two positions, a structure label longer than version 3 allows, a point file holding points
+    /// of a type version 3 does not define, or an external file that cannot be read. The conversion is refused, and nothing changes. Reported by <see cref="TaskDataSet.ConvertAsync"/>.
+    /// </summary>
+    public static DiagnosticDescriptor CannotBeConverted { get; } = new(
+        "ISOX7004",
+        "Cannot be converted",
+        "{0} cannot be converted to ISOXML version {1}: {2}",
+        DiagnosticSeverity.Error,
+        DiagnosticCategory.Conversion);
+
+    /// <summary>
+    /// ISOX7005: converting to version 3, which has no binary point files, writes the points of a point file into the
+    /// task data and removes the file. Reported by <see cref="TaskDataSet.ConvertAsync"/>.
+    /// </summary>
+    public static DiagnosticDescriptor PointFileInlined { get; } = new(
+        "ISOX7005",
+        "Point file written inline",
+        "The {1} points of the point file '{0}' are written into the task data, as ISOXML version 3 has no point files",
+        DiagnosticSeverity.Info,
+        DiagnosticCategory.Conversion);
+
+    /// <summary>
+    /// ISOX7006: converting to version 4 rounds coordinates (of grids, points and positions) that were read with more
+    /// than the 9 fraction digits version 4 allows; 10^-9 degrees is about 0.1 mm, so this is information, and
+    /// <see cref="ConversionOptions.Strict"/> allows it. Reported by <see cref="TaskDataSet.ConvertAsync"/> once, at the
+    /// task data file, with the number of coordinates in all files of the set.
+    /// </summary>
+    public static DiagnosticDescriptor CoordinatesRounded { get; } = new(
+        "ISOX7006",
+        "Coordinates rounded",
+        "{0} coordinates with more than 9 fraction digits are rounded to 9, as ISOXML version 4 allows",
+        DiagnosticSeverity.Info,
+        DiagnosticCategory.Conversion);
 }

@@ -272,6 +272,12 @@ public abstract class IsoElement
     /// <summary>Reports values and child counts that the schema's restrictions do not allow.</summary>
     internal abstract void CheckStructure(IStructureReporter report);
 
+    /// <summary>Removes a child element from the list that holds it; whether it was a child.</summary>
+    internal abstract bool RemoveChild(IsoElement child);
+
+    /// <summary>Reports what converting to another version changes in the attributes and child counts.</summary>
+    internal abstract void PlanConversion(Conversion.IConversionReporter conversion);
+
     internal abstract IsoElement CreateEmpty();
 
     internal abstract void CopyAttributesTo(IsoElement target);

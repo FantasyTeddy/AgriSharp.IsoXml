@@ -63,6 +63,7 @@ internal static class ElementEmitter
         EmitChildren(c, e);
         EmitReferences(c, e);
         EmitStructureChecks(c, e);
+        EmitConversion(c, e);
         EmitClone(c, e);
 
         c.Close();
@@ -571,6 +572,103 @@ internal static class ElementEmitter
 
     private static string Literal(string text) => "@\"" + text.Replace("\"", "\"\"") + "\"";
 
+    /// <summary>The fraction digits that mean "any" (<c>IsoAttrAttribute.AnyFractionDigits</c>).</summary>
+    private const int MaxFractionDigits = 28;
+
+    private static void EmitConversion(CodeBuilder c, ElementModel e)
+    {
+        const string Conv = "global::AgriSharp.IsoXml.Conversion.IConversionReporter";
+        c.Open("internal override bool RemoveChild(" + Model + ".IsoElement child)");
+        c.Open("switch (child)");
+        foreach (var ch in e.Children)
+        {
+            c.Line("case " + ch.ElementType + " " + ch.FieldName + "Item: return " + ch.FieldName + "?.Remove(" + ch.FieldName + "Item) == true;");
+        }
+
+        c.Line("default: return false;");
+        c.Close();
+        c.Close();
+        c.Line();
+
+        c.Open("internal override void PlanConversion(" + Conv + " conversion)");
+        foreach (var a in e.Attributes)
+        {
+            var present = "(PresenceMask & " + a.Mask + ") != 0";
+            var isSet = a.NonNullable
+                ? "(" + present + " || GetRawValue(\"" + a.XmlName + "\") is not null)"
+                : "(" + a.FieldName + " is not null || GetRawValue(\"" + a.XmlName + "\") is not null)";
+            var name = "\"" + e.Code + "." + a.XmlName + "\"";
+            if (a.Since > 3)
+            {
+                // The whole attribute is newer than the target: it is removed, value and all.
+                var clear = a.NonNullable
+                    ? a.FieldName + " = " + (a.Kind == AttrKind.String ? "string.Empty" : "default") + "; PresenceMask &= ~" + a.Mask + ";"
+                    : a.FieldName + " = null;";
+                c.Open("if ((int)conversion.Target < " + Int(a.Since) + " && " + isSet + ")");
+                c.Line("conversion.RemovedAttribute(this, " + name + ", () => { " + clear + " ClearRawValue(\"" + a.XmlName + "\"); });");
+                c.Close();
+                continue;
+            }
+
+            if (a.Kind == AttrKind.Enum)
+            {
+                var conv = "global::" + a.Converter;
+                var v = "e_" + a.XmlName;
+                var value = v + ".ToString() + \" (\" + " + conv + ".Format(" + v + ") + \")\"";
+                c.Open(a.NonNullable
+                    ? "if (" + present + " && " + a.FieldName + " is var " + v + ")"
+                    : "if (" + a.FieldName + " is { } " + v + ")");
+                c.Open("if (" + conv + ".GetSince(" + v + ") > conversion.Target)");
+                var restricted = "r_" + a.XmlName;
+                c.Line("var " + restricted + " = " + conv + ".Restrict(" + v + ", conversion.Target);");
+                c.Line("conversion.NewerValue(this, " + name + ", " + value + ", " + conv + ".IsFlags ? " + restricted + ".ToString() + \" (\" + " + conv + ".Format(" + restricted
+                    + ") + \")\" : null, () => { " + a.FieldName + " = " + restricted + "; ClearRawValue(\"" + a.XmlName + "\"); });");
+                c.Close();
+                c.Open("if (" + conv + ".GetUntil(" + v + ") is { } until_" + a.XmlName + " && until_" + a.XmlName + " < conversion.Target)");
+                c.Line("conversion.RemovedValue(this, " + name + ", " + value + ");");
+                c.Close();
+                c.Close();
+            }
+
+            if (a.Kind == AttrKind.StructureLabel)
+            {
+                // The lengths each version allows are the plan's to check.
+                c.Open(a.NonNullable ? "if (" + present + ")" : "if (" + a.FieldName + " is not null)");
+                c.Line("conversion.StructureLabel(this, " + name + ", " + a.FieldName + ".Length);");
+                c.Close();
+            }
+
+            if (a.FractionDigits >= 0 && a.FractionDigits < MaxFractionDigits)
+            {
+                // A typed value read with more fraction digits than the attribute allows; version 3 does not limit them.
+                var typed = a.NonNullable ? present : a.FieldName + " is not null";
+                c.Open("if (" + typed + " && GetRawValue(\"" + a.XmlName + "\") is { } raw_" + a.XmlName + ")");
+                c.Line("conversion.FractionDigits(this, \"" + a.XmlName + "\", raw_" + a.XmlName + ", " + Int(a.FractionDigits) + ");");
+                c.Close();
+            }
+
+            if (a.EmptySince > 3)
+            {
+                c.Open("if ((int)conversion.Target < " + Int(a.EmptySince) + " && " + a.FieldName + " is null && GetRawValue(\"" + a.XmlName + "\") is { Length: 0 })");
+                c.Line("conversion.EmptyValue(this, " + name + ", (" + Version + ")" + a.EmptySince + ");");
+                c.Close();
+            }
+        }
+
+        // Child counts that differ between the versions.
+        foreach (var ch in e.Children.Where(ch => ch.MinV3 >= 0 || ch.MaxV3 >= 0))
+        {
+            var minV3 = ch.MinV3 >= 0 ? ch.MinV3 : ch.Min;
+            var maxV3 = ch.MaxV3 >= 0 ? ch.MaxV3 : ch.Max;
+            c.Line("conversion.ChildCount(this, \"" + ch.Code + "\", (global::System.Collections.Generic.IReadOnlyList<" + Model + ".IsoElement>?)" + ch.FieldName
+                + " ?? global::System.Array.Empty<" + Model + ".IsoElement>(), conversion.Target < " + Version + ".V4 ? " + Int(minV3) + " : " + Int(ch.Min)
+                + ", conversion.Target < " + Version + ".V4 ? " + Int(maxV3) + " : " + Int(ch.Max) + ");");
+        }
+
+        c.Close();
+        c.Line();
+    }
+
     private static void EmitClone(CodeBuilder c, ElementModel e)
     {
         c.Line("internal override " + Model + ".IsoElement CreateEmpty() => new " + e.ClassName + "();");
@@ -636,6 +734,10 @@ internal static class EnumEmitter
 
     private static void EmitValueChecks(CodeBuilder c, EnumModel e)
     {
+        c.Line("public const bool IsFlags = false;");
+        c.Line();
+        c.Line("public static " + e.FullName + " Restrict(" + e.FullName + " value, global::AgriSharp.IsoXml.IsoVersion version) => value;");
+        c.Line();
         c.Open("public static bool IsDefined(" + e.FullName + " value)");
         c.Open("switch (value)");
         foreach (var m in e.Members)
@@ -685,6 +787,21 @@ internal static class EnumEmitter
     {
         var mask = e.Members.Aggregate(0UL, (m, member) => m | Bits(member));
         c.Line("public static bool IsDefined(" + e.FullName + " value) => ((ulong)value & ~" + Hex(mask) + ") == 0;");
+        c.Line();
+        c.Line("public const bool IsFlags = true;");
+        c.Line();
+
+        // The value without the bits that a later version than the given one introduced.
+        c.Open("public static " + e.FullName + " Restrict(" + e.FullName + " value, global::AgriSharp.IsoXml.IsoVersion version)");
+        foreach (var m in e.Members.Where(m => m.Since > 3 && Bits(m) != 0))
+        {
+            c.Open("if (version < (global::AgriSharp.IsoXml.IsoVersion)" + m.Since + ")");
+            c.Line("value = (" + e.FullName + ")((ulong)value & ~" + Hex(Bits(m)) + ");");
+            c.Close();
+        }
+
+        c.Line("return value;");
+        c.Close();
         c.Line();
 
         c.Open("public static global::AgriSharp.IsoXml.IsoVersion GetSince(" + e.FullName + " value)");

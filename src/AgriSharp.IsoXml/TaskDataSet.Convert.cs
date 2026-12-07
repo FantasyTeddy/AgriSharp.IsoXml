@@ -1,0 +1,363 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using AgriSharp.IsoXml.Conversion;
+using AgriSharp.IsoXml.Diagnostics;
+using AgriSharp.IsoXml.Geometry;
+using AgriSharp.IsoXml.Model;
+using AgriSharp.IsoXml.Serialization;
+
+namespace AgriSharp.IsoXml;
+
+public sealed partial class TaskDataSet
+{
+    /// <summary>
+    /// Converts the set to another ISOXML version, in place: what means the same in both versions is changed, and what
+    /// would need an interpretation is refused; e.g. <c>var result = await set.ConvertAsync(IsoVersion.V3);</c>.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The differences are those of the schemas (TaskFile V3-3 and V4-3). Converting to version 3 removes the elements
+    /// and attributes that only version 4 defines (attached files with the files they name, base stations, control
+    /// assignments, guidance with its point files, product relations, task controller capabilities, the link list, IDs
+    /// of polygons, line strings and points, and others), each reported as <see cref="IsoXmlDiagnostics.RemovedByConversion"/>;
+    /// clears the control source flag of device process data (<see cref="IsoXmlDiagnostics.ValueChangedByConversion"/>);
+    /// and writes the points of binary point files into the task data (<see cref="IsoXmlDiagnostics.PointFileInlined"/>).
+    /// Converting to version 4 rounds coordinates read with more than 9 fraction digits
+    /// (<see cref="IsoXmlDiagnostics.CoordinatesRounded"/>). The version becomes <paramref name="version"/>.3.
+    /// </para>
+    /// <para>
+    /// A value the target version does not define, such as the task status <see cref="IsoTaskStatus.Template"/> for
+    /// version 3, is not replaced by another: it is reported (<see cref="IsoXmlDiagnostics.ValueNotInTargetVersion"/>),
+    /// and so is anything else that cannot be converted (<see cref="IsoXmlDiagnostics.CannotBeConverted"/>), such as an
+    /// allocation stamp with two positions or an external file that cannot be read. Then nothing changes, and the other
+    /// diagnostics describe what the conversion would change: set a value the target version defines, or remove the
+    /// element, and convert again. To keep the set as it is, convert a copy, e.g. one saved to a
+    /// <see cref="Storage.MemoryTaskDataStore"/> and loaded again.
+    /// </para>
+    /// <para>
+    /// To see what a conversion would change before changing anything, convert with
+    /// <see cref="ConversionOptions.Strict"/>: if it would lose content, it throws an
+    /// <see cref="IsoXmlDiagnosticsException"/> with all diagnostics, and the set is unchanged; or convert a copy.
+    /// </para>
+    /// <para>
+    /// Content the library does not know, TimeLogs and grids are not changed. Converting to the set's own version
+    /// changes nothing. Do not change the set while the conversion runs: it reads the point files before it changes
+    /// anything.
+    /// </para>
+    /// </remarks>
+    /// <param name="version">The version to convert to: <see cref="IsoVersion.V3"/> or <see cref="IsoVersion.V4"/>.</param>
+    /// <param name="options">The options, or <see langword="null"/> for the defaults.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>What changed, or why nothing did.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="version"/> is not 3 or 4.</exception>
+    /// <exception cref="IsoXmlDiagnosticsException">
+    /// <see cref="ConversionOptions.Strict"/> is set and the conversion would lose content or is refused; nothing changed.
+    /// </exception>
+    /// <exception cref="IsoXmlLimitExceededException">A point file is larger than <see cref="LoadOptions.MaxSetSize"/> allows; nothing changed.</exception>
+    /// <exception cref="System.IO.IOException">A point file cannot be read; nothing changed.</exception>
+    /// <exception cref="UnauthorizedAccessException">A point file cannot be read, as access to it is denied; nothing changed.</exception>
+    /// <exception cref="InvalidOperationException">The set was loaded from a stream that is now closed.</exception>
+    /// <seealso cref="ConversionOptions"/>
+    public async Task<ConversionResult> ConvertAsync(IsoVersion version, ConversionOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        if (version is not (IsoVersion.V3 or IsoVersion.V4))
+        {
+            throw new ArgumentOutOfRangeException(nameof(version), version, "A set can be converted to version 3 or 4.");
+        }
+
+        options ??= ConversionOptions.Default;
+        if (TaskData.VersionMajor == version)
+        {
+            return new ConversionResult([]);
+        }
+
+        var inlined = version < IsoVersion.V4
+            ? await ReadPointFilesAsync(version, cancellationToken).ConfigureAwait(false)
+            : new Dictionary<IsoPoint, InlinedPoints>(PlacementSnapshot.ReferenceComparer.Instance);
+        var plan = new ConversionPlan(
+            version, TaskDataFileName, _placement.Snapshot(string.Empty), p => inlined.TryGetValue(p, out var points) && !points.Failed ? points.Points.Count : 1);
+        PlanSet(plan, inlined);
+
+        if (options.Strict && plan.Diagnostics.Any(d => d.Severity != DiagnosticSeverity.Info))
+        {
+            throw new IsoXmlDiagnosticsException("Converting the task data set would lose content or is not possible; nothing changed.", plan.Diagnostics);
+        }
+
+        if (!plan.IsRefused)
+        {
+            foreach (var action in plan.Actions)
+            {
+                action();
+            }
+
+            TaskData.VersionMajor = version;
+            TaskData.VersionMinor = 3;
+        }
+
+        return new ConversionResult(plan.Diagnostics);
+    }
+
+    private void PlanSet(ConversionPlan plan, Dictionary<IsoPoint, InlinedPoints> inlined)
+    {
+        foreach (var file in _placement.Files.Where(f => !f.IsReadable))
+        {
+            plan.Refuse(new DiagnosticLocation(file.FileName), $"The external file '{file.FileName}'", "it cannot be read, so its elements cannot be converted");
+        }
+
+        var removesLinkList = plan.Target < IsoVersion.V4 && (_linkList is not null || _linkListUnreadable is not null);
+        if (removesLinkList)
+        {
+            var path = LinkListPath();
+            plan.Report(IsoXmlDiagnostics.RemovedByConversion, new DiagnosticLocation(path), $"The link list '{path}'", (int)plan.Target);
+            plan.Add(() => LinkList = null);
+        }
+
+        TaskData.PlanConversion(plan);
+        PlanChildren(plan, TaskData, inlined, removesLinkList);
+
+        if (plan.RoundedCount > 0)
+        {
+            plan.Report(IsoXmlDiagnostics.CoordinatesRounded, new DiagnosticLocation(TaskDataFileName), plan.RoundedCount);
+        }
+    }
+
+    private void PlanChildren(ConversionPlan plan, IsoElement element, Dictionary<IsoPoint, InlinedPoints> inlined, bool removesLinkList)
+    {
+        foreach (var child in element.GetChildElements().ToList())
+        {
+            if (child.ElementSince > plan.Target)
+            {
+                PlanRemoval(plan, child, removesLinkList);
+                continue;
+            }
+
+            if (child is IsoPoint { IsPointFile: true } point && inlined.TryGetValue(point, out var points))
+            {
+                PlanInlining(plan, point, points);
+                continue;
+            }
+
+            child.PlanConversion(plan);
+            PlanChildren(plan, child, inlined, removesLinkList);
+        }
+    }
+
+    /// <summary>Plans removing an element that the target version does not define, with the files only it names.</summary>
+    private void PlanRemoval(ConversionPlan plan, IsoElement element, bool removesLinkList)
+    {
+        if (element is IsoAttachedFile attached)
+        {
+            if (removesLinkList && IsLinkListName(attached.FileNameWithExtension))
+            {
+                // Removed with the link list it announces.
+                return;
+            }
+
+            plan.RemoveElement(element, $"Element {ElementLocation.Describe(element)} '{attached.FileNameWithExtension}', with its file,");
+            if (FindReferencedFile(attached.FileNameWithExtension) is { } file)
+            {
+                plan.Add(() => RemoveFile(file.RelativePath));
+            }
+
+            return;
+        }
+
+        // The point files of the points it holds, such as those of guidance patterns: version 3 has none, so every
+        // point file left in the set is written inline and removed, and these are not used any more.
+        var pointFiles = Descendants(element)
+            .OfType<IsoPoint>()
+            .Where(p => p.IsPointFile)
+            .Select(p => FindReferencedFile(p.FileName + ".BIN"))
+            .OfType<SetFile>()
+            .Distinct()
+            .ToList();
+        var files = pointFiles.Count switch
+        {
+            0 => string.Empty,
+            1 => $", with the point file '{pointFiles[0].RelativePath}',",
+            _ => $", with the point files {string.Join(", ", pointFiles.Select(f => $"'{f.RelativePath}'"))},",
+        };
+        plan.RemoveElement(element, $"Element {ElementLocation.Describe(element)}{files}");
+        foreach (var file in pointFiles)
+        {
+            plan.Add(() => RemoveFile(file.RelativePath));
+        }
+    }
+
+    private void PlanInlining(ConversionPlan plan, IsoPoint point, InlinedPoints points)
+    {
+        var location = plan.LocationOf(point);
+        var fileName = point.FileName + ".BIN";
+        if (points.Failed)
+        {
+            // The list could not be read: reported once, with its first point file.
+            if (points.Failure is { } failure)
+            {
+                plan.Refuse(failure.Location ?? location, ElementLocation.Describe(point), failure.Reason);
+            }
+
+            return;
+        }
+
+        plan.Diagnostics.AddRange(points.Problems);
+        // The library cannot change the points of a point file: the point that names it is replaced or removed.
+        var newerTypes = points.Points.Select(p => p.Type).OfType<IsoPointType>().Distinct().Where(t => IsoPointTypeConverter.GetSince(t) > plan.Target).ToList();
+        if (newerTypes.Count > 0)
+        {
+            var types = string.Join(", ", newerTypes.Select(t => $"{t} ({IsoPointTypeConverter.Format(t)})"));
+            plan.Refuse(
+                point,
+                $"its point file '{fileName}' holds points of type {types}, which version {(int)plan.Target} does not define; replace it with points of a type it defines, or remove it");
+        }
+
+        if (points.Points.Any(p => p.Type is null))
+        {
+            plan.Refuse(location, $"A point of the point file '{fileName}'", "it has no type, which version 3 requires");
+        }
+
+        // What the point that names the file holds besides its points: they replace it.
+        if (point.Id is not null)
+        {
+            plan.Report(IsoXmlDiagnostics.RemovedByConversion, location, $"Attribute PNT.G of {ElementLocation.Describe(point)}", (int)plan.Target);
+        }
+
+        if (point.GetUnknownAttributes().Count > 0 || point.GetUnknownElements().Count > 0)
+        {
+            plan.Report(IsoXmlDiagnostics.RemovedByConversion, location, $"Unknown content of {ElementLocation.Describe(point)}", (int)plan.Target);
+        }
+
+        if (points.HasAccuracies)
+        {
+            plan.Report(IsoXmlDiagnostics.RemovedByConversion, location, $"The accuracies (PNT.H, PNT.I) of the points of the point file '{fileName}'", (int)plan.Target);
+        }
+
+        plan.Report(IsoXmlDiagnostics.PointFileInlined, location, fileName, points.Points.Count);
+        var list = points.List;
+        plan.Add(() =>
+        {
+            var index = list.IndexOf(point);
+            if (index < 0)
+            {
+                return;
+            }
+
+            list.RemoveAt(index);
+            foreach (var inlinedPoint in points.Points)
+            {
+                list.Insert(index++, inlinedPoint);
+            }
+
+            if (FindReferencedFile(fileName) is { } file)
+            {
+                _ = RemoveFile(file.RelativePath);
+            }
+        });
+    }
+
+    /// <summary>Reads the points of every point file that the conversion to version 3 writes into the task data.</summary>
+    private async Task<Dictionary<IsoPoint, InlinedPoints>> ReadPointFilesAsync(IsoVersion target, CancellationToken cancellationToken)
+    {
+        var inlined = new Dictionary<IsoPoint, InlinedPoints>(PlacementSnapshot.ReferenceComparer.Instance);
+        foreach (var list in PointListsOf(TaskData, target))
+        {
+            var pointFiles = list.Where(p => p.IsPointFile).ToList();
+            if (pointFiles.Count == 0)
+            {
+                continue;
+            }
+
+            PointList read;
+            try
+            {
+                read = await ReadPointsAsync(list, cancellationToken).ConfigureAwait(false);
+            }
+            catch (IsoXmlFormatException e)
+            {
+                // Reported once, with the first point file of the list.
+                var failure = new ReadFailure(e.Location, e.Message.TrimEnd('.'));
+                foreach (var point in pointFiles)
+                {
+                    inlined[point] = new InlinedPoints(list, [], [], false, ReferenceEquals(point, pointFiles[0]) ? failure : null, Failed: true);
+                }
+
+                continue;
+            }
+
+            // Problems reading the list are reported once, with its first point file.
+            var problems = read.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error).ToList();
+            foreach (var point in pointFiles)
+            {
+                var records = Enumerable.Range(0, read.Count).Where(i => ReferenceEquals(read.SourceOf(i), point)).Select(i => read[i]).ToList();
+                inlined[point] = new InlinedPoints(
+                    list,
+                    records.Select(r => new IsoPoint
+                    {
+                        Type = r.Type,
+                        Designator = point.Designator,
+                        Latitude = r.Latitude,
+                        Longitude = r.Longitude,
+                        Height = r.Height,
+                        Colour = r.Colour,
+                    }).ToList(),
+                    problems.ToList(),
+                    records.Any(r => r.HorizontalAccuracy is not null || r.VerticalAccuracy is not null),
+                    null,
+                    Failed: false);
+                problems.Clear();
+            }
+        }
+
+        return inlined;
+    }
+
+    /// <summary>The point lists of line strings and partfields, outside elements the target version does not define.</summary>
+    private static IEnumerable<IsoList<IsoPoint>> PointListsOf(IsoElement element, IsoVersion target)
+    {
+        foreach (var child in element.GetChildElements())
+        {
+            if (child.ElementSince > target)
+            {
+                continue;
+            }
+
+            if (child is IsoLineString lineString)
+            {
+                yield return lineString.Points;
+            }
+            else if (child is IsoPartfield partfield)
+            {
+                yield return partfield.Points;
+            }
+
+            foreach (var list in PointListsOf(child, target))
+            {
+                yield return list;
+            }
+        }
+    }
+
+    private static IEnumerable<IsoElement> Descendants(IsoElement element)
+    {
+        foreach (var child in element.GetChildElements())
+        {
+            yield return child;
+            foreach (var descendant in Descendants(child))
+            {
+                yield return descendant;
+            }
+        }
+    }
+
+    /// <summary>Why the point files of a list cannot be read, and where.</summary>
+    private sealed record ReadFailure(DiagnosticLocation? Location, string Reason);
+
+    /// <summary>
+    /// The points that replace a point file in its list, and the problems reading it. <see cref="Failed"/>: the list
+    /// could not be read; its <see cref="Failure"/> is reported with its first point file.
+    /// </summary>
+    private sealed record InlinedPoints(
+        IsoList<IsoPoint> List, List<IsoPoint> Points, List<Diagnostic> Problems, bool HasAccuracies, ReadFailure? Failure, bool Failed);
+}

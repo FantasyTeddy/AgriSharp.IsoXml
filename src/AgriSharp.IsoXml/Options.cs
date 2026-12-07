@@ -103,6 +103,21 @@ public sealed record SaveOptions
     public bool Strict { get; init; }
 }
 
+/// <summary>Options for converting a task data set to another version with <c>TaskDataSet.ConvertAsync</c>.</summary>
+public sealed record ConversionOptions
+{
+    /// <summary>The default options.</summary>
+    public static ConversionOptions Default { get; } = new();
+
+    /// <summary>
+    /// Whether to refuse a conversion that loses content: one that removes or changes anything
+    /// (<see cref="Diagnostics.DiagnosticSeverity.Warning"/>), not only one that cannot be done
+    /// (<see cref="Diagnostics.DiagnosticSeverity.Error"/>). It then throws <see cref="IsoXmlDiagnosticsException"/> with
+    /// all diagnostics, and nothing changes.
+    /// </summary>
+    public bool Strict { get; init; }
+}
+
 /// <summary>Options for checking a task data set with <c>TaskDataSet.Validate</c>.</summary>
 public sealed record ValidationOptions
 {

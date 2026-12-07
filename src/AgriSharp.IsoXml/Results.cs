@@ -69,6 +69,29 @@ public sealed class SaveResult : IsoXmlResult
     }
 }
 
+/// <summary>
+/// The result of converting a task data set with <c>TaskDataSet.ConvertAsync</c>: what changed, or with errors, why
+/// nothing did. With errors, the other diagnostics describe what the conversion would change once the errors are
+/// resolved; nothing of it has changed.
+/// </summary>
+public sealed class ConversionResult : IsoXmlResult
+{
+    internal ConversionResult(IReadOnlyList<Diagnostic> diagnostics)
+        : base(diagnostics)
+    {
+    }
+
+    /// <summary>
+    /// Throws an <see cref="IsoXmlDiagnosticsException"/> if the conversion was refused (it reported errors, and nothing
+    /// changed); otherwise returns this result.
+    /// </summary>
+    public ConversionResult ThrowIfErrors()
+    {
+        ThrowIfErrorsCore("Converting the task data set");
+        return this;
+    }
+}
+
 /// <summary>The result of checking a task data set with <c>TaskDataSet.Validate</c>.</summary>
 public sealed class ValidationResult : IsoXmlResult
 {

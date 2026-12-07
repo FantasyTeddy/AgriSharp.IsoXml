@@ -134,6 +134,46 @@ public sealed class RealWorldTests
         Assert.All(withoutValidation.Paths, p => Assert.Equal(withoutValidation.GetFile(p), afterValidation.GetFile(p)));
     }
 
+    [Theory]
+    [MemberData(nameof(Sets))]
+    public async Task Converting_a_public_set_gives_a_set_that_fits_the_target_version_or_changes_nothing(string id)
+    {
+        await TestFiles.RequireAsync();
+        var set = TestSet.All.Single(s => s.Id == id);
+        LoadResult loaded;
+        try
+        {
+            loaded = await TaskDataSet.LoadAsync(set.LoadPath, cancellationToken: Ct);
+        }
+        catch (Exception e) when (e is IsoXmlException or IOException or InvalidDataException)
+        {
+            return;
+        }
+
+        var converted = loaded.TaskDataSet;
+        var target = converted.TaskData.VersionMajor == IsoVersion.V4 ? IsoVersion.V3 : IsoVersion.V4;
+        var before = new MemoryTaskDataStore();
+        _ = await converted.SaveAsync(before, cancellationToken: Ct);
+
+        var result = await converted.ConvertAsync(target, cancellationToken: Ct);
+
+        var after = new MemoryTaskDataStore();
+        var saved = await converted.SaveAsync(after, cancellationToken: Ct);
+        if (result.HasErrors)
+        {
+            // Refused: nothing changed.
+            Assert.Equal(before.Paths.OrderBy(p => p, StringComparer.Ordinal), after.Paths.OrderBy(p => p, StringComparer.Ordinal));
+            Assert.All(before.Paths, p => Assert.Equal(before.GetFile(p), after.GetFile(p)));
+            return;
+        }
+
+        // Converted: nothing remains that the target version lacks.
+        string[] versionCodes = ["ISOX1006", "ISOX1009", "ISOX1013"];
+        Assert.Equal(target, converted.TaskData.VersionMajor);
+        Assert.DoesNotContain(saved.Diagnostics, d => versionCodes.Contains(d.Code));
+        Assert.DoesNotContain(converted.Validate().Diagnostics, d => versionCodes.Contains(d.Code));
+    }
+
     private static async Task AssertGridsMatchTheReaderAsync(TaskDataSet set, ValidationResult validation)
     {
         var grids = set.TaskData.Tasks.SelectMany(t => t.Grids.Select(g => (Task: t, Grid: g))).ToList();
