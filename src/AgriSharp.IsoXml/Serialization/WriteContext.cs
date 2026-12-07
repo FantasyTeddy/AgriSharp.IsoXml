@@ -119,14 +119,14 @@ internal static class ElementLocation
         }
 
         segments.Reverse();
-        var id = (element as IIsoIdentifiable)?.Id;
+        var id = element.ReferenceId;
         return new DiagnosticLocation(filePath, ElementPath: string.Join("/", segments), ElementId: id);
     }
 
     public static string Describe(IsoElement element)
     {
         var sb = new StringBuilder(element.ElementCode);
-        if (element is IIsoIdentifiable { Id: { } id })
+        if (element.ReferenceId is { } id)
         {
             sb.Append(' ').Append(id.ToString());
         }

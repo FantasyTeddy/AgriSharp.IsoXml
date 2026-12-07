@@ -28,6 +28,9 @@ namespace AgriSharp.IsoXml;
 /// <see cref="Files"/>.
 /// </para>
 /// <para>
+/// The link list (<c>LINKLIST.XML</c>) is <see cref="LinkList"/>, not one of <see cref="Files"/>.
+/// </para>
+/// <para>
 /// A set is saved as a folder or a zip archive with <c>TASKDATA.XML</c> at its root, next to the other files, or as
 /// a single XML file without them, into which the elements of external files are merged. Saving to the folder, XML file or zip file the set was loaded from updates it
 /// instead, keeping its layout and every file that is not part of the set; <see cref="SaveAsync(SaveOptions?, System.Threading.CancellationToken)"/>

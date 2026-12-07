@@ -182,9 +182,9 @@ internal static class ValueReader
 
     /// <summary>Reads a reference as unresolved; it is resolved once the whole document is read.</summary>
     public static Ref<T>? ReadRef<T>(IsoElement e, string attribute, string text, ReadContext context)
-        where T : IsoElement, IIsoIdentifiable
+        where T : IsoElement
     {
-        if (IsoId.TryParse(text, out var id))
+        if (IsoId.TryParse(text, out var id) && (typeof(T) != typeof(IsoElement) || LinkTargets.IsLinkable(id.TypeCode)))
         {
             ReadContext.KeepRawIfDifferent(e, attribute, text, id.ToString());
             return Ref.Unresolved<T>(id);
@@ -395,7 +395,7 @@ internal static class ValueWriter
     }
 
     public static bool WriteRef<T>(XmlWriter writer, IsoElement e, string attribute, Ref<T>? reference, bool required, WriteContext context)
-        where T : IsoElement, IIsoIdentifiable
+        where T : IsoElement
     {
         if (reference is null)
         {
@@ -409,7 +409,7 @@ internal static class ValueWriter
             // references that matched only numerically unchanged); otherwise spell the ID like the target's
             // own ID attribute is written.
             var raw = context.Preserve ? e.GetRawValue(attribute) : null;
-            text = raw is not null && target.Id is { } targetId && IsoId.TryParse(raw, out var rawId) && rawId == targetId
+            text = raw is not null && target.ReferenceId is { } targetId && IsoId.TryParse(raw, out var rawId) && rawId == targetId
                 ? raw
                 : target.FormatIdForReference(context.Preserve);
             if (text is null)

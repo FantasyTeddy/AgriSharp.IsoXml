@@ -11,12 +11,18 @@ namespace AgriSharp.IsoXml;
 
 public sealed partial class TaskDataSet
 {
-    /// <summary>The files of the set, in the order they were loaded or added.</summary>
-    internal IReadOnlyList<SetFile> SetFiles => _files;
+    /// <summary>The files of the set that <see cref="Files"/> lists, in the order they were loaded or added.</summary>
+    internal IReadOnlyList<SetFile> SetFiles => _files.Where(f => !f.IsHidden).ToList();
 
-    /// <summary>Finds another file of the set by name, ignoring case, as file names in task data are matched.</summary>
+    /// <summary>
+    /// Finds another file of the set by name, ignoring case, as file names in task data are matched; also the link list's,
+    /// which <see cref="Files"/> does not list.
+    /// </summary>
     internal SetFile? FindFile(string name) =>
         _files.FirstOrDefault(f => string.Equals(f.RelativePath, name, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Finds a file that <see cref="Files"/> lists by name, ignoring case.</summary>
+    internal SetFile? FindListedFile(string name) => FindFile(name) is { IsHidden: false } file ? file : null;
 
     /// <summary>
     /// The public description of a file as it is now. A file read from a folder declares no size, as it may still grow,
@@ -37,7 +43,7 @@ public sealed partial class TaskDataSet
     /// <summary>Removes a file; one that was loaded with the set is deleted when the set is saved back to its source.</summary>
     internal bool RemoveFile(string name)
     {
-        var file = FindFile(name);
+        var file = FindListedFile(name);
         if (file is null)
         {
             return false;
@@ -134,6 +140,11 @@ public sealed partial class TaskDataSet
             return notInSet;
         }
 
+        if (IsLinkListName(name))
+        {
+            return $"'{name}' is the name of the link list, which is written from TaskDataSet.LinkList.";
+        }
+
         if (IsExternalFileName(name))
         {
             return $"'{name}' is the name of an external file of the set, which is written from TaskData (see TaskDataSet.ExternalFiles).";
@@ -221,6 +232,9 @@ internal sealed class SetFile
 
     /// <summary>The length the source declares, checked whenever the file is read; <see langword="null"/> if unknown.</summary>
     public long? DeclaredLength { get; set; }
+
+    /// <summary>Whether <see cref="TaskDataSet.Files"/> does not list the file: the link list's.</summary>
+    public bool IsHidden { get; set; }
 
     /// <summary>The content given in memory, if any.</summary>
     public ArraySegment<byte>? Content { get; private set; }

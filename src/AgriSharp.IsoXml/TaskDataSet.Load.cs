@@ -194,10 +194,6 @@ public sealed partial class TaskDataSet
             cancellationToken).ConfigureAwait(false);
         MergeExternalFiles(placement);
 
-        // References are resolved once for the whole set, so that all its XML files take part.
-        var snapshot = placement.Snapshot(folderOfTaskData);
-        ReferenceResolver.Resolve(parsed.Root, diagnostics, taskDataFile.Path, snapshot);
-
         if (namesNextTo is not null)
         {
             files = ReferencedFilesNextTo(parsed.Root, namesNextTo);
@@ -209,12 +205,30 @@ public sealed partial class TaskDataSet
             }
         }
 
+        var (linkList, linkListUnreadable, linkListBytes) = await LoadLinkListAsync(source, files, options, diagnostics, replacedText, cancellationToken)
+            .ConfigureAwait(false);
+
+        // References are resolved once for the whole set, so that all its XML files take part.
+        var snapshot = placement.Snapshot(folderOfTaskData);
+        ReferenceResolver.Resolve(
+            parsed.Root,
+            diagnostics,
+            taskDataFile.Path,
+            snapshot,
+            linkList is null ? null : (linkList, files.First(f => f.IsHidden).SourcePath));
+
+        // The link list was read already: detaching keeps those bytes instead of reading it again.
+        var preloaded = linkListBytes is { } read ? (files.First(f => f.IsHidden), read) : ((SetFile, ArraySegment<byte>)?)null;
         var readFrom = options.Detach
-            ? await DetachAsync(source, files, options.MaxSetSize - bytes.Count - externalBytes, diagnostics, cancellationToken).ConfigureAwait(false)
+            ? await DetachAsync(
+                source, files, preloaded, options.MaxSetSize - bytes.Count - externalBytes - (linkListBytes?.Count ?? 0), diagnostics, cancellationToken)
+                .ConfigureAwait(false)
             : source;
 
         var set = new TaskDataSet(parsed.Root, readFrom, source, taskDataFile.Path, files, options.MaxSetSize, placement);
         set._replacedText.AddRange(replacedText);
+        set._linkList = linkList;
+        set._linkListUnreadable = linkListUnreadable;
         if (namesNextTo is not null)
         {
             set._namesNotInSet = namesNextTo.Where(n => !files.Any(f => string.Equals(f.RelativePath, n, StringComparison.Ordinal))).ToList();
@@ -461,15 +475,27 @@ public sealed partial class TaskDataSet
     /// or cannot be read, is marked unavailable and reported, as a partial failure.
     /// </summary>
     private static async Task<MemoryTaskDataStore> DetachAsync(
-        ITaskDataSource source, List<SetFile> files, long budget, List<Diagnostic> diagnostics, CancellationToken cancellationToken)
+        ITaskDataSource source,
+        List<SetFile> files,
+        (SetFile File, ArraySegment<byte> Content)? preloaded,
+        long budget,
+        List<Diagnostic> diagnostics,
+        CancellationToken cancellationToken)
     {
         var store = new MemoryTaskDataStore();
+        if (preloaded is { } known)
+        {
+            store.SetFile(known.File.RelativePath, known.Content);
+            known.File.SourcePath = known.File.RelativePath;
+            known.File.DeclaredLength = known.Content.Count;
+        }
+
         var sizeBudget = new SizeBudget(budget, "LoadOptions.MaxSetSize");
         var (max, maxName) = CountingReadStream.InMemoryLimit(long.MaxValue, "LoadOptions.MaxSetSize");
         var session = await Batch.BeginAsync(source, cancellationToken).ConfigureAwait(false);
         try
         {
-            foreach (var file in files)
+            foreach (var file in files.Where(f => !ReferenceEquals(f, preloaded?.File)))
             {
                 var remainingBefore = sizeBudget.Remaining;
                 try

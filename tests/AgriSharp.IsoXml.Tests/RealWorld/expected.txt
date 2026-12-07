@@ -4,6 +4,7 @@
 [isoxml-dotnet/CodingData/Partfields]
 
 [isoxml-dotnet/ExternalFiles/AFE.zip]
+load ISOX1001 Invalid attribute value x7  # LINKLIST.XML links GRD and TLG names, which the pattern of LNK.A does not list; kept as written
 load ISOX5018 Invalid external file name  # XFR names AFE00000; no agreed schema copy allows AFE external files
 timelog ISOX5022 TimeLog records with the same time x3  # records repeat a time, as real recordings do
 
@@ -192,9 +193,11 @@ save ISOX1006 Not defined in this version x163  # a version 3 file with point ty
 load ISOX1003 Unknown attribute x21  # vendor attributes; kept
 
 [isoxml-py/v4/deutz_export]
+load ISOX1005 Missing required attribute  # the LGP of LINKLIST.XML has no LinkGroupId (A)
 load ISOX1003 Unknown attribute x11  # vendor attributes; kept
 load ISOX1004 Unknown element x2  # vendor elements; kept
 load ISOX5018 Invalid external file name  # XFR names TCC00000; the schema's name pattern has no TCC (real Deutz-Fahr export)
+save ISOX1005 Missing required attribute  # the LGP still has no LinkGroupId
 
 [isoxml-py/v4/farmdoc/fertilizer_map_1]
 

@@ -4,7 +4,7 @@ namespace AgriSharp.IsoXml.Model;
 
 /// <summary>
 /// A file attached to the task data (<c>AFE</c>, version 4), e.g. <c>LINKLIST.XML</c>. The file is in
-/// <see cref="TaskDataSet.Files"/>.
+/// <see cref="TaskDataSet.Files"/>, except the link list, which is <see cref="TaskDataSet.LinkList"/>.
 /// </summary>
 [IsoElement("AFE", Since = IsoVersion.V4)]
 public sealed partial class IsoAttachedFile : IsoElement, IStatesFileLength

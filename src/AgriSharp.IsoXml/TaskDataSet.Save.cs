@@ -428,6 +428,7 @@ public sealed partial class TaskDataSet
     /// <param name="keepsUnavailable">Whether the save goes over the own source, where unavailable files are kept unchanged.</param>
     private (SavePlan Plan, List<Diagnostic> Diagnostics) PrepareSave(SaveOptions options, bool xmlOnly, bool keepsUnavailable)
     {
+        var linkListDiagnostics = PrepareLinkList(options, xmlOnly, keepsUnavailable);
         CorrectStatedLengths();
         var plan = new SavePlan();
         try
@@ -435,6 +436,7 @@ public sealed partial class TaskDataSet
             var merge = xmlOnly || options.ExternalFiles == ExternalFilesMode.Merge;
             var snapshot = _placement.Snapshot(string.Empty);
             var diagnostics = WriteXmlFiles(plan, snapshot, options, merge, keepsUnavailable);
+            diagnostics.AddRange(linkListDiagnostics);
             FinishPrepare(diagnostics, merge ? null : snapshot, options, xmlOnly, keepsUnavailable);
             return (plan, diagnostics);
         }

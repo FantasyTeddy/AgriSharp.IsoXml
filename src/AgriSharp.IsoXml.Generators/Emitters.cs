@@ -96,6 +96,13 @@ internal static class ElementEmitter
                     c.Close();
                 }
 
+                if (a.Kind == AttrKind.Ref && a.TargetType == Model + ".IsoElement")
+                {
+                    c.Open("if (value is not null && !" + Ser + ".LinkTargets.IsLinkable(value))");
+                    c.Line("throw new global::System.ArgumentException(\"A link refers only to the element types of the task data that have an ID attribute.\", nameof(value));");
+                    c.Close();
+                }
+
                 if (a.Kind == AttrKind.Double)
                 {
                     c.Open(a.NonNullable
@@ -187,6 +194,8 @@ internal static class ElementEmitter
         {
             c.Line("internal override string? FormatIdForReference(bool preserve) =>");
             c.Line("    " + id.FieldName + " is { } id ? (preserve ? GetRawValue(\"" + id.XmlName + "\") ?? id.ToString() : id.ToString()) : null;");
+            c.Line();
+            c.Line("internal override " + Model + ".IsoId? ReferenceId => " + id.FieldName + ";");
             c.Line();
         }
     }

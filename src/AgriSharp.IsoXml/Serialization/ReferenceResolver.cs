@@ -22,9 +22,11 @@ internal sealed class ReferenceResolver : IReferenceVisitor
     private readonly List<Diagnostic> _diagnostics;
     private readonly string? _filePath;
     private readonly IElementPlacement? _placement;
+    private readonly (IsoElement Root, string Path)? _other;
 
-    private ReferenceResolver(List<Diagnostic> diagnostics, string? filePath, IElementPlacement? placement)
+    private ReferenceResolver(List<Diagnostic> diagnostics, string? filePath, IElementPlacement? placement, (IsoElement Root, string Path)? other)
     {
+        _other = other;
         _diagnostics = diagnostics;
         _filePath = filePath;
         _placement = placement;
@@ -34,11 +36,19 @@ internal sealed class ReferenceResolver : IReferenceVisitor
     /// <param name="diagnostics">Receives the diagnostics.</param>
     /// <param name="filePath">The path of the root's file.</param>
     /// <param name="placement">Where top-level elements are placed, if some are in external files.</param>
-    public static void Resolve(IsoElement root, List<Diagnostic> diagnostics, string? filePath = null, IElementPlacement? placement = null)
+    /// <param name="other">
+    /// The root of a second file whose references are resolved together with the tree's, and its path: the link list.
+    /// </param>
+    public static void Resolve(
+        IsoElement root, List<Diagnostic> diagnostics, string? filePath = null, IElementPlacement? placement = null, (IsoElement Root, string Path)? other = null)
     {
-        var resolver = new ReferenceResolver(diagnostics, filePath, placement);
+        var resolver = new ReferenceResolver(diagnostics, filePath, placement, other);
         var elements = new List<IsoElement>();
         Collect(root, elements);
+        if (other is { } second)
+        {
+            Collect(second.Root, elements);
+        }
 
         foreach (var element in elements)
         {
@@ -52,7 +62,7 @@ internal sealed class ReferenceResolver : IReferenceVisitor
     }
 
     public Ref<T>? Visit<T>(IsoElement owner, string attribute, Ref<T>? reference)
-        where T : IsoElement, IIsoIdentifiable
+        where T : IsoElement
     {
         if (reference is null || reference.IsResolved)
         {
@@ -83,7 +93,7 @@ internal sealed class ReferenceResolver : IReferenceVisitor
     }
 
     private Ref<T> Accept<T>(IsoElement found, IsoElement owner, string attribute, Ref<T> reference, string text)
-        where T : IsoElement, IIsoIdentifiable
+        where T : IsoElement
     {
         if (found is T target)
         {
@@ -96,7 +106,7 @@ internal sealed class ReferenceResolver : IReferenceVisitor
 
     private void Index(IsoElement element)
     {
-        if (element is not IIsoIdentifiable { Id: { } id })
+        if (element.ReferenceId is not { } id)
         {
             return;
         }
@@ -104,7 +114,7 @@ internal sealed class ReferenceResolver : IReferenceVisitor
         var text = IdText(element);
         if (_byText.TryGetValue(text, out _))
         {
-            _diagnostics.Add(Diagnostic.Create(IsoXmlDiagnostics.DuplicateId, ElementLocation.For(element, _filePath, _placement), text));
+            _diagnostics.Add(Diagnostic.Create(IsoXmlDiagnostics.DuplicateId, LocationOf(element), text));
             return;
         }
 
@@ -113,7 +123,7 @@ internal sealed class ReferenceResolver : IReferenceVisitor
         if (_byNumber.TryGetValue(id, out var first))
         {
             _diagnostics.Add(Diagnostic.Create(
-                IsoXmlDiagnostics.IdsDifferOnlyInSpelling, ElementLocation.For(element, _filePath, _placement), text, IdText(first)));
+                IsoXmlDiagnostics.IdsDifferOnlyInSpelling, LocationOf(element), text, IdText(first)));
         }
         else
         {
@@ -130,7 +140,21 @@ internal sealed class ReferenceResolver : IReferenceVisitor
         all[0] = owner.ElementCode;
         all[1] = attribute;
         args.CopyTo(all, 2);
-        _diagnostics.Add(Diagnostic.Create(descriptor, ElementLocation.For(owner, _filePath, _placement), all));
+        _diagnostics.Add(Diagnostic.Create(descriptor, LocationOf(owner), all));
+    }
+
+    /// <summary>Where an element is: in the second file, or in the tree.</summary>
+    private DiagnosticLocation LocationOf(IsoElement element)
+    {
+        var root = element;
+        while (root.Parent is not null)
+        {
+            root = root.Parent;
+        }
+
+        return _other is { } other && ReferenceEquals(root, other.Root)
+            ? ElementLocation.For(element, other.Path)
+            : ElementLocation.For(element, _filePath, _placement);
     }
 
     private static void Collect(IsoElement element, List<IsoElement> into)

@@ -12,7 +12,7 @@ using AgriSharp.IsoXml.Serialization;
 namespace AgriSharp.IsoXml.Tests.RealWorld;
 
 /// <summary>
-/// The model against the ISO 11783-10 schemas (TaskFile V3-3, TaskFile V4-3 with Common V4-3), in the copy isoxml-js
+/// The model against the ISO 11783-10 schemas (TaskFile V3-3, TaskFile V4-3 with Common V4-3, LinkListFile V4-3), in the copy isoxml-js
 /// keeps, downloaded like the other test files. Every typed element exists there since the typed version; every typed
 /// attribute exists there with the same required status per version and since the typed version; every value of a typed
 /// integer enumeration is a value of each version that defines values, since the typed version and, for a value
@@ -29,7 +29,7 @@ public sealed class SchemaCoverageTests
     {
         await TestFiles.RequireAsync();
         var v3 = ReadSchema("ISO11783_TaskFile_V3-3.xsd");
-        var v4 = ReadSchema("ISO11783_TaskFile_V4-3.xsd", "ISO11783_Common_V4-3.xsd");
+        var v4 = ReadSchema("ISO11783_TaskFile_V4-3.xsd", "ISO11783_Common_V4-3.xsd", "ISO11783_LinkListFile_V4-3.xsd");
         var notTyped = ReadNotTyped();
         var problems = new List<string>();
 

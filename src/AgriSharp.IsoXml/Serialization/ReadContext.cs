@@ -23,7 +23,7 @@ internal interface IReferenceVisitor
 {
     /// <summary>Visits one reference and returns the value to store back in the property.</summary>
     Ref<T>? Visit<T>(IsoElement owner, string attribute, Ref<T>? reference)
-        where T : IsoElement, IIsoIdentifiable;
+        where T : IsoElement;
 }
 
 /// <summary>State while reading one XML file: diagnostics and the current position.</summary>

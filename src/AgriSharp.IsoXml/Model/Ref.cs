@@ -8,9 +8,12 @@ namespace AgriSharp.IsoXml.Model;
 /// <em>resolved</em>, holding the target element, or <em>unresolved</em>, holding only the ID read
 /// from a file whose target could not be found.
 /// </summary>
-/// <typeparam name="T">The type of the referenced element.</typeparam>
+/// <typeparam name="T">
+/// The type of the referenced element; <see cref="IsoElement"/> for a reference that may be to several element types,
+/// such as <see cref="IsoLink.Element"/>.
+/// </typeparam>
 public sealed class Ref<T>
-    where T : IsoElement, IIsoIdentifiable
+    where T : IsoElement
 {
     private readonly IsoId? _id;
 
@@ -29,9 +32,9 @@ public sealed class Ref<T>
 
     /// <summary>
     /// The ID of the referenced element. For a resolved reference this is the target's current ID,
-    /// which is <see langword="null"/> until IDs are assigned.
+    /// which is <see langword="null"/> until IDs are assigned, and always for an element type without an ID attribute.
     /// </summary>
-    public IsoId? Id => Target is null ? _id : Target.Id;
+    public IsoId? Id => Target is null ? _id : Target.ReferenceId;
 
     /// <summary>Whether the reference points to an element.</summary>
     [MemberNotNullWhen(true, nameof(Target))]
@@ -53,7 +56,7 @@ public static class Ref
 {
     /// <summary>Creates a reference to <paramref name="target"/>.</summary>
     public static Ref<T> To<T>(T target)
-        where T : IsoElement, IIsoIdentifiable
+        where T : IsoElement
     {
         Guard.NotNull(target);
         return new Ref<T>(target);
@@ -61,5 +64,5 @@ public static class Ref
 
     /// <summary>Creates an unresolved reference that holds only an ID.</summary>
     public static Ref<T> Unresolved<T>(IsoId id)
-        where T : IsoElement, IIsoIdentifiable => new(id);
+        where T : IsoElement => new(id);
 }

@@ -17,7 +17,7 @@ public sealed class FileReferenceTests : IDisposable
         """<ISO11783_TaskData VersionMajor="4" VersionMinor="3" ManagementSoftwareManufacturer="FMIS" ManagementSoftwareVersion="1.0" DataTransferOrigin="1">""";
 
     private const string Xml = Root
-        + """<AFE A="LINKLIST.XML" B="2" C="1234567890123" D="1" F="5"/>"""
+        + """<AFE A="MANUAL.PDF" B="2" C="1234567890123" D="1" F="5"/>"""
         + """<TSK A="TSK1" G="1"><TLG A="TLG00001" B="3" C="1"/><GRD A="52.123456789" B="7.5" C="0.0001" D="0.00015" E="2" F="3" G="GRD00001" I="1"/></TSK>"""
         + "</ISO11783_TaskData>";
 
@@ -95,7 +95,7 @@ public sealed class FileReferenceTests : IDisposable
         var result = await TaskDataSet.LoadAsync(Path.Combine(folder, "TASKDATA.XML"), cancellationToken: Ct);
 
         Assert.Equal(
-            ["GRD00001.BIN", "LINKLIST.XML", "TLG00001.XML", "tlg00001.bin"],
+            ["GRD00001.BIN", "MANUAL.PDF", "TLG00001.XML", "tlg00001.bin"],
             result.TaskDataSet.Files.Select(f => f.Name).OrderBy(n => n, StringComparer.Ordinal));
         var warning = Assert.Single(result.Diagnostics);
         Assert.Equal("ISOX5008", warning.Code);
@@ -149,7 +149,7 @@ public sealed class FileReferenceTests : IDisposable
         Assert.Contains("'TLG00001.BIN'", warning.Message, StringComparison.Ordinal);
 
         var set = result.TaskDataSet;
-        set.Files.Set("LINKLIST.XML", new byte[42]);
+        set.Files.Set("MANUAL.PDF", new byte[42]);
         var store = new MemoryTaskDataStore();
         var saved = await set.SaveAsync(store, cancellationToken: Ct);
 
@@ -223,9 +223,9 @@ public sealed class FileReferenceTests : IDisposable
     [Fact]
     public async Task Reference_and_attached_file_may_name_the_same_file()
     {
-        var xml = With(Xml, """<AFE A="LINKLIST.XML" B="2" C="1234567890123" D="1" F="5"/>""", """<AFE A="TLG00001.BIN" B="2" C="1" D="1" F="9"/>""");
+        var xml = With(Xml, """<AFE A="MANUAL.PDF" B="2" C="1234567890123" D="1" F="5"/>""", """<AFE A="TLG00001.BIN" B="2" C="1" D="1" F="9"/>""");
         var folder = Folder(xml);
-        File.Delete(Path.Combine(folder, "LINKLIST.XML"));
+        File.Delete(Path.Combine(folder, "MANUAL.PDF"));
 
         var result = await TaskDataSet.LoadAsync(Path.Combine(folder, "TASKDATA.XML"), cancellationToken: Ct);
         await result.TaskDataSet.SaveAsync(new MemoryTaskDataStore(), cancellationToken: Ct);
@@ -240,7 +240,7 @@ public sealed class FileReferenceTests : IDisposable
         var folder = Path.Combine(_root, "set-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
         File.WriteAllText(Path.Combine(folder, "TASKDATA.XML"), xml);
-        File.WriteAllText(Path.Combine(folder, "LINKLIST.XML"), "links");
+        File.WriteAllText(Path.Combine(folder, "MANUAL.PDF"), "links");
         File.WriteAllText(Path.Combine(folder, "TLG00001.XML"), "<TIM/>");
         File.WriteAllText(Path.Combine(folder, "TLG00001.BIN"), "abc");
         File.WriteAllText(Path.Combine(folder, "GRD00001.BIN"), "grid!");

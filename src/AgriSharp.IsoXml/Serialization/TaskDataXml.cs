@@ -54,6 +54,10 @@ internal static class TaskDataXml
     public static (IsoExternalFileContents Root, IReadOnlyList<Diagnostic> Diagnostics) ParseExternal(TextReader input, string filePath) =>
         ParseRoot(input, filePath, IsoExternalFileContents.XmlName, () => new IsoExternalFileContents());
 
+    /// <summary>Parses a link list (<c>LINKLIST.XML</c>) without resolving references.</summary>
+    public static (IsoLinkList Root, IReadOnlyList<Diagnostic> Diagnostics) ParseLinkList(TextReader input, string filePath) =>
+        ParseRoot(input, filePath, IsoLinkList.XmlName, () => new IsoLinkList());
+
     private static (T Root, IReadOnlyList<Diagnostic> Diagnostics) ParseRoot<T>(TextReader input, string? filePath, string rootName, Func<T> create)
         where T : IsoElement
     {

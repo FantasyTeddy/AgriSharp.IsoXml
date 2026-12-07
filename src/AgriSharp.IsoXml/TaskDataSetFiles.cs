@@ -40,7 +40,7 @@ public sealed class TaskDataSetFiles : IReadOnlyCollection<TaskDataSetFile>
     public bool Contains(string name)
     {
         Guard.NotNull(name);
-        return _set.FindFile(name) is not null;
+        return _set.FindListedFile(name) is not null;
     }
 
     /// <summary>Finds a file by name, ignoring case.</summary>
@@ -48,7 +48,7 @@ public sealed class TaskDataSetFiles : IReadOnlyCollection<TaskDataSetFile>
     public TaskDataSetFile? Find(string name)
     {
         Guard.NotNull(name);
-        return _set.FindFile(name) is { } file ? _set.Describe(file) : null;
+        return _set.FindListedFile(name) is { } file ? _set.Describe(file) : null;
     }
 
     /// <summary>Opens a file for reading. The caller disposes the stream.</summary>
@@ -70,7 +70,7 @@ public sealed class TaskDataSetFiles : IReadOnlyCollection<TaskDataSetFile>
     public Task<Stream> OpenReadAsync(string name, CancellationToken cancellationToken = default)
     {
         Guard.NotNull(name);
-        var file = _set.FindFile(name) ?? throw new FileNotFoundException($"The set has no file '{name}'.", name);
+        var file = _set.FindListedFile(name) ?? throw new FileNotFoundException($"The set has no file '{name}'.", name);
         return _set.OpenContentAsync(file, session: null, budget: null, cancellationToken);
     }
 

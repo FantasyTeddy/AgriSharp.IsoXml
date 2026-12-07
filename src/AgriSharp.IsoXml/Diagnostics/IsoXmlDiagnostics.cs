@@ -297,8 +297,8 @@ public static class IsoXmlDiagnostics
         DiagnosticCategory.Files);
 
     /// <summary>
-    /// ISOX5010: the set is saved as a single XML file, but it has other files, e.g. binary log data. They are not
-    /// written, so the saved set is incomplete. Save as a folder or zip file to keep them.
+    /// ISOX5010: the set is saved as a single XML file, but it has other files, e.g. binary log data or the link list.
+    /// They are not written, so the saved set is incomplete. Save as a folder or zip file to keep them.
     /// </summary>
     public static DiagnosticDescriptor FilesNotSavedWithXml { get; } = new(
         "ISOX5010",
@@ -522,6 +522,21 @@ public static class IsoXmlDiagnostics
         "Point file value out of range",
         "In the point file '{0}', {1} points hold a value outside the schema's range (the {2}); the values are kept as read; the first is the point at index {3} of the points read",
         DiagnosticSeverity.Warning,
+        DiagnosticCategory.Files);
+
+    /// <summary>
+    /// ISOX5030: the link list (<c>LINKLIST.XML</c>) cannot be read, e.g. because it is not well-formed XML or exceeds
+    /// <see cref="LoadOptions.MaxXmlFileSize"/>, so <see cref="TaskDataSet.LinkList"/> is <see langword="null"/>.
+    /// Reported when loading and on every save. Saving back to where the set was loaded from keeps the file unchanged,
+    /// saving elsewhere copies it unchanged, and saving a single XML file leaves it out, until
+    /// <see cref="TaskDataSet.LinkList"/> is set: to a new link list, which replaces it, or to <see langword="null"/>,
+    /// which removes it.
+    /// </summary>
+    public static DiagnosticDescriptor LinkListUnreadable { get; } = new(
+        "ISOX5030",
+        "Link list unreadable",
+        "The link list '{0}' cannot be read ({1}); TaskDataSet.LinkList is empty, and the file is {2}",
+        DiagnosticSeverity.Error,
         DiagnosticCategory.Files);
 
     /// <summary>

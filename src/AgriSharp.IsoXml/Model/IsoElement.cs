@@ -276,6 +276,9 @@ public abstract class IsoElement
     /// <summary>The text written for a reference to this element, or <see langword="null"/> if it has no ID.</summary>
     internal virtual string? FormatIdForReference(bool preserve) => null;
 
+    /// <summary>The value of the element's ID attribute, or <see langword="null"/> if it has none or no value.</summary>
+    internal virtual IsoId? ReferenceId => null;
+
     // ---- State used by the serializer -------------------------------------------------------
 
     internal string? GetRawValue(string attribute)
@@ -355,7 +358,7 @@ public abstract class IsoElement
     private sealed class CloneReferenceRemapper(Dictionary<IsoElement, IsoElement> map) : IReferenceVisitor
     {
         public Ref<T>? Visit<T>(IsoElement owner, string attribute, Ref<T>? reference)
-            where T : IsoElement, IIsoIdentifiable
+            where T : IsoElement
         {
             return reference?.Target is { } target && map.TryGetValue(target, out var copy)
                 ? Ref.To((T)copy)
