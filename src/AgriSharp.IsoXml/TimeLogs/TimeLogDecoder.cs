@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
-using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using AgriSharp.IsoXml.Geometry;
@@ -23,116 +23,140 @@ internal sealed class TimeLogDecoder(Stream stream, TimeLogHeader header)
     private const int MaxEarlierMilliseconds = 3_600_000;
     private const int MaxLaterDays = 3;
 
+    // The largest record: the time, every position field, the count and 255 pairs. Records are decoded without
+    // awaiting while that much is buffered, or the rest of the file.
+    private const int MaxRecordSize = TimeLogFormat.TimeSize + 24 + 1 + (255 * TimeLogFormat.PairSize);
+
+    private readonly Buffer _buffer = new(stream);
+    private bool _hasLast;
+    private int _lastMilliseconds;
+    private int _lastDays;
+    private int _skipped;
+
     /// <summary>The bytes at the end of the file that held no plausible record; known once decoding has ended.</summary>
     public long UnreadBytes { get; private set; }
 
-    public async IAsyncEnumerable<TimeLogRecord> DecodeAsync([EnumeratorCancellation] CancellationToken cancellationToken)
+    /// <summary>Whether decoding has ended: at the end of the file, or after a truncated record.</summary>
+    public bool IsDone { get; private set; }
+
+    /// <summary>Reads from the file until the largest possible record is buffered, or the rest of the file.</summary>
+    public async ValueTask FillAsync(CancellationToken cancellationToken) =>
+        _ = await _buffer.EnsureAsync(MaxRecordSize, cancellationToken).ConfigureAwait(false);
+
+    /// <summary>
+    /// Decodes the next record from the buffer; <see langword="false"/> when the buffer needs <see cref="FillAsync"/>
+    /// first, or decoding has ended (<see cref="IsDone"/>).
+    /// </summary>
+    public bool TryDecode([NotNullWhen(true)] out TimeLogRecord? record)
     {
-        var buffer = new Buffer(stream);
-        var hasLast = false;
-        var lastMilliseconds = 0;
-        var lastDays = 0;
-        while (await buffer.EnsureAsync(1, cancellationToken).ConfigureAwait(false))
+        record = null;
+        var buffer = _buffer;
+        if (IsDone || (buffer.Available < MaxRecordSize && !buffer.AtEnd))
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            var skipped = 0;
-            int milliseconds;
-            int days;
-            while (true)
+            return false;
+        }
+
+        int milliseconds;
+        int days;
+        while (true)
+        {
+            if (buffer.Available < TimeLogFormat.TimeSize)
             {
-                if (!await buffer.EnsureAsync(TimeLogFormat.TimeSize, cancellationToken).ConfigureAwait(false))
-                {
-                    UnreadBytes = skipped + buffer.Available;
-                    yield break;
-                }
-
-                milliseconds = buffer.Int32(0);
-                days = buffer.UInt16(4);
-                if (!hasLast || IsPlausible(milliseconds, days, lastMilliseconds, lastDays))
-                {
-                    break;
-                }
-
-                buffer.Skip(1);
-                skipped++;
+                UnreadBytes = _skipped + buffer.Available;
+                IsDone = true;
+                return false;
             }
 
-            var offset = buffer.Offset;
-            buffer.Skip(TimeLogFormat.TimeSize);
-            var issue = skipped > 0 ? TimeLogIssue.SkippedBytes : TimeLogIssue.None;
-            if (hasLast && days == lastDays)
+            milliseconds = buffer.Int32(0);
+            days = buffer.UInt16(4);
+            if (!_hasLast || IsPlausible(milliseconds, days, _lastMilliseconds, _lastDays))
             {
-                issue |= milliseconds == lastMilliseconds ? TimeLogIssue.SameTime
-                    : milliseconds < lastMilliseconds ? TimeLogIssue.EarlierTime
-                    : TimeLogIssue.None;
+                break;
             }
 
-            hasLast = true;
-            lastMilliseconds = milliseconds;
-            lastDays = days;
-
-            var position = new RawPosition(header);
-            var truncated = false;
-            foreach (var (_, field, size) in TimeLogFormat.Layout)
+            buffer.Skip(1);
+            _skipped++;
+            if (buffer.Available < MaxRecordSize && !buffer.AtEnd)
             {
-                if ((header.LoggedFields & field) == 0)
-                {
-                    continue;
-                }
+                return false;
+            }
+        }
 
-                if (!await buffer.EnsureAsync(size, cancellationToken).ConfigureAwait(false))
+        var skipped = _skipped;
+        _skipped = 0;
+        var offset = buffer.Offset;
+        buffer.Skip(TimeLogFormat.TimeSize);
+        var issue = skipped > 0 ? TimeLogIssue.SkippedBytes : TimeLogIssue.None;
+        if (_hasLast && days == _lastDays)
+        {
+            issue |= milliseconds == _lastMilliseconds ? TimeLogIssue.SameTime
+                : milliseconds < _lastMilliseconds ? TimeLogIssue.EarlierTime
+                : TimeLogIssue.None;
+        }
+
+        _hasLast = true;
+        _lastMilliseconds = milliseconds;
+        _lastDays = days;
+
+        var position = new RawPosition(header);
+        var truncated = false;
+        foreach (var (_, field, size) in TimeLogFormat.Layout)
+        {
+            if ((header.LoggedFields & field) == 0)
+            {
+                continue;
+            }
+
+            if (buffer.Available < size)
+            {
+                truncated = true;
+                break;
+            }
+
+            position.Read(field, buffer);
+            buffer.Skip(size);
+        }
+
+        var values = Array.Empty<TimeLogValue>();
+        if (!truncated && buffer.Available < 1)
+        {
+            truncated = true;
+        }
+        else if (!truncated)
+        {
+            var count = buffer.Byte(0);
+            buffer.Skip(1);
+            values = count == 0 ? values : new TimeLogValue[count];
+            var read = 0;
+            while (read < count)
+            {
+                if (buffer.Available < TimeLogFormat.PairSize)
                 {
                     truncated = true;
                     break;
                 }
 
-                position.Read(field, buffer);
-                buffer.Skip(size);
-            }
-
-            var values = Array.Empty<TimeLogValue>();
-            if (!truncated && !await buffer.EnsureAsync(1, cancellationToken).ConfigureAwait(false))
-            {
-                truncated = true;
-            }
-            else if (!truncated)
-            {
-                var count = buffer.Byte(0);
-                buffer.Skip(1);
-                values = count == 0 ? values : new TimeLogValue[count];
-                var read = 0;
-                while (read < count)
+                var index = buffer.Byte(0);
+                var value = buffer.Int32(1);
+                buffer.Skip(TimeLogFormat.PairSize);
+                if (index >= header.ValueDefinitions.Count)
                 {
-                    if (!await buffer.EnsureAsync(TimeLogFormat.PairSize, cancellationToken).ConfigureAwait(false))
-                    {
-                        truncated = true;
-                        break;
-                    }
-
-                    var index = buffer.Byte(0);
-                    var value = buffer.Int32(1);
-                    buffer.Skip(TimeLogFormat.PairSize);
-                    if (index >= header.ValueDefinitions.Count)
-                    {
-                        issue |= TimeLogIssue.InvalidValueIndex;
-                        break;
-                    }
-
-                    values[read++] = new TimeLogValue(header.ValueDefinitions[index], value);
+                    issue |= TimeLogIssue.InvalidValueIndex;
+                    break;
                 }
 
-                if (read < count)
-                {
-                    Array.Resize(ref values, read);
-                }
+                values[read++] = new TimeLogValue(header.ValueDefinitions[index], value);
             }
 
-            yield return position.ToRecord(offset, TimeLogFormat.TimeOf(days, milliseconds), values, truncated ? issue | TimeLogIssue.Truncated : issue, skipped);
-            if (truncated)
+            if (read < count)
             {
-                yield break;
+                Array.Resize(ref values, read);
             }
         }
+
+        record = position.ToRecord(offset, TimeLogFormat.TimeOf(days, milliseconds), values, truncated ? issue | TimeLogIssue.Truncated : issue, skipped);
+        IsDone = truncated;
+        return true;
     }
 
     // Int32 arithmetic that wraps, as the reference decoders' does.
@@ -141,25 +165,50 @@ internal sealed class TimeLogDecoder(Stream stream, TimeLogHeader header)
         && (days != lastDays || milliseconds >= unchecked(lastMilliseconds - MaxEarlierMilliseconds));
 
     /// <summary>The position fields of one record, logged or fixed by the header.</summary>
-    private struct RawPosition(TimeLogHeader header)
+    /// <remarks>One field per value rather than a copy of <see cref="FixedPositionValues"/> for each field read.</remarks>
+    private struct RawPosition
     {
-        private TimeLogPositionFields _fields = header.FixedFields;
-        private FixedPositionValues _values = header.FixedPosition;
+        private TimeLogPositionFields _fields;
+        private double _north;
+        private double _east;
+        private long _up;
+        private byte _status;
+        private double _pdop;
+        private double _hdop;
+        private byte _satellites;
+        private uint _gpsUtcTime;
+        private ushort _gpsUtcDate;
+
+        public RawPosition(TimeLogHeader header)
+        {
+            _fields = header.FixedFields;
+            var fixedValues = header.FixedPosition;
+            _north = fixedValues.North;
+            _east = fixedValues.East;
+            _up = fixedValues.Up;
+            _status = fixedValues.Status;
+            _pdop = fixedValues.Pdop;
+            _hdop = fixedValues.Hdop;
+            _satellites = fixedValues.Satellites;
+            _gpsUtcTime = fixedValues.GpsUtcTime;
+            _gpsUtcDate = fixedValues.GpsUtcDate;
+        }
 
         public void Read(TimeLogPositionFields field, Buffer buffer)
         {
-            _values = field switch
+            switch (field)
             {
-                TimeLogPositionFields.North => _values with { North = buffer.Int32(0) / 1e7 },
-                TimeLogPositionFields.East => _values with { East = buffer.Int32(0) / 1e7 },
-                TimeLogPositionFields.Up => _values with { Up = buffer.Int32(0) },
-                TimeLogPositionFields.Status => _values with { Status = buffer.Byte(0) },
-                TimeLogPositionFields.Pdop => _values with { Pdop = buffer.UInt16(0) / 10.0 },
-                TimeLogPositionFields.Hdop => _values with { Hdop = buffer.UInt16(0) / 10.0 },
-                TimeLogPositionFields.Satellites => _values with { Satellites = buffer.Byte(0) },
-                TimeLogPositionFields.GpsUtcTime => _values with { GpsUtcTime = buffer.UInt32(0) },
-                _ => _values with { GpsUtcDate = buffer.UInt16(0) },
-            };
+                case TimeLogPositionFields.North: _north = buffer.Int32(0) / 1e7; break;
+                case TimeLogPositionFields.East: _east = buffer.Int32(0) / 1e7; break;
+                case TimeLogPositionFields.Up: _up = buffer.Int32(0); break;
+                case TimeLogPositionFields.Status: _status = buffer.Byte(0); break;
+                case TimeLogPositionFields.Pdop: _pdop = buffer.UInt16(0) / 10.0; break;
+                case TimeLogPositionFields.Hdop: _hdop = buffer.UInt16(0) / 10.0; break;
+                case TimeLogPositionFields.Satellites: _satellites = buffer.Byte(0); break;
+                case TimeLogPositionFields.GpsUtcTime: _gpsUtcTime = buffer.UInt32(0); break;
+                default: _gpsUtcDate = buffer.UInt16(0); break;
+            }
+
             _fields |= field;
         }
 
@@ -167,14 +216,14 @@ internal sealed class TimeLogDecoder(Stream stream, TimeLogHeader header)
             offset,
             time,
             Has(TimeLogPositionFields.North) && Has(TimeLogPositionFields.East)
-                ? new GeoPosition(_values.North, _values.East, Has(TimeLogPositionFields.Up) ? _values.Up : null)
+                ? new GeoPosition(_north, _east, Has(TimeLogPositionFields.Up) ? _up : null)
                 : null,
-            Has(TimeLogPositionFields.Status) ? (IsoPositionStatus)_values.Status : null,
-            Has(TimeLogPositionFields.Pdop) ? _values.Pdop : null,
-            Has(TimeLogPositionFields.Hdop) ? _values.Hdop : null,
-            Has(TimeLogPositionFields.Satellites) ? _values.Satellites : null,
+            Has(TimeLogPositionFields.Status) ? (IsoPositionStatus)_status : null,
+            Has(TimeLogPositionFields.Pdop) ? _pdop : null,
+            Has(TimeLogPositionFields.Hdop) ? _hdop : null,
+            Has(TimeLogPositionFields.Satellites) ? _satellites : null,
             Has(TimeLogPositionFields.GpsUtcTime) && Has(TimeLogPositionFields.GpsUtcDate)
-                ? DateTime.SpecifyKind(TimeLogFormat.TimeOf(_values.GpsUtcDate, _values.GpsUtcTime), DateTimeKind.Utc)
+                ? DateTime.SpecifyKind(TimeLogFormat.TimeOf(_gpsUtcDate, _gpsUtcTime), DateTimeKind.Utc)
                 : null,
             values,
             issue,
@@ -196,6 +245,9 @@ internal sealed class TimeLogDecoder(Stream stream, TimeLogHeader header)
 
         /// <summary>The bytes read from the file but not consumed yet.</summary>
         public int Available => _end - _start;
+
+        /// <summary>Whether the whole rest of the file is buffered.</summary>
+        public bool AtEnd => _endOfStream;
 
         /// <summary>Makes <paramref name="count"/> bytes available; returns <see langword="false"/> at the end of the file.</summary>
         public async ValueTask<bool> EnsureAsync(int count, CancellationToken cancellationToken)

@@ -176,6 +176,62 @@ public sealed class TimeLogTests
     }
 
     [Fact]
+    public async Task Damage_longer_than_the_read_buffer_is_skipped()
+    {
+        var log = await OpenAsync(Header, [
+            .. Record(Day, [(0, 1)], 1, 2, 3, 4),
+            .. Enumerable.Repeat((byte)0xFF, 200_000),
+            .. Record(Day.AddSeconds(1), [(0, 2)], 1, 2, 3, 4),
+        ]);
+
+        var records = await ReadAsync(log);
+
+        Assert.Equal(2, records.Count);
+        Assert.Equal(200_000, records[1].SkippedBytes);
+        Assert.Equal(2, records[1].Values.Single().Value);
+        Assert.Equal(0, log.UnreadBytes);
+    }
+
+    [Fact]
+    public async Task A_stream_that_returns_a_few_bytes_at_a_time_gives_the_same_records()
+    {
+        // Records of different lengths with damage and trailing bytes, so that records, damage and the end of the file
+        // fall across the reads and the buffer's refills.
+        var binary = new List<byte>();
+        for (var i = 0; i < 20_000; i++)
+        {
+            binary.AddRange(Record(Day.AddMilliseconds(i * 100L), [.. Enumerable.Range(0, i % 3).Select(v => ((byte)(v % 2), i + v))], i, -i, 3, 4));
+            if (i % 5_000 == 4_999)
+            {
+                binary.AddRange(Enumerable.Repeat((byte)0xFF, 70_001));
+            }
+        }
+
+        binary.AddRange([0xFF, 0xFF, 0xFF]);
+
+        var whole = await OpenAsync(Header, [.. binary]);
+        var expected = (await ReadAsync(whole)).Select(Describe).ToList();
+
+        var store = new MemoryTaskDataStore();
+        store.SetFile("TASKDATA.XML", Encoding.UTF8.GetBytes(TaskData));
+        store.SetFile("TLG00001.XML", Encoding.UTF8.GetBytes(Header));
+        store.SetFile("TLG00001.BIN", [.. binary]);
+        var set = (await TaskDataSet.LoadAsync(new TrickleSource(store), cancellationToken: Ct)).TaskDataSet;
+        await using var trickled = await set.OpenTimeLogAsync(set.TaskData.Tasks[0].TimeLogs[0], Ct);
+        var actual = (await ReadAsync(trickled)).Select(Describe).ToList();
+
+        Assert.Equal(20_000, expected.Count);
+        Assert.Equal(expected, actual);
+        // The last damaged stretch follows the last record, so it is unread, with the 3 bytes after it.
+        Assert.Equal(70_004, whole.UnreadBytes);
+        Assert.Equal(70_004, trickled.UnreadBytes);
+        Assert.Equal(whole.Diagnostics.Select(d => d.Message), trickled.Diagnostics.Select(d => d.Message));
+
+        static string Describe(TimeLogRecord r) =>
+            $"{r.ByteOffset} {r.Time:O} {r.Position} {r.Issue} {r.SkippedBytes} {string.Join(",", r.Values.Select(v => v.ToString()))}";
+    }
+
+    [Fact]
     public async Task A_value_index_the_header_lacks_ends_the_record_and_reading_resumes()
     {
         var log = await OpenAsync(Header, [
@@ -633,6 +689,37 @@ public sealed class TimeLogTests
     }
 
     [Fact]
+    public async Task The_length_of_the_binary_file_gives_the_progress_of_reading()
+    {
+        byte[] binary = [.. Record(Day, [(0, 1)], 1, 2, 3, 4), .. Record(Day.AddSeconds(1), [(0, 2), (1, 3)], 1, 2, 3, 4)];
+        await using var log = await OpenAsync(Header, binary);
+
+        var records = await ReadAsync(log);
+
+        Assert.Equal(binary.Length, log.Length);
+        Assert.Equal([0.0, 25.0 / binary.Length], records.Select(r => (double)r.ByteOffset / log.Length!.Value));
+    }
+
+    [Fact]
+    public async Task A_timelog_written_into_the_set_has_its_length()
+    {
+        var set = await LoadAsync(Header, []);
+        var task = set.TaskData.Tasks[0];
+        var header = new TimeLogHeader([new TimeLogValueDefinition(new IsoDdi(0x0043), new IsoId("DET", 1))]);
+        await using (var pending = set.CreateTimeLog(task, header))
+        {
+            var entry = new TimeLogEntry { Time = Day };
+            entry.Values.Add(header.ValueDefinitions[0], 1);
+            await pending.WriteAsync(entry, Ct);
+            _ = await pending.CommitAsync(Ct);
+        }
+
+        await using var log = await set.OpenTimeLogAsync(task.TimeLogs[^1], Ct);
+
+        Assert.Equal(6 + 1 + 5, log.Length);
+    }
+
+    [Fact]
     public async Task A_timelog_of_another_set_cannot_be_opened()
     {
         var set = await LoadAsync(Header, []);
@@ -699,6 +786,7 @@ public sealed class TimeLogTests
             var log = await set.OpenTimeLogAsync(set.TaskData.Tasks[0].TimeLogs[0], Ct);
 
             Assert.Equal(3, Assert.Single(await ReadAsync(log)).Values[0].Value);
+            Assert.Equal(new FileInfo(Path.Combine(folder, "TLG00001.BIN")).Length, log.Length);
         }
         finally
         {
@@ -751,6 +839,59 @@ public sealed class TimeLogTests
     internal static string Shape(TimeLogPositionLayout p) => string.Concat(
         new[] { p.Latitude.State, p.Longitude.State, p.Altitude.State, p.PositionStatus.State, p.Pdop.State, p.Hdop.State, p.Satellites.State, p.GpsUtcTime.State, p.GpsUtcDate.State }
             .Select(state => state switch { TimeLogFieldState.Logged => 'L', TimeLogFieldState.Fixed => 'F', _ => '-' }));
+
+    /// <summary>A source whose streams return at most 7 bytes per read.</summary>
+    private sealed class TrickleSource(MemoryTaskDataStore store) : ITaskDataSource
+    {
+        public ValueTask<IReadOnlyList<TaskDataFile>> ListFilesAsync(CancellationToken cancellationToken = default) =>
+            store.ListFilesAsync(cancellationToken);
+
+        public async ValueTask<Stream> OpenReadAsync(string path, CancellationToken cancellationToken = default) =>
+            new TrickleStream(await store.OpenReadAsync(path, cancellationToken));
+    }
+
+    private sealed class TrickleStream(Stream inner) : Stream
+    {
+        public override bool CanRead => true;
+
+        public override bool CanSeek => false;
+
+        public override bool CanWrite => false;
+
+        public override long Length => throw new NotSupportedException();
+
+        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+
+        public override int Read(byte[] buffer, int offset, int count) => inner.Read(buffer, offset, Math.Min(count, 7));
+
+        public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
+            inner.ReadAsync(buffer, offset, Math.Min(count, 7), cancellationToken);
+
+#if NET
+        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) =>
+            inner.ReadAsync(buffer[..Math.Min(buffer.Length, 7)], cancellationToken);
+#endif
+
+        public override void Flush()
+        {
+        }
+
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+
+        public override void SetLength(long value) => throw new NotSupportedException();
+
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                inner.Dispose();
+            }
+
+            base.Dispose(disposing);
+        }
+    }
 
     private static byte[] Int32(int value) => BitConverter.GetBytes(value);
 

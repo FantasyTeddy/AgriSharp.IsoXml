@@ -54,10 +54,17 @@ public sealed class TimeLogReader : IsoXmlResult, IAsyncEnumerable<TimeLogRecord
     private bool _summarized;
     private bool _disposed;
 
-    internal TimeLogReader(string name, TimeLogHeader header, IReadOnlyList<Diagnostic> diagnostics, string path, Func<CancellationToken, Task<Stream>> openBinary)
+    internal TimeLogReader(
+        string name,
+        TimeLogHeader header,
+        IReadOnlyList<Diagnostic> diagnostics,
+        string path,
+        long? length,
+        Func<CancellationToken, Task<Stream>> openBinary)
         : base(diagnostics)
     {
         Name = name;
+        Length = length;
         _header = header;
         _path = path;
         _openBinary = openBinary;
@@ -65,6 +72,13 @@ public sealed class TimeLogReader : IsoXmlResult, IAsyncEnumerable<TimeLogRecord
 
     /// <summary>The name of the TimeLog's files without extension, e.g. <c>TLG00001</c>.</summary>
     public string Name { get; }
+
+    /// <summary>
+    /// The size of the binary file (<c>TLGnnnnn.BIN</c>) in bytes when the TimeLog was opened, or <see langword="null"/> if
+    /// its storage does not state it. With a record's <see cref="TimeLogRecord.ByteOffset"/>, it tells how far reading
+    /// has come, e.g. for a progress bar. A file in a folder that is still being written can grow after it.
+    /// </summary>
+    public long? Length { get; }
 
     /// <summary>The header: which position fields and values the records hold.</summary>
     public TimeLogHeader Header => _header;
@@ -161,12 +175,25 @@ public sealed class TimeLogReader : IsoXmlResult, IAsyncEnumerable<TimeLogRecord
         try
         {
             ThrowIfDisposed();
+            // The decoder decodes what is buffered without awaiting; the file is read about every 64 KiB.
             var decoder = new TimeLogDecoder(_stream, _header);
-            await foreach (var record in decoder.DecodeAsync(cancellationToken).ConfigureAwait(false))
+            while (true)
             {
-                Count(record);
-                yield return record;
-                ThrowIfDisposed();
+                cancellationToken.ThrowIfCancellationRequested();
+                while (decoder.TryDecode(out var record))
+                {
+                    Count(record);
+                    yield return record;
+                    ThrowIfDisposed();
+                    cancellationToken.ThrowIfCancellationRequested();
+                }
+
+                if (decoder.IsDone)
+                {
+                    break;
+                }
+
+                await decoder.FillAsync(cancellationToken).ConfigureAwait(false);
             }
 
             UnreadBytes = decoder.UnreadBytes;
@@ -187,15 +214,19 @@ public sealed class TimeLogReader : IsoXmlResult, IAsyncEnumerable<TimeLogRecord
         GeoPosition? position = null;
         await foreach (var record in ReadAsync(cancellationToken).ConfigureAwait(false))
         {
-            // A state shares its arrays with the previous one until a value changes.
+            // A state shares its arrays with the previous one until a value changes, or a value is known for the first time.
             if (record.Values.Count > 0)
             {
                 values = (int[])values.Clone();
-                known = (bool[])known.Clone();
                 foreach (var value in record.Values)
                 {
-                    values[value.Definition.Index] = value.Value;
-                    known[value.Definition.Index] = true;
+                    var index = value.Definition.Index;
+                    values[index] = value.Value;
+                    if (!known[index])
+                    {
+                        known = (bool[])known.Clone();
+                        known[index] = true;
+                    }
                 }
             }
 

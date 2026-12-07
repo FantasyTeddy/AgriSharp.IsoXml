@@ -57,7 +57,9 @@ public sealed partial class TaskDataSet
 
         var headerFile = TimeLogFile(timeLog.FileName + ".XML");
         var binaryName = timeLog.FileName + ".BIN";
-        var binaryPath = TimeLogFile(binaryName).RelativePath;
+        var binary = TimeLogFile(binaryName);
+        var binaryPath = binary.RelativePath;
+        var binaryLength = Describe(binary).Length;
         ArraySegment<byte> content;
         var stream = await OpenContentAsync(headerFile, session: null, budget: null, cancellationToken).ConfigureAwait(false);
         try
@@ -75,6 +77,7 @@ public sealed partial class TaskDataSet
             header,
             diagnostics.AsReadOnly(),
             binaryPath,
+            binaryLength,
             token => OpenContentAsync(TimeLogFile(binaryName), session: null, budget: null, token));
     }
 

@@ -40,6 +40,19 @@ await foreach (var state in reader.ReadStatesAsync())
 Enumerate a reader once, either directly or through `ReadStatesAsync`. To read the records again, open the TimeLog
 again.
 
+`reader.Length` is the size of the binary file in bytes, or `null` if its storage does not state it. With each
+record's `ByteOffset`, it tells how far reading has come:
+
+```csharp
+await foreach (var record in reader)
+{
+    if (reader.Length is { } length && length > 0)
+    {
+        progress.Report((double)record.ByteOffset / length);
+    }
+}
+```
+
 ### Damaged data and diagnostics
 
 Damaged data does not throw. The record after it carries an `Issue` (`TimeLogIssue` flags: `SkippedBytes`,

@@ -1,1 +1,2 @@
 #nullable enable
+AgriSharp.IsoXml.TimeLogs.TimeLogReader.Length.get -> long?
