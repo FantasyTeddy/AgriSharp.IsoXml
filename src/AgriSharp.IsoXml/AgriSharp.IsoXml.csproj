@@ -20,6 +20,24 @@
     <None Include="..\..\README.md" Pack="true" PackagePath="\" Visible="false" />
   </ItemGroup>
 
+  <!--
+    The package README links to the docs of the packed version, not to main, which may already describe newer API.
+    Only for a release version; a prerelease (e.g. a local build, which has no tag) links to main.
+  -->
+  <Target Name="LinkReadmeToVersionTag" DependsOnTargets="MinVer" BeforeTargets="_GetPackageFiles;GenerateNuspec">
+    <!-- Not a condition on the target: that is evaluated before MinVer has run. -->
+    <PropertyGroup Condition="'$(MinVerPreRelease)' == ''">
+      <_TaggedReadme>$(IntermediateOutputPath)README.md</_TaggedReadme>
+      <_ReadmeText>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../../README.md'))</_ReadmeText>
+      <_ReadmeText>$(_ReadmeText.Replace('/blob/main/', '/blob/v$(MinVerVersion)/').Replace('/tree/main/', '/tree/v$(MinVerVersion)/'))</_ReadmeText>
+    </PropertyGroup>
+    <WriteLinesToFile Condition="'$(MinVerPreRelease)' == ''" File="$(_TaggedReadme)" Lines="$(_ReadmeText)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup Condition="'$(MinVerPreRelease)' == ''">
+      <None Remove="..\..\README.md" />
+      <None Include="$(_TaggedReadme)" Pack="true" PackagePath="\" Visible="false" />
+    </ItemGroup>
+  </Target>
+
   <PropertyGroup Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net8.0'))">
     <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
