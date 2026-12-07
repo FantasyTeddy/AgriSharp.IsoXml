@@ -53,6 +53,22 @@ await foreach (var record in reader)
 }
 ```
 
+Reading awaits only when the reader needs more data from storage. If the binary file is already in memory, a loop over
+the records never yields, so on a single-threaded host such as Blazor WebAssembly the page does not update until the
+loop ends. Yield every 20,000 records or so. In Blazor WebAssembly, `await Task.Delay(1)` lets the page render;
+`Task.Yield()` does so less reliably:
+
+```csharp
+var count = 0;
+await foreach (var record in reader)
+{
+    if (++count % 20_000 == 0)
+    {
+        await Task.Delay(1);
+    }
+}
+```
+
 ### Damaged data and diagnostics
 
 Damaged data does not throw. The record after it carries an `Issue` (`TimeLogIssue` flags: `SkippedBytes`,

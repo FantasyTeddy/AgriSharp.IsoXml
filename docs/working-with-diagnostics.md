@@ -83,6 +83,15 @@ set's files as loading reports them. Only validation checks rules about meaning 
 each grid against the length of its file and its treatment zones (ISOX3001, ISOX3002), the rings of polygons (ISOX3003) and stated areas
 (ISOX3004, ISOX3005). It reads binary point files for the polygons, but no grid cells or TimeLog records.
 
+Validation checks the set as it is now, so it repeats what loading reported about structure, references and files,
+except what only reading the source can find: preserved unknown content (ISOX1003, ISOX1004), the encoding (ISOX5001,
+ISOX5007), how the set's files were chosen (ISOX5002, ISOX5003, ISOX5005, ISOX5008) and problems with the names of
+external files (ISOX5017, ISOX5018). For structure problems its locations differ: it names a file as the set saves
+it, without a folder inside the archive and without a line, since the model holds no line numbers, and it adds the
+element's ID (`TASKDATA.XML ISO11783_TaskData/CTR[1] [CTR2]` where loading said
+`TASKDATA/TASKDATA.XML(9,4) ISO11783_TaskData/CTR[1]`). To show one list, replace the load diagnostics with the
+validation result rather than adding them.
+
 By default, IDs and references count as they were read. With `ValidationOptions.Normalize`, they count in their
 canonical spelling, as a save with `SaveOptions.Normalize` writes them; then `CTR1` and `CTR01` are one ID used twice
 (ISOX2002):

@@ -16,13 +16,28 @@ attached files, and its external files. Other files next to it are not part of t
 include them.
 
 A loaded set reads its other files from the source when they are needed: on every save and every read of a TimeLog,
-grid or file. The source must stay available, and a source stream must stay open. A seekable zip stream is read on
-demand; other streams are read into memory. Load with `LoadOptions.Detach` to copy all files into memory, so that the
-set no longer depends on its source:
+grid or file. The source must stay available. For a stream, that depends on what it holds and whether it can seek:
+
+- A seekable stream holding a zip archive is read on demand. Keep it open as long as the set is used, or load with
+  `LoadOptions.Detach`, which copies all files into memory so that the set no longer depends on its source.
+- Any other stream (one that cannot seek, or one holding a single XML file) is read into memory while loading. It may
+  be closed afterwards. `Detach` is not needed; for a zip it would only copy the files a second time.
 
 ```csharp
 using var stream = File.OpenRead("TASKDATA.zip");
 var set = (await TaskDataSet.LoadAsync(stream, new LoadOptions { Detach = true })).TaskDataSet;
+```
+
+A stream that cannot seek states no length, so the buffer it is read into grows while reading and briefly takes up to
+about three times the stream's size. If you know the length, for example the size of a file uploaded in a browser,
+copy the stream into a `MemoryStream` of that capacity and load that instead. It is seekable, so keep it with the set;
+the set reads its files from it, so the archive is not copied again:
+
+```csharp
+var buffer = new MemoryStream(capacity: (int)knownLength);
+await upload.CopyToAsync(buffer);
+buffer.Position = 0;
+var set = (await TaskDataSet.LoadAsync(buffer)).TaskDataSet; // keep buffer as long as set is used
 ```
 
 A zip source reads the archive's directory again for each file. To read many files one by one, load with `Detach`.
@@ -69,6 +84,15 @@ last.
 `Overwrite` does not apply to streams and targets. A built-in target that writes to the set's own source updates it
 as described above, whatever its `overwrite` parameter. A custom target cannot be recognised and must not write over
 the set's own source.
+
+## Single-threaded hosts
+
+Loading, saving, validating and reading files, grids and TimeLogs await only when they wait for storage. Data that is
+already in memory (a `MemoryStream`, a stream read into memory, a `MemoryTaskDataStore`, a set loaded with `Detach`),
+saved to memory, is processed without ever yielding. On a
+host with a single thread, such as Blazor WebAssembly, the page then does not update until the operation ends; for a
+large set that can take seconds. When reading TimeLog records, yield now and then (see
+[TimeLogs](timelogs.md#reading)); loading, saving and validating offer no such point.
 
 ## MemoryTaskDataStore
 

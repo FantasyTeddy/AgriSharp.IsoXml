@@ -74,7 +74,9 @@ public sealed partial class TaskDataSet
     /// <remarks>
     /// The set moves the position of a stream it reads on demand, so do not use the stream otherwise while the set
     /// is in use, and do not load two sets from the same stream. After loading, the stream's position is undefined.
-    /// If the stream is closed after loading (e.g. in a <c>using</c> block), load with <see cref="LoadOptions.Detach"/>.
+    /// A stream read into memory (one that cannot seek, or one holding an XML file) may be closed after loading. Close a
+    /// seekable zip stream (e.g. in a <c>using</c> block) only once the set is no longer used, or load with
+    /// <see cref="LoadOptions.Detach"/>.
     /// </remarks>
     /// <exception cref="ArgumentException">The stream is at its end, but not empty.</exception>
     /// <exception cref="IsoXmlFormatException">The set cannot be read at all, e.g. the stream is empty.</exception>
