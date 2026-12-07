@@ -62,8 +62,29 @@ internal sealed class IsoAttrAttribute(string name) : Attribute
     /// <summary>The first version in which the attribute exists.</summary>
     public IsoVersion Since { get; set; } = IsoVersion.V3;
 
-    /// <summary>The maximum length of a string value, or 0 if there is none.</summary>
+    /// <summary>
+    /// The maximum length of a string value in characters (the schema's <c>maxLength</c> or <c>length</c>), or 0 if there is
+    /// none. Not checked when <see cref="Pattern"/> is set, which fixes the length itself.
+    /// </summary>
     public int MaxLength { get; set; }
+
+    /// <summary>
+    /// The schema's <c>minInclusive</c>, in the unit of the file (for an enumeration its number, for a duration the
+    /// number of its <see cref="TimeUnit"/>, for a GPS date its days), or NaN if there is none.
+    /// </summary>
+    public double Min { get; set; } = double.NaN;
+
+    /// <summary>The schema's <c>maxInclusive</c>, like <see cref="Min"/>, or NaN if there is none.</summary>
+    public double Max { get; set; } = double.NaN;
+
+    /// <summary>The schema's <c>pattern</c> of a string value (whole value), or <see langword="null"/>.</summary>
+    public string? Pattern { get; set; }
+
+    /// <summary>
+    /// Whether the schema's type collapses white space before the <see cref="Pattern"/> applies (an <c>xs:ID</c>): leading
+    /// and trailing white space is ignored and runs of it count as one space.
+    /// </summary>
+    public bool CollapseWhiteSpace { get; set; }
 
     /// <summary>
     /// For a <see cref="double"/> that maps an <c>xs:decimal</c>: the XSD's <c>fractionDigits</c>, to which the value is
@@ -118,9 +139,24 @@ internal enum IsoTimeUnit
 }
 
 /// <summary>Maps a partial <see cref="Model.IsoList{T}"/> property to child elements of the list's element type.</summary>
+/// <remarks>
+/// The counts are those the schema's content model enforces, not the child's own <c>minOccurs</c> and <c>maxOccurs</c>:
+/// in a repeated choice those do not bind.
+/// </remarks>
 [AttributeUsage(AttributeTargets.Property, Inherited = false)]
 internal sealed class IsoChildAttribute : Attribute
 {
+    /// <summary>The fewest children of this kind the schema allows.</summary>
+    public int Min { get; set; }
+
+    /// <summary>The most children of this kind the schema allows, or -1 for any number.</summary>
+    public int Max { get; set; } = -1;
+
+    /// <summary>The fewest in version 3, if it differs from <see cref="Min"/>; otherwise -1.</summary>
+    public int MinV3 { get; set; } = -1;
+
+    /// <summary>The most in version 3, if it differs from <see cref="Max"/>; otherwise -1.</summary>
+    public int MaxV3 { get; set; } = -1;
 }
 
 /// <summary>Marks an enumeration member that a later version no longer has.</summary>

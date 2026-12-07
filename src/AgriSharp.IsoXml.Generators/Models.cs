@@ -61,7 +61,12 @@ internal sealed record AttrModel(
     int FractionDigits,
     int EmptySince,
     int TimeUnit,
-    bool Signed)
+    bool Signed,
+    int MaxLength,
+    double Min,
+    double Max,
+    string? Pattern,
+    bool CollapseWhiteSpace)
 {
     /// <summary>The presence bit as a C# expression, e.g. <c>1u &lt;&lt; 2</c>; only for non-nullable attributes.</summary>
     public string Mask => "(1u << " + Bit.ToString(System.Globalization.CultureInfo.InvariantCulture) + ")";
@@ -72,7 +77,11 @@ internal sealed record ChildModel(
     string FieldName,
     string ElementType,
     string Code,
-    string Accessibility);
+    string Accessibility,
+    int Min,
+    int Max,
+    int MinV3,
+    int MaxV3);
 
 internal sealed record EnumModel(
     string FullName,

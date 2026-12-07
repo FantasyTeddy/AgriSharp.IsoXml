@@ -51,17 +51,21 @@ internal static class TaskDataXml
     }
 
     /// <summary>Parses an external file (root <c>XFC</c>) without resolving references.</summary>
-    public static (IsoExternalFileContents Root, IReadOnlyList<Diagnostic> Diagnostics) ParseExternal(TextReader input, string filePath) =>
-        ParseRoot(input, filePath, IsoExternalFileContents.XmlName, () => new IsoExternalFileContents());
+    /// <param name="input">The file.</param>
+    /// <param name="filePath">Its path.</param>
+    /// <param name="version">The version of the task data, whose rules apply to the file.</param>
+    public static (IsoExternalFileContents Root, IReadOnlyList<Diagnostic> Diagnostics) ParseExternal(TextReader input, string filePath, IsoVersion version) =>
+        ParseRoot(input, filePath, IsoExternalFileContents.XmlName, () => new IsoExternalFileContents(), version);
 
     /// <summary>Parses a link list (<c>LINKLIST.XML</c>) without resolving references.</summary>
     public static (IsoLinkList Root, IReadOnlyList<Diagnostic> Diagnostics) ParseLinkList(TextReader input, string filePath) =>
         ParseRoot(input, filePath, IsoLinkList.XmlName, () => new IsoLinkList());
 
-    private static (T Root, IReadOnlyList<Diagnostic> Diagnostics) ParseRoot<T>(TextReader input, string? filePath, string rootName, Func<T> create)
+    private static (T Root, IReadOnlyList<Diagnostic> Diagnostics) ParseRoot<T>(
+        TextReader input, string? filePath, string rootName, Func<T> create, IsoVersion version = IsoVersion.V4)
         where T : IsoElement
     {
-        var context = new ReadContext(filePath);
+        var context = new ReadContext(filePath, version);
         try
         {
             using var reader = XmlReader.Create(input, ReaderSettings);
@@ -153,10 +157,15 @@ internal static class TaskDataXml
         }
 
         element.ReportMissingRequiredAttributes(context);
+        if (element is IsoTaskData { VersionMajor: IsoVersion.V3 or IsoVersion.V4 } taskData)
+        {
+            context.Version = taskData.VersionMajor;
+        }
 
         if (reader.IsEmptyElement)
         {
             reader.Read();
+            element.CheckStructure(context);
             context.Exit();
             return;
         }
@@ -185,6 +194,7 @@ internal static class TaskDataXml
         }
 
         reader.Read(); // the end tag of this element
+        element.CheckStructure(context);
         context.Exit();
     }
 
@@ -220,6 +230,7 @@ internal static class TaskDataXml
         }
 
         element.WriteAttributes(writer, context);
+        element.CheckStructure(context);
 
         if (keepUnknown)
         {

@@ -18,7 +18,7 @@ public sealed partial class IsoProcessDataVariable : IsoElement
     public partial IsoDdi Ddi { get; set; }
 
     /// <summary>The raw value. ISO: PDV.B <c>ProcessDataValue</c>.</summary>
-    [IsoAttr("B", Required = true)]
+    [IsoAttr("B", Required = true, Min = -2147483648, Max = 2147483647)]
     public partial int Value { get; set; }
 
     /// <summary>The product the value is for (<c>PDT</c>). ISO: PDV.C <c>ProductIdRef</c>.</summary>
@@ -34,11 +34,11 @@ public sealed partial class IsoProcessDataVariable : IsoElement
     public partial Ref<IsoValuePresentation>? ValuePresentation { get; set; }
 
     /// <summary>ISO: PDV.F <c>ActualCulturalPracticeValue</c> (version 4).</summary>
-    [IsoAttr("F", Since = IsoVersion.V4)]
+    [IsoAttr("F", Since = IsoVersion.V4, Min = -2147483648, Max = 2147483647)]
     public partial int? ActualCulturalPracticeValue { get; set; }
 
     /// <summary>ISO: PDV.G <c>ElementTypeInstanceValue</c> (version 4).</summary>
-    [IsoAttr("G", Since = IsoVersion.V4)]
+    [IsoAttr("G", Since = IsoVersion.V4, Min = -2147483648, Max = 2147483647)]
     public partial int? ElementTypeInstanceValue { get; set; }
 
     /// <summary>The variables this one contains (<c>PDV</c>).</summary>

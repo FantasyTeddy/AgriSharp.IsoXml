@@ -11,6 +11,6 @@ public sealed partial class IsoProductRelation : IsoElement
     public partial Ref<IsoProduct>? Product { get; set; }
 
     /// <summary>The quantity, 0 to 2147483647. ISO: PRN.B <c>QuantityValue</c>.</summary>
-    [IsoAttr("B", Required = true)]
+    [IsoAttr("B", Required = true, Min = 0, Max = 2147483647)]
     public partial int QuantityValue { get; set; }
 }

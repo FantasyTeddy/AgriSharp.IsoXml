@@ -19,21 +19,21 @@ public sealed partial class IsoTaskControllerCapabilities : IsoElement
     public partial IsoTaskControllerVersion VersionNumber { get; set; }
 
     /// <summary>The provided capabilities, 0 to 63; the schema gives no meaning (isoxml-go describes a bit field). ISO: TCC.D <c>ProvidedCapabilities</c>.</summary>
-    [IsoAttr("D", Required = true)]
+    [IsoAttr("D", Required = true, Min = 0, Max = 63)]
     public partial byte ProvidedCapabilities { get; set; }
 
     /// <summary>The number of booms for section control, 0 to 254. ISO: TCC.E <c>NumberOfBoomsSectionControl</c>.</summary>
-    [IsoAttr("E", Required = true)]
+    [IsoAttr("E", Required = true, Min = 0, Max = 254)]
     public partial byte NumberOfBoomsSectionControl { get; set; }
 
     /// <summary>
     /// The number of sections for section control, 0 to 254. ISO: TCC.F <c>NumberOfSectionsSectionControl</c>.
     /// </summary>
-    [IsoAttr("F", Required = true)]
+    [IsoAttr("F", Required = true, Min = 0, Max = 254)]
     public partial byte NumberOfSectionsSectionControl { get; set; }
 
     /// <summary>The number of control channels, 0 to 254. ISO: TCC.G <c>NumberOfControlChannels</c>.</summary>
-    [IsoAttr("G", Required = true)]
+    [IsoAttr("G", Required = true, Min = 0, Max = 254)]
     public partial byte NumberOfControlChannels { get; set; }
 }
 

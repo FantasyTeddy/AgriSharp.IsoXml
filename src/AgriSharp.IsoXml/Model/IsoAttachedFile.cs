@@ -10,7 +10,7 @@ namespace AgriSharp.IsoXml.Model;
 public sealed partial class IsoAttachedFile : IsoElement, IStatesFileLength
 {
     /// <summary>The file name with extension, e.g. <c>LINKLIST.XML</c>. ISO: AFE.A <c>FilenameWithExtension</c>.</summary>
-    [IsoAttr("A", Required = true, MaxLength = 12)]
+    [IsoAttr("A", Required = true, MaxLength = 12, Pattern = "([0-9]|[A-Z]){8}.([0-9]|[A-Z]){3}", CollapseWhiteSpace = true)]
     public partial string FileNameWithExtension { get; set; }
 
     /// <summary>Whether the task controller keeps the file. ISO: AFE.B <c>Preserve</c>.</summary>
@@ -24,7 +24,7 @@ public sealed partial class IsoAttachedFile : IsoElement, IStatesFileLength
     public partial string ManufacturerGln { get; set; }
 
     /// <summary>The type of the file, defined by the manufacturer. ISO: AFE.D <c>FileType</c>.</summary>
-    [IsoAttr("D", Required = true)]
+    [IsoAttr("D", Required = true, Min = 1, Max = 254)]
     public partial byte FileType { get; set; }
 
     /// <summary>The version of the file. ISO: AFE.E <c>FileVersion</c>.</summary>
@@ -35,7 +35,7 @@ public sealed partial class IsoAttachedFile : IsoElement, IStatesFileLength
     /// The length of the file in bytes. Saving sets it to the file's actual length if it is present.
     /// ISO: AFE.F <c>FileLength</c>.
     /// </summary>
-    [IsoAttr("F")]
+    [IsoAttr("F", Min = 0, Max = 4294967294)]
     public partial uint? FileLength { get; set; }
 }
 

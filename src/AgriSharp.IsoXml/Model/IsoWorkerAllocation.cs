@@ -11,6 +11,6 @@ public sealed partial class IsoWorkerAllocation : IsoElement
     public partial Ref<IsoWorker>? Worker { get; set; }
 
     /// <summary>When the allocation applies (<c>ASP</c>).</summary>
-    [IsoChild]
+    [IsoChild(Max = 1)]
     public partial IsoList<IsoAllocationStamp> AllocationStamps { get; }
 }

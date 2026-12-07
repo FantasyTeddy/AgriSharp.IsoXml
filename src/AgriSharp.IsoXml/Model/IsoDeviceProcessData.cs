@@ -10,7 +10,7 @@ namespace AgriSharp.IsoXml.Model;
 public sealed partial class IsoDeviceProcessData : IsoElement
 {
     /// <summary>The object ID within the device, 1 to 65534. ISO: DPD.A <c>DeviceProcessDataObjectId</c>.</summary>
-    [IsoAttr("A", Required = true)]
+    [IsoAttr("A", Required = true, Min = 1, Max = 65534)]
     public partial ushort ObjectId { get; set; }
 
     /// <summary>The DDI of the value. ISO: DPD.B <c>DeviceProcessDataDDI</c>.</summary>
@@ -20,13 +20,13 @@ public sealed partial class IsoDeviceProcessData : IsoElement
     /// <summary>
     /// The properties of the value: 0 to 7, in version 3 0 to 3. ISO: DPD.C <c>DeviceProcessDataProperty</c>.
     /// </summary>
-    [IsoAttr("C", Required = true)]
+    [IsoAttr("C", Required = true, Min = 0, Max = 7)]
     public partial IsoProcessDataProperties Properties { get; set; }
 
     /// <summary>
     /// The trigger methods of the value, 0 to 31. ISO: DPD.D <c>DeviceProcessDataTriggerMethods</c>.
     /// </summary>
-    [IsoAttr("D", Required = true)]
+    [IsoAttr("D", Required = true, Min = 0, Max = 31)]
     public partial IsoTriggerMethods TriggerMethods { get; set; }
 
     /// <summary>The name of the value. ISO: DPD.E <c>DeviceProcessDataDesignator</c>.</summary>
@@ -37,7 +37,7 @@ public sealed partial class IsoDeviceProcessData : IsoElement
     /// The object ID of the value presentation (<c>DVP</c>) of the device to show the value with, 1 to 65534.
     /// ISO: DPD.F <c>DeviceValuePresentationObjectId</c>.
     /// </summary>
-    [IsoAttr("F")]
+    [IsoAttr("F", Min = 1, Max = 65534)]
     public partial ushort? ValuePresentationObjectId { get; set; }
 }
 

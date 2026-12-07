@@ -15,7 +15,7 @@ public sealed partial class IsoDeviceElement : IsoElement, IIsoIdentifiable
     public partial IsoId? Id { get; set; }
 
     /// <summary>The object ID within the device, 1 to 65534. ISO: DET.B <c>DeviceElementObjectId</c>.</summary>
-    [IsoAttr("B", Required = true)]
+    [IsoAttr("B", Required = true, Min = 1, Max = 65534)]
     public partial ushort ObjectId { get; set; }
 
     /// <summary>The kind of element. ISO: DET.C <c>DeviceElementType</c>.</summary>
@@ -27,13 +27,13 @@ public sealed partial class IsoDeviceElement : IsoElement, IIsoIdentifiable
     public partial string? Designator { get; set; }
 
     /// <summary>The number of the element, 0 to 4095. ISO: DET.E <c>DeviceElementNumber</c>.</summary>
-    [IsoAttr("E", Required = true)]
+    [IsoAttr("E", Required = true, Min = 0, Max = 4095)]
     public partial ushort Number { get; set; }
 
     /// <summary>
     /// The object ID of the parent element within the device, 0 to 65534. ISO: DET.F <c>ParentObjectId</c>.
     /// </summary>
-    [IsoAttr("F", Required = true)]
+    [IsoAttr("F", Required = true, Min = 0, Max = 65534)]
     public partial ushort ParentObjectId { get; set; }
 
     /// <summary>The references to objects of the device, by object ID (<c>DOR</c>).</summary>
@@ -46,7 +46,7 @@ public sealed partial class IsoDeviceElement : IsoElement, IIsoIdentifiable
 public sealed partial class IsoDeviceObjectReference : IsoElement
 {
     /// <summary>The object ID of the referenced object, 1 to 65534. ISO: DOR.A <c>DeviceObjectId</c>.</summary>
-    [IsoAttr("A", Required = true)]
+    [IsoAttr("A", Required = true, Min = 1, Max = 65534)]
     public partial ushort ObjectId { get; set; }
 }
 

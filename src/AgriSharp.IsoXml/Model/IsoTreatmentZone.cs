@@ -17,7 +17,7 @@ namespace AgriSharp.IsoXml.Model;
 public sealed partial class IsoTreatmentZone : IsoElement
 {
     /// <summary>The code, 0 to 254, by which the task and its grid refer to the zone. ISO: TZN.A <c>TreatmentZoneCode</c>.</summary>
-    [IsoAttr("A", Required = true)]
+    [IsoAttr("A", Required = true, Min = 0, Max = 254)]
     public partial byte Code { get; set; }
 
     /// <summary>The name. ISO: TZN.B <c>TreatmentZoneDesignator</c>.</summary>
@@ -25,7 +25,7 @@ public sealed partial class IsoTreatmentZone : IsoElement
     public partial string? Designator { get; set; }
 
     /// <summary>The colour, 0 to 254. ISO: TZN.C <c>TreatmentZoneColour</c>.</summary>
-    [IsoAttr("C")]
+    [IsoAttr("C", Min = 0, Max = 254)]
     public partial byte? Colour { get; set; }
 
     /// <summary>The polygons (<c>PLN</c>) where the zone applies; the schema notes "Polygon, TreatmentZone only".</summary>

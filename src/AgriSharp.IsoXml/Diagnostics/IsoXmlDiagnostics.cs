@@ -15,7 +15,10 @@ public static class IsoXmlDiagnostics
         DiagnosticSeverity.Error,
         DiagnosticCategory.Structure);
 
-    /// <summary>ISOX1002: an enumeration value that the standard does not define. The value is kept.</summary>
+    /// <summary>
+    /// ISOX1002: an enumeration value that the standard does not define. Reported where it is read, and on every save,
+    /// also for a value set in code. The value is kept.
+    /// </summary>
     public static DiagnosticDescriptor UndefinedEnumValue { get; } = new(
         "ISOX1002",
         "Undefined enumeration value",
@@ -83,6 +86,55 @@ public static class IsoXmlDiagnostics
         "ISOX1009",
         "Removed in this version",
         "{0} is not defined in ISOXML version {1} (only up to version {2})",
+        DiagnosticSeverity.Error,
+        DiagnosticCategory.Structure);
+
+    /// <summary>
+    /// ISOX1010: a number is outside the range the schema allows, e.g. a latitude of 95 or a colour of 255. Numbers are
+    /// compared in the unit of the file (a duration in its seconds or milliseconds, a GPS date in days since 1980-01-01),
+    /// which the message names; a decimal is checked on save as it is written, rounded to its fraction digits. The ranges
+    /// of version 4 apply; where version 3 allows less, the values it does not define are reported as not defined in the
+    /// version on save. Reported when loading and on every save; the value is kept and written.
+    /// </summary>
+    public static DiagnosticDescriptor ValueOutOfRange { get; } = new(
+        "ISOX1010",
+        "Value out of range",
+        "The value {2} of attribute {0}.{1} is out of range; the schema allows {3} to {4}{5}",
+        DiagnosticSeverity.Error,
+        DiagnosticCategory.Structure);
+
+    /// <summary>
+    /// ISOX1011: a text is longer than the schema allows, counted in characters. Reported when loading and on every save;
+    /// the text is kept and written.
+    /// </summary>
+    public static DiagnosticDescriptor TextTooLong { get; } = new(
+        "ISOX1011",
+        "Text too long",
+        "The value of attribute {0}.{1} has {2} characters; the schema allows at most {3}",
+        DiagnosticSeverity.Error,
+        DiagnosticCategory.Structure);
+
+    /// <summary>
+    /// ISOX1012: a value does not match the schema's pattern, e.g. a TimeLog file name that is not <c>TLG</c> and five
+    /// digits. Where the schema's type is an identifier (<c>xs:ID</c>), leading and trailing white space is ignored, as
+    /// the schema does. Reported when loading and on every save; the value is kept and written.
+    /// </summary>
+    public static DiagnosticDescriptor PatternMismatch { get; } = new(
+        "ISOX1012",
+        "Value does not match pattern",
+        "The value '{2}' of attribute {0}.{1} does not match the schema's pattern {3}",
+        DiagnosticSeverity.Error,
+        DiagnosticCategory.Structure);
+
+    /// <summary>
+    /// ISOX1013: an element has fewer or more child elements of a kind than the version's schema allows, e.g. a line
+    /// string without points (version 3 needs two). Reported when loading and on every save; the children are kept and
+    /// written.
+    /// </summary>
+    public static DiagnosticDescriptor ChildCount { get; } = new(
+        "ISOX1013",
+        "Child element count",
+        "{0} has {1} {2} element(s); ISOXML version {4} allows {3}",
         DiagnosticSeverity.Error,
         DiagnosticCategory.Structure);
 

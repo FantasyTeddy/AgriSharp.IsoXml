@@ -57,6 +57,8 @@ roundtrip changed TASKDATA.XML: /ISO11783_TaskData/AFE[1]/@F value  # the correc
 
 [isoxml-dotnet/LoadFromStream/Another-single-ACP.zip]
 load ISOX1003 Unknown attribute x219  # vendor attributes; kept
+load ISOX1012 Value does not match pattern x6  # AFE.A names such as VEHICLE.JSN and COV-3.BIN; the schema's pattern is 8 letters or digits, a dot and 3; kept
+save ISOX1012 Value does not match pattern x6  # the same AFE names, still written as they are
 timelog ISOX5022 TimeLog records with the same time x12  # records repeat a time, as real recordings do
 
 [isoxml-dotnet/LoadFromStream/CorruptStream.zip]
@@ -152,7 +154,9 @@ timelog refused IsoXmlFormatException x4  # the TimeLogs with a missing file
 load refused IsoXmlFormatException  # a device description without the ISO11783_TaskData root
 
 [isoxml-dotnet/devices/Device_Description_Unit.xml]
+load ISOX1010 Value out of range  # DVP.C (scale) is 0.0000000001, below the schema's minimum 0.000000001; kept
 load ISOX5008 Files next to a single TASKDATA.XML are not part of the set  # loaded as a single XML file; the other files of the folder are not part of it
+save ISOX1010 Value out of range  # the same DVP.C, still written as it is
 
 [isoxml-dotnet/devices/Device_description.xml]
 load ISOX5008 Files next to a single TASKDATA.XML are not part of the set  # loaded as a single XML file; the other files of the folder are not part of it
@@ -161,11 +165,15 @@ load ISOX5008 Files next to a single TASKDATA.XML are not part of the set  # loa
 load ISOX5008 Files next to a single TASKDATA.XML are not part of the set  # loaded as a single XML file; the other files of the folder are not part of it
 
 [isoxml-go/synthetic-efdi-to-isoxml]
+load ISOX1011 Text too long x2  # TSK.B designators of 36 characters; the schema allows 32; kept
+save ISOX1011 Text too long x2  # the same designators, still written as they are
 
 [isoxml-go/synthetic-geometry]
 
 [isoxml-go/synthetic-latin1]
+load ISOX1011 Text too long  # a PDT.B designator of 36 characters; the schema allows 32; kept
 load ISOX5001 Not encoded as UTF-8 x2  # deliberately in ISO-8859-1 and windows-1252
+save ISOX1011 Text too long  # the same designator, still written as it is
 
 [isoxml-go/synthetic-timelog]
 timelog ISOX5021 TimeLog bytes skipped  # deliberately damaged records

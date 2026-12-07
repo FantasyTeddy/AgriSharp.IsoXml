@@ -35,15 +35,15 @@ public sealed partial class IsoTask : IsoElement, IIsoIdentifiable
     public partial IsoTaskStatus Status { get; set; }
 
     /// <summary>The treatment zone used by default. ISO: TSK.H <c>DefaultTreatmentZoneCode</c>.</summary>
-    [IsoAttr("H")]
+    [IsoAttr("H", Min = 0, Max = 254)]
     public partial byte? DefaultTreatmentZoneCode { get; set; }
 
     /// <summary>The treatment zone used when the position is lost. ISO: TSK.I <c>PositionLostTreatmentZoneCode</c>.</summary>
-    [IsoAttr("I")]
+    [IsoAttr("I", Min = 0, Max = 254)]
     public partial byte? PositionLostTreatmentZoneCode { get; set; }
 
     /// <summary>The treatment zone used outside the field. ISO: TSK.J <c>OutOfFieldTreatmentZoneCode</c>.</summary>
-    [IsoAttr("J")]
+    [IsoAttr("J", Min = 0, Max = 254)]
     public partial byte? OutOfFieldTreatmentZoneCode { get; set; }
 
     /// <summary>The treatment zones (<c>TZN</c>): the values to apply, by zone code.</summary>

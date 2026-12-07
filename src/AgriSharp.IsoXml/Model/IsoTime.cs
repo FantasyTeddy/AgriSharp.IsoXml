@@ -23,7 +23,7 @@ public sealed partial class IsoTime : IsoElement
     /// 4294967294. ISO: TIM.C <c>Duration</c>.
     /// </summary>
     /// <exception cref="ArgumentException">The value is negative or not a whole number of seconds.</exception>
-    [IsoAttr("C", TimeUnit = IsoTimeUnit.Seconds)]
+    [IsoAttr("C", TimeUnit = IsoTimeUnit.Seconds, Min = 0, Max = 4294967294)]
     public partial TimeSpan? Duration { get; set; }
 
     /// <summary>What kind of time it is. ISO: TIM.D <c>Type</c>.</summary>

@@ -15,18 +15,18 @@ public sealed partial class IsoGuidanceShift : IsoElement
     public partial Ref<IsoGuidancePattern>? GuidancePattern { get; set; }
 
     /// <summary>The shift to the east (the schema gives no unit). ISO: GST.C <c>GuidanceEastShift</c>.</summary>
-    [IsoAttr("C")]
+    [IsoAttr("C", Min = -2147483648, Max = 2147483647)]
     public partial int? EastShift { get; set; }
 
     /// <summary>The shift to the north (the schema gives no unit). ISO: GST.D <c>GuidanceNorthShift</c>.</summary>
-    [IsoAttr("D")]
+    [IsoAttr("D", Min = -2147483648, Max = 2147483647)]
     public partial int? NorthShift { get; set; }
 
     /// <summary>The propagation offset (the schema gives no unit). ISO: GST.E <c>PropagationOffset</c>.</summary>
-    [IsoAttr("E")]
+    [IsoAttr("E", Min = -2147483648, Max = 2147483647)]
     public partial int? PropagationOffset { get; set; }
 
     /// <summary>When the shift applies (<c>ASP</c>); the schema allows at most one.</summary>
-    [IsoChild]
+    [IsoChild(Max = 1)]
     public partial IsoList<IsoAllocationStamp> AllocationStamps { get; }
 }

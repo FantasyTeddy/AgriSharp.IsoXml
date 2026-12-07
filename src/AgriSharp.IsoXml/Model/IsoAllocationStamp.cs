@@ -23,7 +23,7 @@ public sealed partial class IsoAllocationStamp : IsoElement
     /// 4294967294. ISO: ASP.C <c>Duration</c>.
     /// </summary>
     /// <exception cref="ArgumentException">The value is negative or not a whole number of seconds.</exception>
-    [IsoAttr("C", TimeUnit = IsoTimeUnit.Seconds)]
+    [IsoAttr("C", TimeUnit = IsoTimeUnit.Seconds, Min = 0, Max = 4294967294)]
     public partial TimeSpan? Duration { get; set; }
 
     /// <summary>Whether the stamp is planned or effective. ISO: ASP.D <c>Type</c>.</summary>
@@ -31,7 +31,7 @@ public sealed partial class IsoAllocationStamp : IsoElement
     public partial IsoAllocationStampType Type { get; set; }
 
     /// <summary>The positions (<c>PTN</c>): at the start, and at the stop if there is a second one.</summary>
-    [IsoChild]
+    [IsoChild(Max = 2, MaxV3 = 1)]
     public partial IsoList<IsoPosition> Positions { get; }
 }
 

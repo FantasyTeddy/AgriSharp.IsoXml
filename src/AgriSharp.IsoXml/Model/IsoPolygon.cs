@@ -24,11 +24,11 @@ public sealed partial class IsoPolygon : IsoElement
     /// The area, 0 to 4294967294; in square metres according to the implementations we know (the schema gives no unit).
     /// ISO: PLN.C <c>PolygonArea</c>.
     /// </summary>
-    [IsoAttr("C")]
+    [IsoAttr("C", Min = 0, Max = 4294967294)]
     public partial uint? Area { get; set; }
 
     /// <summary>The colour, 0 to 254. ISO: PLN.D <c>PolygonColour</c>.</summary>
-    [IsoAttr("D")]
+    [IsoAttr("D", Min = 0, Max = 254)]
     public partial byte? Colour { get; set; }
 
     /// <summary>The ID (version 4). ISO: PLN.E <c>PolygonId</c>.</summary>
@@ -36,7 +36,7 @@ public sealed partial class IsoPolygon : IsoElement
     public partial IsoId? Id { get; set; }
 
     /// <summary>The line strings (<c>LSG</c>) that bound the polygon; the schema requires at least one.</summary>
-    [IsoChild]
+    [IsoChild(Min = 1)]
     public partial IsoList<IsoLineString> LineStrings { get; }
 }
 

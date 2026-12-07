@@ -33,19 +33,19 @@ public sealed partial class IsoProduct : IsoElement, IIsoIdentifiable
     public partial IsoProductType? Type { get; set; }
 
     /// <summary>ISO: PDT.G <c>MixtureRecipeQuantity</c> (version 4), 0 to 2147483647.</summary>
-    [IsoAttr("G", Since = IsoVersion.V4)]
+    [IsoAttr("G", Since = IsoVersion.V4, Min = 0, Max = 2147483647)]
     public partial int? MixtureRecipeQuantity { get; set; }
 
     /// <summary>ISO: PDT.H <c>DensityMassPerVolume</c> (version 4), 0 to 2147483647.</summary>
-    [IsoAttr("H", Since = IsoVersion.V4)]
+    [IsoAttr("H", Since = IsoVersion.V4, Min = 0, Max = 2147483647)]
     public partial int? DensityMassPerVolume { get; set; }
 
     /// <summary>ISO: PDT.I <c>DensityMassPerCount</c> (version 4), 0 to 2147483647.</summary>
-    [IsoAttr("I", Since = IsoVersion.V4)]
+    [IsoAttr("I", Since = IsoVersion.V4, Min = 0, Max = 2147483647)]
     public partial int? DensityMassPerCount { get; set; }
 
     /// <summary>ISO: PDT.J <c>DensityVolumePerCount</c> (version 4), 0 to 2147483647.</summary>
-    [IsoAttr("J", Since = IsoVersion.V4)]
+    [IsoAttr("J", Since = IsoVersion.V4, Min = 0, Max = 2147483647)]
     public partial int? DensityVolumePerCount { get; set; }
 
     /// <summary>The products of a mixture and their quantities (<c>PRN</c>, version 4).</summary>

@@ -161,7 +161,8 @@ public sealed class TaskRecordTests
     {
         var result = TaskDataXml.Read(TaskData.With("D=\"1000\" E=", "D=\"-1000\" E="));
 
-        Assert.Empty(result.Diagnostics);
+        // The XML type is signed; the schema's range (0 to 60000) is reported.
+        Assert.Equal(IsoXmlDiagnostics.ValueOutOfRange, Assert.Single(result.Diagnostics).Descriptor);
         Assert.Equal(TimeSpan.FromSeconds(-1), result.Root.Tasks[0].DataLogTriggers[0].TimeInterval);
     }
 
@@ -236,16 +237,25 @@ public sealed class TaskRecordTests
     }
 
     [Fact]
-    public void Values_beyond_the_schema_range_are_accepted_when_set_and_read()
+    public void Values_beyond_the_schema_range_are_accepted_when_set_and_read_and_reported()
     {
         var time = new IsoTime { Duration = TimeSpan.FromSeconds(4294967295L) };
         var position = new IsoPosition { GpsUtcDate = new DateTime(1980, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddDays(65535) };
-        var read = TaskDataXml.Read(TaskData.With("C=\"5400\"", "C=\"4294967295\"", "I=\"16925\"", "I=\"65535\"", "D=\"1000\" E=", "D=\"60001\" E="));
+        var xml = TaskData.With("C=\"5400\"", "C=\"4294967295\"", "I=\"16925\"", "I=\"65535\"", "D=\"1000\" E=", "D=\"60001\" E=");
+        var read = TaskDataXml.Read(xml);
+        TaskDataXml.WriteToString(read.Root, null, out var written);
 
         Assert.Equal(TimeSpan.FromSeconds(4294967295L), time.Duration);
         Assert.NotNull(position.GpsUtcDate);
-        Assert.Empty(read.Diagnostics);
         Assert.Equal(TimeSpan.FromSeconds(4294967295L), read.Root.Tasks[0].Times[0].Duration);
+        Assert.Equal(
+            [
+                "The value 4294967295 of attribute TIM.C is out of range; the schema allows 0 to 4294967294 (seconds)",
+                "The value 60001 of attribute DLT.D is out of range; the schema allows 0 to 60000 (milliseconds)",
+                "The value 65535 of attribute PTN.I is out of range; the schema allows 0 to 65534 (days since 1980-01-01)",
+            ],
+            read.Diagnostics.Select(d => d.Message).OrderBy(m => m, StringComparer.Ordinal));
+        Assert.Equal(3, written.Count(d => d.Descriptor == IsoXmlDiagnostics.ValueOutOfRange));
     }
 
     [Fact]

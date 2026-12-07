@@ -31,11 +31,11 @@ public sealed partial class IsoGuidancePattern : IsoElement, IIsoIdentifiable
     public partial IsoGuidancePatternExtension? Extension { get; set; }
 
     /// <summary>The heading, 0 to 360 (the schema gives no unit). ISO: GPN.G <c>GuidancePatternHeading</c>.</summary>
-    [IsoAttr("G", FractionDigits = IsoAttrAttribute.AnyFractionDigits)]
+    [IsoAttr("G", FractionDigits = IsoAttrAttribute.AnyFractionDigits, Min = 0.0, Max = 360.0)]
     public partial double? Heading { get; set; }
 
     /// <summary>The radius, 0 to 4294967294 (the schema gives no unit). ISO: GPN.H <c>GuidancePatternRadius</c>.</summary>
-    [IsoAttr("H")]
+    [IsoAttr("H", Min = 0, Max = 4294967294)]
     public partial uint? Radius { get; set; }
 
     /// <summary>How the positions of the pattern were obtained. ISO: GPN.I <c>GuidancePatternGNSSMethod</c>.</summary>
@@ -43,11 +43,11 @@ public sealed partial class IsoGuidancePattern : IsoElement, IIsoIdentifiable
     public partial IsoGnssMethod? GnssMethod { get; set; }
 
     /// <summary>The horizontal accuracy, 0 to 65 (the schema gives no unit). ISO: GPN.J <c>GuidancePatternHorizontalAccuracy</c>.</summary>
-    [IsoAttr("J", FractionDigits = IsoAttrAttribute.AnyFractionDigits)]
+    [IsoAttr("J", FractionDigits = IsoAttrAttribute.AnyFractionDigits, Min = 0.0, Max = 65.0)]
     public partial double? HorizontalAccuracy { get; set; }
 
     /// <summary>The vertical accuracy, 0 to 65 (the schema gives no unit). ISO: GPN.K <c>GuidancePatternVerticalAccuracy</c>.</summary>
-    [IsoAttr("K", FractionDigits = IsoAttrAttribute.AnyFractionDigits)]
+    [IsoAttr("K", FractionDigits = IsoAttrAttribute.AnyFractionDigits, Min = 0.0, Max = 65.0)]
     public partial double? VerticalAccuracy { get; set; }
 
     /// <summary>The base station (<c>BSN</c>). ISO: GPN.L <c>BaseStationIdRef</c>.</summary>
@@ -59,11 +59,11 @@ public sealed partial class IsoGuidancePattern : IsoElement, IIsoIdentifiable
     public partial string? OriginalSrid { get; set; }
 
     /// <summary>The number of swaths to the left, 0 to 4294967294. ISO: GPN.N <c>NumberOfSwathsLeft</c>.</summary>
-    [IsoAttr("N")]
+    [IsoAttr("N", Min = 0, Max = 4294967294)]
     public partial uint? NumberOfSwathsLeft { get; set; }
 
     /// <summary>The number of swaths to the right, 0 to 4294967294. ISO: GPN.O <c>NumberOfSwathsRight</c>.</summary>
-    [IsoAttr("O")]
+    [IsoAttr("O", Min = 0, Max = 4294967294)]
     public partial uint? NumberOfSwathsRight { get; set; }
 
     /// <summary>The line strings (<c>LSG</c>), the guidance line.</summary>

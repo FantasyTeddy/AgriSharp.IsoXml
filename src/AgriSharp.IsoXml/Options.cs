@@ -10,6 +10,10 @@ public sealed record LoadOptions
     /// Whether loading fails when any diagnostic has severity <see cref="Diagnostics.DiagnosticSeverity.Error"/>.
     /// By default, problems are reported as diagnostics and the set is still returned.
     /// </summary>
+    /// <remarks>
+    /// A value outside the schema's restrictions (range, length, pattern, number of child elements) is an error, so a
+    /// file that is readable but not valid by its schema fails to load with this setting.
+    /// </remarks>
     public bool Strict { get; init; }
 
     /// <summary>
@@ -91,7 +95,9 @@ public sealed record SaveOptions
     /// <remarks>
     /// Losing data is an error, so a set with a file that is left out (an unavailable file, or the other files of a
     /// single-XML save) cannot be saved with this setting, except over its own source, where such files are kept. To
-    /// accept a known loss, save without this setting and check <see cref="IsoXmlResult.Diagnostics"/> yourself.
+    /// accept a known loss, save without this setting and check <see cref="IsoXmlResult.Diagnostics"/> yourself. A value
+    /// outside the schema's restrictions (range, length, pattern, number of child elements) is an error too, also one
+    /// that was loaded from a file.
     /// </remarks>
     public bool Strict { get; init; }
 }

@@ -16,9 +16,11 @@ namespace AgriSharp.IsoXml.Tests.RealWorld;
 /// keeps, downloaded like the other test files. Every typed element exists there since the typed version; every typed
 /// attribute exists there with the same required status per version and since the typed version; every value of a typed
 /// integer enumeration is a value of each version that defines values, since the typed version and, for a value
-/// typed as removed, only up to its last version (values listed as reserved count as typed); and every element and
-/// attribute the schemas define is typed or listed in <c>schema-not-typed.txt</c>. Not compared: attribute types,
-/// lengths, ranges and patterns (except whether a duration is signed), and child elements and their cardinality.
+/// typed as removed, only up to its last version (values listed as reserved count as typed); every range, string
+/// length and pattern the schemas give is typed for the structural checks, and so is every child count their content
+/// models enforce; and every element and attribute the schemas define is typed or listed in <c>schema-not-typed.txt</c>.
+/// Not compared: attribute types (except whether a duration is signed), and the hexadecimal and ID patterns, which their
+/// types check.
 /// </summary>
 public sealed class SchemaCoverageTests
 {
@@ -31,6 +33,8 @@ public sealed class SchemaCoverageTests
         var v3 = ReadSchema("ISO11783_TaskFile_V3-3.xsd");
         var v4 = ReadSchema("ISO11783_TaskFile_V4-3.xsd", "ISO11783_Common_V4-3.xsd", "ISO11783_LinkListFile_V4-3.xsd");
         var notTyped = ReadNotTyped();
+        var contentV3 = ReadContent("ISO11783_TaskFile_V3-3.xsd");
+        var contentV4 = ReadContent("ISO11783_TaskFile_V4-3.xsd", "ISO11783_Common_V4-3.xsd", "ISO11783_LinkListFile_V4-3.xsd");
         var problems = new List<string>();
 
         var model = typeof(IsoElement).Assembly.GetTypes()
@@ -56,6 +60,8 @@ public sealed class SchemaCoverageTests
                 problems.Add($"{code}: typed since {element.Since}, the schemas define it since {since}");
             }
 
+            CheckChildren(code, type, contentV3.TryGetValue(code, out var childrenV3) ? childrenV3 : null, contentV4.TryGetValue(code, out var childrenV4) ? childrenV4 : null, problems);
+
             var attributes = type.GetProperties(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)
                 .Select(p => (Property: p, Attr: p.GetCustomAttribute<IsoAttrAttribute>()))
                 .Where(x => x.Attr is not null)
@@ -63,6 +69,7 @@ public sealed class SchemaCoverageTests
             foreach (var (property, attr) in attributes)
             {
                 CheckAttribute(code, property, attr!, Find(inV3, attr!.Name), Find(inV4, attr.Name), since, problems);
+                CheckRestrictions(code, property, attr!, Find(inV3, attr.Name), Find(inV4, attr.Name), problems);
             }
 
             var typedNames = new HashSet<string>(attributes.Select(a => a.Attr!.Name), StringComparer.Ordinal);
@@ -184,7 +191,11 @@ public sealed class SchemaCoverageTests
                         (string?)a.Descendants(Xs + "restriction").FirstOrDefault()?.Attribute("base") ?? (string?)a.Attribute("type"),
                         a.Descendants(Xs + "enumeration")
                             .Select(e => long.TryParse((string)e.Attribute("value")!, NumberStyles.Integer, CultureInfo.InvariantCulture, out var v) ? v : (long?)null)
-                            .Where(v => v is not null).Select(v => v!.Value).ToList()),
+                            .Where(v => v is not null).Select(v => v!.Value).ToList(),
+                        Facet(a, "minInclusive"),
+                        Facet(a, "maxInclusive"),
+                        int.Parse(Facet(a, "maxLength") ?? Facet(a, "length") ?? "0", CultureInfo.InvariantCulture),
+                        Facet(a, "pattern")),
                     StringComparer.Ordinal);
                 var code = (string)element.Attribute("name")!;
                 if (result.ContainsKey(code))
@@ -199,11 +210,148 @@ public sealed class SchemaCoverageTests
         return result;
     }
 
+    private static string? Facet(XElement attribute, string name) =>
+        (string?)attribute.Descendants(Xs + name).FirstOrDefault()?.Attribute("value");
+
+    /// <summary>The content models of schema files: code → its choice.</summary>
+    private static Dictionary<string, SchemaContent> ReadContent(params string[] files)
+    {
+        var result = new Dictionary<string, SchemaContent>(StringComparer.Ordinal);
+        foreach (var file in files)
+        {
+            var entry = TestFiles.Files.Single(f => f.Source.Name == "isoxml-js" && f.Path == file);
+            foreach (var element in XDocument.Load(TestFiles.LocalPath(entry)).Root!.Elements(Xs + "element"))
+            {
+                var choice = element.Element(Xs + "complexType")?.Element(Xs + "choice");
+                if (choice is null)
+                {
+                    continue;
+                }
+
+                static int Occurs(XElement e, string name) =>
+                    (string?)e.Attribute(name) is { } v ? (v == "unbounded" ? -1 : int.Parse(v, CultureInfo.InvariantCulture)) : 1;
+                result.Add(
+                    (string)element.Attribute("name")!,
+                    new SchemaContent(
+                        Occurs(choice, "minOccurs"),
+                        Occurs(choice, "maxOccurs") != 1,
+                        choice.Elements(Xs + "element").Select(c => ((string)c.Attribute("ref")!, Occurs(c, "minOccurs"), Occurs(c, "maxOccurs"))).ToList()));
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// The counts of one child kind that a content model enforces. A choice that may be empty (it may occur zero times,
+    /// or has a branch that may) sets no minimum; a choice that repeats lets no branch cap its kind.
+    /// </summary>
+    private static (int Min, int Max) Enforced(SchemaContent content, string code)
+    {
+        var child = content.Children.Single(c => c.Code == code);
+        var emptiable = content.ChoiceMin == 0 || content.Children.Any(c => c.Min == 0);
+        if (!emptiable && content.Children.Count > 1)
+        {
+            throw new InvalidDataException($"A choice that requires one of several kinds cannot be expressed per kind ({code}).");
+        }
+
+        return (emptiable ? 0 : content.ChoiceMin * child.Min, content.ChoiceRepeats ? -1 : child.Max);
+    }
+
+    private static void CheckChildren(
+        string code, Type type, SchemaContent? inV3, SchemaContent? inV4, List<string> problems)
+    {
+        foreach (var property in type.GetProperties(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance))
+        {
+            if (property.GetCustomAttribute<IsoChildAttribute>() is not { } child)
+            {
+                continue;
+            }
+
+            var childCode = property.PropertyType.GetGenericArguments()[0].GetCustomAttribute<IsoElementAttribute>()!.Code;
+            foreach (var (version, content) in new[] { (IsoVersion.V3, inV3), (IsoVersion.V4, inV4) })
+            {
+                if (content is null || content.Children.All(c => c.Code != childCode))
+                {
+                    continue;
+                }
+
+                var (min, max) = Enforced(content, childCode);
+                var typedMin = version == IsoVersion.V3 && child.MinV3 >= 0 ? child.MinV3 : child.Min;
+                var typedMax = version == IsoVersion.V3 && child.MaxV3 >= 0 ? child.MaxV3 : child.Max;
+                if ((typedMin, typedMax) != (min, max))
+                {
+                    problems.Add($"{code}/{childCode}: typed as {typedMin} to {typedMax} in {version}, the schema enforces {min} to {max} (-1: any)");
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// The schema's restrictions that the structural checks apply: ranges (in the unit of the file), string lengths and
+    /// patterns. The version 4 facets apply where version 4 defines the attribute; version 3 must agree, except where
+    /// the type checks the difference otherwise.
+    /// </summary>
+    private static void CheckRestrictions(string code, PropertyInfo property, IsoAttrAttribute attr, SchemaAttribute? inV3, SchemaAttribute? inV4, List<string> problems)
+    {
+        var name = $"{code}.{attr.Name}";
+        var schema = inV4 ?? inV3;
+        var type = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
+        if (schema is null || type == typeof(IsoId) || type.IsGenericType)
+        {
+            return;
+        }
+
+        if (type == typeof(string))
+        {
+            // The external file name is checked by the set, which reports it as an invalid external file name.
+            var pattern = name == "XFR.A" ? null : schema.Pattern;
+            if (attr.Pattern != pattern)
+            {
+                problems.Add($"{name}: typed with pattern {attr.Pattern ?? "(none)"}, the schema has {pattern ?? "(none)"}");
+            }
+
+            var collapse = pattern is not null && schema.BaseType == "xs:ID";
+            if (attr.CollapseWhiteSpace != collapse)
+            {
+                problems.Add($"{name}: typed with CollapseWhiteSpace {attr.CollapseWhiteSpace}, the schema's type is {schema.BaseType}");
+            }
+
+            if (attr.MaxLength != schema.MaxLength)
+            {
+                problems.Add($"{name}: typed with MaxLength {attr.MaxLength}, the schema allows {schema.MaxLength} (0: no limit)");
+            }
+
+            if (inV3 is not null && inV4 is not null && name != "XFR.A"
+                && (inV3.Pattern, inV3.MaxLength, inV3.BaseType) != (inV4.Pattern, inV4.MaxLength, inV4.BaseType))
+            {
+                problems.Add($"{name}: the schemas' string restrictions differ between versions");
+            }
+
+            return;
+        }
+
+        static double Value(string? text) => text is null ? double.NaN : double.Parse(text, CultureInfo.InvariantCulture);
+        if (!Value(schema.Min).Equals(attr.Min) || !Value(schema.Max).Equals(attr.Max))
+        {
+            problems.Add($"{name}: typed with range {attr.Min} to {attr.Max}, the schema has {schema.Min ?? "(none)"} to {schema.Max ?? "(none)"}");
+        }
+
+        // DPD.C: version 3 allows 0 to 3; the bit 4 is typed as a value of version 4.
+        if (inV3 is not null && inV4 is not null && (inV3.Min, inV3.Max) != (inV4.Min, inV4.Max) && name != "DPD.C")
+        {
+            problems.Add($"{name}: the schemas' ranges differ between versions ({inV3.Min} to {inV3.Max}, {inV4.Min} to {inV4.Max})");
+        }
+    }
+
     private static HashSet<string> ReadNotTyped() => new(
         File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "RealWorld", "schema-not-typed.txt"))
             .Select(l => l.Split('#')[0].Trim())
             .Where(l => l.Length > 0),
         StringComparer.Ordinal);
 
-    private sealed record SchemaAttribute(bool Required, string? BaseType, List<long> Values);
+    private sealed record SchemaAttribute(bool Required, string? BaseType, List<long> Values, string? Min, string? Max, int MaxLength, string? Pattern);
+
+    /// <summary>An element's content model: whether the choice repeats, its minimum, and each child's occurrences.</summary>
+    private sealed record SchemaContent(int ChoiceMin, bool ChoiceRepeats, List<(string Code, int Min, int Max)> Children);
 }

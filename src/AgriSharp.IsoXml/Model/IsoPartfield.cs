@@ -29,7 +29,7 @@ public sealed partial class IsoPartfield : IsoElement, IIsoIdentifiable
     /// The area, 0 to 4294967294; in square metres according to the implementations we know (the schema gives no unit).
     /// ISO: PFD.D <c>PartfieldArea</c>.
     /// </summary>
-    [IsoAttr("D", Required = true)]
+    [IsoAttr("D", Required = true, Min = 0, Max = 4294967294)]
     public partial uint Area { get; set; }
 
     /// <summary>The customer. ISO: PFD.E <c>CustomerIdRef</c>.</summary>

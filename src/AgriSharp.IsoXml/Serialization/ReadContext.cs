@@ -27,9 +27,17 @@ internal interface IReferenceVisitor
 }
 
 /// <summary>State while reading one XML file: diagnostics and the current position.</summary>
-internal sealed class ReadContext(string? filePath)
+internal sealed class ReadContext(string? filePath, IsoVersion version = IsoVersion.V4) : IStructureReporter
 {
     private readonly List<Frame> _stack = [];
+
+    /// <summary>The version of the file, whose rules the structural checks apply; TASKDATA.XML sets it from its root.</summary>
+    public IsoVersion Version { get; set; } = version;
+
+    public bool IsWriting => false;
+
+    // The checks of an element run before it is left, so the current position is the element's.
+    void IStructureReporter.Report(IsoElement element, DiagnosticDescriptor descriptor, params object?[] args) => Report(descriptor, args);
 
     public List<Diagnostic> Diagnostics { get; } = [];
 

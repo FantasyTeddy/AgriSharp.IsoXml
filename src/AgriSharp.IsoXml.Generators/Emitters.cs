@@ -62,6 +62,7 @@ internal static class ElementEmitter
         EmitWriteAttributes(c, e);
         EmitChildren(c, e);
         EmitReferences(c, e);
+        EmitStructureChecks(c, e);
         EmitClone(c, e);
 
         c.Close();
@@ -457,6 +458,118 @@ internal static class ElementEmitter
         c.Close();
         c.Line();
     }
+
+    private static void EmitStructureChecks(CodeBuilder c, ElementModel e)
+    {
+        var check = Ser + ".StructureCheck";
+        foreach (var a in e.Attributes.Where(a => a.Pattern is not null))
+        {
+            c.Line("private static readonly global::System.Text.RegularExpressions.Regex Pattern" + a.XmlName + " = " + check + ".Compile(" + Literal(a.Pattern!) + ");");
+            c.Line();
+        }
+
+        c.Open("internal override void CheckStructure(" + Ser + ".IStructureReporter report)");
+        foreach (var a in e.Attributes)
+        {
+            var present = "(PresenceMask & " + a.Mask + ") != 0";
+            var v = "c_" + a.XmlName;
+            var hasRange = !double.IsNaN(a.Min) || !double.IsNaN(a.Max);
+            var isEnum = a.Kind == AttrKind.Enum;
+            var isString = a.Kind == AttrKind.String;
+            if (!hasRange && !isEnum && !(isString && (a.MaxLength > 0 || a.Pattern is not null)))
+            {
+                continue;
+            }
+
+            // An attribute the version does not define is reported as such, and not written.
+            var since = a.Since > 3 ? "(int)report.Version >= " + Int(a.Since) + " && " : string.Empty;
+            c.Open(a.NonNullable
+                ? "if (" + since + present + " && " + a.FieldName + " is var " + v + ")"
+                : "if (" + since + a.FieldName + " is { } " + v + ")");
+            if (isString && a.Pattern is not null)
+            {
+                c.Line(check + ".Pattern(report, this, \"" + a.XmlName + "\", " + v + ", Pattern" + a.XmlName + ", " + Literal(a.Pattern) + ", " + (a.CollapseWhiteSpace ? "true" : "false") + ");");
+            }
+            else if (isString)
+            {
+                c.Line(check + ".Length(report, this, \"" + a.XmlName + "\", " + v + ", " + a.MaxLength.ToString(System.Globalization.CultureInfo.InvariantCulture) + ");");
+            }
+
+            var range = hasRange
+                ? check + ".Range(report, this, \"" + a.XmlName + "\", " + (a.Kind switch
+                {
+                    AttrKind.Enum => "(double)(long)" + v,
+                    AttrKind.Duration => "(double)(" + v + ".Ticks / " + Ticks(a) + ")",
+                    AttrKind.GpsDate => check + ".GpsDays(" + v + ")",
+                    _ => "(double)" + v,
+                }) + ", " + Number(a.Min, double.NegativeInfinity) + ", " + Number(a.Max, double.PositiveInfinity)
+                    + (a.Kind switch
+                    {
+                        AttrKind.Double => ", " + Digits(a),
+                        AttrKind.Duration => ", \"" + UnitName(a) + "\"",
+                        AttrKind.GpsDate => ", \"days since 1980-01-01\"",
+                        _ => string.Empty,
+                    }) + ");"
+                : null;
+            if (isEnum)
+            {
+                // An undefined value is reported as such, once: reading reports it where it parses it.
+                c.Open("if (!global::" + a.Converter + ".IsDefined(" + v + "))");
+                c.Open("if (report.IsWriting)");
+                c.Line("report.Report(this, global::AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.UndefinedEnumValue, global::" + a.Converter + ".Format(" + v + "), \"" + e.Code + "\", \"" + a.XmlName + "\");");
+                c.Close();
+                c.Close();
+                if (range is not null)
+                {
+                    c.Open("else");
+                    c.Line(range);
+                    c.Close();
+                }
+            }
+            else if (range is not null)
+            {
+                c.Line(range);
+            }
+
+            c.Close();
+        }
+
+        foreach (var ch in e.Children.Where(ch => ch.Min > 0 || ch.Max >= 0 || ch.MinV3 >= 0 || ch.MaxV3 >= 0))
+        {
+            var min = Int(ch.Min);
+            var max = Int(ch.Max);
+            if (ch.MinV3 >= 0)
+            {
+                min = "(report.Version == global::AgriSharp.IsoXml.IsoVersion.V3 ? " + Int(ch.MinV3) + " : " + min + ")";
+            }
+
+            if (ch.MaxV3 >= 0)
+            {
+                max = "(report.Version == global::AgriSharp.IsoXml.IsoVersion.V3 ? " + Int(ch.MaxV3) + " : " + max + ")";
+            }
+
+            c.Line(check + ".Children(report, this, \"" + ch.Code + "\", " + ch.FieldName + "?.Count ?? 0, " + min + ", " + max + ");");
+        }
+
+        c.Close();
+        c.Line();
+    }
+
+    private static string Int(int value) => value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    private static string Number(double value, double missing)
+    {
+        if (double.IsNaN(value))
+        {
+            value = missing;
+        }
+
+        return double.IsNegativeInfinity(value) ? "double.NegativeInfinity"
+            : double.IsPositiveInfinity(value) ? "double.PositiveInfinity"
+            : value.ToString("R", System.Globalization.CultureInfo.InvariantCulture) + "d";
+    }
+
+    private static string Literal(string text) => "@\"" + text.Replace("\"", "\"\"") + "\"";
 
     private static void EmitClone(CodeBuilder c, ElementModel e)
     {

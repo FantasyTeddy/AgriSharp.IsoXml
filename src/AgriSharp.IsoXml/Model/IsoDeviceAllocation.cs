@@ -28,6 +28,6 @@ public sealed partial class IsoDeviceAllocation : IsoElement
     public partial Ref<IsoDevice>? Device { get; set; }
 
     /// <summary>When the allocation applies (<c>ASP</c>).</summary>
-    [IsoChild]
+    [IsoChild(Max = 1)]
     public partial IsoList<IsoAllocationStamp> AllocationStamps { get; }
 }

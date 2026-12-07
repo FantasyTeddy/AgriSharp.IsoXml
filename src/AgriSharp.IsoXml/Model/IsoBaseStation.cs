@@ -15,17 +15,17 @@ public sealed partial class IsoBaseStation : IsoElement, IIsoIdentifiable
     public partial string Designator { get; set; }
 
     /// <summary>The latitude in degrees, −90 to 90. ISO: BSN.C <c>BaseStationNorth</c>.</summary>
-    [IsoAttr("C", Required = true, FractionDigits = 9)]
+    [IsoAttr("C", Required = true, FractionDigits = 9, Min = -90.0, Max = 90.0)]
     public partial double Latitude { get; set; }
 
     /// <summary>The longitude in degrees, −180 to 180. ISO: BSN.D <c>BaseStationEast</c>.</summary>
-    [IsoAttr("D", Required = true, FractionDigits = 9)]
+    [IsoAttr("D", Required = true, FractionDigits = 9, Min = -180.0, Max = 180.0)]
     public partial double Longitude { get; set; }
 
     /// <summary>
     /// The altitude, −2147483647 to 2147483647; in millimetres according to the implementations we know (the schema
     /// gives no unit). ISO: BSN.E <c>BaseStationUp</c>.
     /// </summary>
-    [IsoAttr("E", Required = true)]
+    [IsoAttr("E", Required = true, Min = -2147483647, Max = 2147483647)]
     public partial long Altitude { get; set; }
 }

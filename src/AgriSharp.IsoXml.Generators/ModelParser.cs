@@ -222,6 +222,25 @@ internal static class ModelParser
             return null;
         }
 
+        var maxLength = data.NamedArguments.FirstOrDefault(a => a.Key == "MaxLength").Value.Value is int length ? length : 0;
+        var min = data.NamedArguments.FirstOrDefault(a => a.Key == "Min").Value.Value is double low ? low : double.NaN;
+        var max = data.NamedArguments.FirstOrDefault(a => a.Key == "Max").Value.Value is double high ? high : double.NaN;
+        var pattern = data.NamedArguments.FirstOrDefault(a => a.Key == "Pattern").Value.Value as string;
+        var collapse = data.NamedArguments.FirstOrDefault(a => a.Key == "CollapseWhiteSpace").Value.Value is true;
+        var numeric = kind is AttrKind.Byte or AttrKind.UInt16 or AttrKind.Int32 or AttrKind.UInt32 or AttrKind.Int64 or AttrKind.UInt64
+            or AttrKind.Double or AttrKind.Enum or AttrKind.Duration or AttrKind.GpsDate;
+        if ((!double.IsNaN(min) || !double.IsNaN(max)) && !numeric)
+        {
+            diagnostics.Add(Error("ISOXGEN013", $"Property '{property.Name}': Min and Max apply only to numbers, enumerations, durations and GPS dates.", property));
+            return null;
+        }
+
+        if ((maxLength != 0 || pattern is not null || collapse) && kind != AttrKind.String)
+        {
+            diagnostics.Add(Error("ISOXGEN014", $"Property '{property.Name}': MaxLength, Pattern and CollapseWhiteSpace apply only to strings.", property));
+            return null;
+        }
+
         var bit = nullable ? -1 : nextBit++;
         var setter = property.SetMethod;
         return new AttrModel(
@@ -242,7 +261,12 @@ internal static class ModelParser
             fractionDigits,
             emptySince,
             timeUnit,
-            signed);
+            signed,
+            maxLength,
+            min,
+            max,
+            pattern,
+            collapse);
     }
 
     private static ChildModel? ParseChild(IPropertySymbol property, List<DiagnosticInfo> diagnostics)
@@ -262,12 +286,18 @@ internal static class ModelParser
             return null;
         }
 
+        var data = FindAttribute(property, ChildAttribute)!;
+        int Named(string name, int fallback) => data.NamedArguments.FirstOrDefault(a => a.Key == name).Value.Value is int v ? v : fallback;
         return new ChildModel(
             property.Name,
             FieldName(property.Name),
             elementType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
             code,
-            Keyword(property.DeclaredAccessibility));
+            Keyword(property.DeclaredAccessibility),
+            Named("Min", 0),
+            Named("Max", -1),
+            Named("MinV3", -1),
+            Named("MaxV3", -1));
     }
 
     private static EnumModel? ParseEnum(INamedTypeSymbol type, IPropertySymbol property, List<DiagnosticInfo> diagnostics)

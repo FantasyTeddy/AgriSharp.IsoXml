@@ -25,18 +25,18 @@ public sealed partial class IsoLineString : IsoElement
     /// The width, 0 to 4294967294; in millimetres according to the implementations we know (the schema gives no unit).
     /// ISO: LSG.C <c>LineStringWidth</c>.
     /// </summary>
-    [IsoAttr("C")]
+    [IsoAttr("C", Min = 0, Max = 4294967294)]
     public partial uint? Width { get; set; }
 
     /// <summary>
     /// The length, 0 to 4294967294; in millimetres according to the implementations we know (the schema gives no unit).
     /// ISO: LSG.D <c>LineStringLength</c>.
     /// </summary>
-    [IsoAttr("D")]
+    [IsoAttr("D", Min = 0, Max = 4294967294)]
     public partial uint? Length { get; set; }
 
     /// <summary>The colour, 0 to 254. ISO: LSG.E <c>LineStringColour</c>.</summary>
-    [IsoAttr("E")]
+    [IsoAttr("E", Min = 0, Max = 254)]
     public partial byte? Colour { get; set; }
 
     /// <summary>The ID (version 4). ISO: LSG.F <c>LineStringId</c>.</summary>
@@ -46,7 +46,7 @@ public sealed partial class IsoLineString : IsoElement
     /// <summary>
     /// The points (<c>PNT</c>) in order; the schema requires at least two in version 3 and at least one in version 4.
     /// </summary>
-    [IsoChild]
+    [IsoChild(Min = 1, MinV3 = 2)]
     public partial IsoList<IsoPoint> Points { get; }
 }
 

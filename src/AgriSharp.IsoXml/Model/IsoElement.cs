@@ -269,6 +269,9 @@ public abstract class IsoElement
 
     internal abstract void VisitReferences(IReferenceVisitor visitor);
 
+    /// <summary>Reports values and child counts that the schema's restrictions do not allow.</summary>
+    internal abstract void CheckStructure(IStructureReporter report);
+
     internal abstract IsoElement CreateEmpty();
 
     internal abstract void CopyAttributesTo(IsoElement target);

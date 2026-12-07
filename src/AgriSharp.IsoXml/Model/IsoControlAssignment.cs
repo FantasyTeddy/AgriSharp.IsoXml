@@ -26,11 +26,11 @@ public sealed partial class IsoControlAssignment : IsoElement
     public partial IsoStructureLabel UserDeviceStructureLabel { get; set; }
 
     /// <summary>The number of the source's device element, 0 to 4095. ISO: CAT.E <c>SourceDeviceElementNumber</c>.</summary>
-    [IsoAttr("E", Required = true)]
+    [IsoAttr("E", Required = true, Min = 0, Max = 4095)]
     public partial ushort SourceDeviceElementNumber { get; set; }
 
     /// <summary>The number of the user's device element, 0 to 4095. ISO: CAT.F <c>UserDeviceElementNumber</c>.</summary>
-    [IsoAttr("F", Required = true)]
+    [IsoAttr("F", Required = true, Min = 0, Max = 4095)]
     public partial ushort UserDeviceElementNumber { get; set; }
 
     /// <summary>The DDI of the process data. ISO: CAT.G <c>ProcessDataDDI</c>.</summary>
@@ -38,6 +38,6 @@ public sealed partial class IsoControlAssignment : IsoElement
     public partial IsoDdi Ddi { get; set; }
 
     /// <summary>When the assignment applies (<c>ASP</c>); the schema allows at most one.</summary>
-    [IsoChild]
+    [IsoChild(Max = 1)]
     public partial IsoList<IsoAllocationStamp> AllocationStamps { get; }
 }

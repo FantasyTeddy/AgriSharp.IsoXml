@@ -69,7 +69,7 @@ public class SerializationTests
         var output = TaskDataXml.WriteToString(root, null, out var diagnostics);
 
         Assert.Equal(Canonical(Messy), Canonical(output));
-        Assert.Empty(diagnostics);
+        Assert.Equal(IsoXmlDiagnostics.UndefinedEnumValue, Assert.Single(diagnostics).Descriptor); // TSK.G 9, kept
     }
 
     [Fact]

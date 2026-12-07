@@ -22,6 +22,6 @@ public sealed partial class IsoCommentAllocation : IsoElement
     public partial string? FreeText { get; set; }
 
     /// <summary>When the comment applies (<c>ASP</c>).</summary>
-    [IsoChild]
+    [IsoChild(Max = 1)]
     public partial IsoList<IsoAllocationStamp> AllocationStamps { get; }
 }

@@ -14,14 +14,14 @@ public sealed partial class IsoTimeLog : IsoElement, IStatesFileLength
     /// The name of the TimeLog's files without extension, e.g. <c>TLG00001</c> for <c>TLG00001.XML</c> and
     /// <c>TLG00001.BIN</c>. ISO: TLG.A <c>Filename</c>.
     /// </summary>
-    [IsoAttr("A", Required = true, MaxLength = 8)]
+    [IsoAttr("A", Required = true, MaxLength = 8, Pattern = "TLG[0-9][0-9][0-9][0-9][0-9]", CollapseWhiteSpace = true)]
     public partial string FileName { get; set; }
 
     /// <summary>
     /// The length of the binary file <c>TLGnnnnn.BIN</c> in bytes. Saving sets it to the file's actual length if it is
     /// present. ISO: TLG.B <c>Filelength</c>.
     /// </summary>
-    [IsoAttr("B")]
+    [IsoAttr("B", Min = 0, Max = 4294967294)]
     public partial uint? FileLength { get; set; }
 
     /// <summary>The format of the binary file. ISO: TLG.C <c>TimeLogType</c>.</summary>

@@ -21,7 +21,7 @@ public sealed partial class IsoProductAllocation : IsoElement
     /// The raw quantity, 0 to 2147483647, for <see cref="QuantityDdi"/>. ISO: PAN.C <c>QuantityValue</c> (version 3:
     /// <c>AmountValue</c>).
     /// </summary>
-    [IsoAttr("C")]
+    [IsoAttr("C", Min = 0, Max = 2147483647)]
     public partial int? QuantityValue { get; set; }
 
     /// <summary>How the product is transferred. ISO: PAN.D <c>TransferMode</c>.</summary>
@@ -41,7 +41,7 @@ public sealed partial class IsoProductAllocation : IsoElement
     public partial Ref<IsoProduct>? ProductSubType { get; set; }
 
     /// <summary>When the allocation applies (<c>ASP</c>).</summary>
-    [IsoChild]
+    [IsoChild(Max = 1)]
     public partial IsoList<IsoAllocationStamp> AllocationStamps { get; }
 }
 

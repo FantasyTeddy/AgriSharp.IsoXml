@@ -333,7 +333,7 @@ public sealed partial class TaskDataSet
                 total += read.Count;
                 using (decoded.Reader)
                 {
-                    var (contents, parseDiagnostics) = TaskDataXml.ParseExternal(decoded.Reader, found.Path);
+                    var (contents, parseDiagnostics) = TaskDataXml.ParseExternal(decoded.Reader, found.Path, placement.Root.VersionMajor is IsoVersion.V3 ? IsoVersion.V3 : IsoVersion.V4);
                     diagnostics.AddRange(parseDiagnostics);
                     file.Contents = contents;
                 }

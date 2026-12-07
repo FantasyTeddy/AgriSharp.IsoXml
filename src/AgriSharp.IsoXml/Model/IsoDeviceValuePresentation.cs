@@ -14,19 +14,19 @@ namespace AgriSharp.IsoXml.Model;
 public sealed partial class IsoDeviceValuePresentation : IsoElement
 {
     /// <summary>The object ID within the device, 1 to 65534. ISO: DVP.A <c>DeviceValuePresentationObjectId</c>.</summary>
-    [IsoAttr("A", Required = true)]
+    [IsoAttr("A", Required = true, Min = 1, Max = 65534)]
     public partial ushort ObjectId { get; set; }
 
     /// <summary>The offset added to the raw value. ISO: DVP.B <c>Offset</c>.</summary>
-    [IsoAttr("B", Required = true)]
+    [IsoAttr("B", Required = true, Min = -2147483648, Max = 2147483647)]
     public partial int Offset { get; set; }
 
     /// <summary>The scale, 0.000000001 to 100000000. ISO: DVP.C <c>Scale</c>.</summary>
-    [IsoAttr("C", Required = true, FractionDigits = IsoAttrAttribute.AnyFractionDigits)]
+    [IsoAttr("C", Required = true, FractionDigits = IsoAttrAttribute.AnyFractionDigits, Min = 0.000000001, Max = 100000000.0)]
     public partial double Scale { get; set; }
 
     /// <summary>The number of decimals to show, 0 to 7. ISO: DVP.D <c>NumberOfDecimals</c>.</summary>
-    [IsoAttr("D", Required = true)]
+    [IsoAttr("D", Required = true, Min = 0, Max = 7)]
     public partial byte NumberOfDecimals { get; set; }
 
     /// <summary>The unit to show, e.g. <c>l/ha</c>. ISO: DVP.E <c>UnitDesignator</c>.</summary>

@@ -11,7 +11,7 @@ public sealed partial class IsoDataLogValue : IsoElement
     public partial IsoDdi Ddi { get; set; }
 
     /// <summary>The raw value. ISO: DLV.B <c>ProcessDataValue</c>.</summary>
-    [IsoAttr("B", Required = true)]
+    [IsoAttr("B", Required = true, Min = -2147483648, Max = 2147483647)]
     public partial int Value { get; set; }
 
     /// <summary>The device element (<c>DET</c>) the value is for. ISO: DLV.C <c>DeviceElementIdRef</c>.</summary>
@@ -19,14 +19,14 @@ public sealed partial class IsoDataLogValue : IsoElement
     public partial Ref<IsoDeviceElement>? DeviceElement { get; set; }
 
     /// <summary>The PGN the value was logged from, 0 to 262143. ISO: DLV.D <c>DataLogPGN</c>.</summary>
-    [IsoAttr("D")]
+    [IsoAttr("D", Min = 0, Max = 262143)]
     public partial uint? Pgn { get; set; }
 
     /// <summary>The first bit of the value in the PGN, 0 to 63. ISO: DLV.E <c>DataLogPGNStartBit</c>.</summary>
-    [IsoAttr("E")]
+    [IsoAttr("E", Min = 0, Max = 63)]
     public partial byte? PgnStartBit { get; set; }
 
     /// <summary>The last bit of the value in the PGN, 0 to 63. ISO: DLV.F <c>DataLogPGNStopBit</c>.</summary>
-    [IsoAttr("F")]
+    [IsoAttr("F", Min = 0, Max = 63)]
     public partial byte? PgnStopBit { get; set; }
 }

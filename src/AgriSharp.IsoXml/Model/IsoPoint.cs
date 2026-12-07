@@ -42,25 +42,25 @@ public sealed partial class IsoPoint : IsoElement, IStatesFileLength
     /// The latitude in degrees, −90 to 90; <see langword="null"/> if it is missing or, for a point file, held by the file.
     /// ISO: PNT.C <c>PointNorth</c>.
     /// </summary>
-    [IsoAttr("C", Required = true, FractionDigits = 9, EmptySince = IsoVersion.V4)]
+    [IsoAttr("C", Required = true, FractionDigits = 9, EmptySince = IsoVersion.V4, Min = -90.0, Max = 90.0)]
     public partial double? Latitude { get; set; }
 
     /// <summary>
     /// The longitude in degrees, −180 to 180; <see langword="null"/> if it is missing or, for a point file, held by the
     /// file. ISO: PNT.D <c>PointEast</c>.
     /// </summary>
-    [IsoAttr("D", Required = true, FractionDigits = 9, EmptySince = IsoVersion.V4)]
+    [IsoAttr("D", Required = true, FractionDigits = 9, EmptySince = IsoVersion.V4, Min = -180.0, Max = 180.0)]
     public partial double? Longitude { get; set; }
 
     /// <summary>
     /// The height, −2147483647 to 2147483647; in millimetres according to the implementations we know (the schema gives
     /// no unit). ISO: PNT.E <c>PointUp</c>.
     /// </summary>
-    [IsoAttr("E", EmptySince = IsoVersion.V4)]
+    [IsoAttr("E", EmptySince = IsoVersion.V4, Min = -2147483647, Max = 2147483647)]
     public partial long? Height { get; set; }
 
     /// <summary>The colour, 0 to 254. ISO: PNT.F <c>PointColour</c>.</summary>
-    [IsoAttr("F", EmptySince = IsoVersion.V4)]
+    [IsoAttr("F", EmptySince = IsoVersion.V4, Min = 0, Max = 254)]
     public partial byte? Colour { get; set; }
 
     /// <summary>The ID (version 4). ISO: PNT.G <c>PointId</c>.</summary>
@@ -71,28 +71,28 @@ public sealed partial class IsoPoint : IsoElement, IStatesFileLength
     /// The horizontal accuracy (version 4), 0 to 65; in metres according to the implementations we know (the schema
     /// gives no unit). ISO: PNT.H <c>PointHorizontalAccuracy</c>.
     /// </summary>
-    [IsoAttr("H", Since = IsoVersion.V4, FractionDigits = IsoAttrAttribute.AnyFractionDigits, EmptySince = IsoVersion.V4)]
+    [IsoAttr("H", Since = IsoVersion.V4, FractionDigits = IsoAttrAttribute.AnyFractionDigits, EmptySince = IsoVersion.V4, Min = 0.0, Max = 65.0)]
     public partial double? HorizontalAccuracy { get; set; }
 
     /// <summary>
     /// The vertical accuracy (version 4), 0 to 65; in metres according to the implementations we know (the schema gives
     /// no unit). ISO: PNT.I <c>PointVerticalAccuracy</c>.
     /// </summary>
-    [IsoAttr("I", Since = IsoVersion.V4, FractionDigits = IsoAttrAttribute.AnyFractionDigits, EmptySince = IsoVersion.V4)]
+    [IsoAttr("I", Since = IsoVersion.V4, FractionDigits = IsoAttrAttribute.AnyFractionDigits, EmptySince = IsoVersion.V4, Min = 0.0, Max = 65.0)]
     public partial double? VerticalAccuracy { get; set; }
 
     /// <summary>
     /// The name of the binary point file without extension (version 4), e.g. <c>PNT00001</c> for
     /// <c>PNT00001.BIN</c>; <see langword="null"/> for an ordinary point. ISO: PNT.J <c>Filename</c>.
     /// </summary>
-    [IsoAttr("J", Since = IsoVersion.V4, MaxLength = 8)]
+    [IsoAttr("J", Since = IsoVersion.V4, MaxLength = 8, Pattern = "PNT([0-9]){5}")]
     public partial string? FileName { get; set; }
 
     /// <summary>
     /// The length of the binary point file in bytes (version 4). Saving sets it to the file's actual length if it is
     /// present. ISO: PNT.K <c>Filelength</c>.
     /// </summary>
-    [IsoAttr("K", Since = IsoVersion.V4)]
+    [IsoAttr("K", Since = IsoVersion.V4, Min = 0, Max = 4294967294)]
     public partial uint? FileLength { get; set; }
 
     /// <summary>

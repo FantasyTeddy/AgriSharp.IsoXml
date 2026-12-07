@@ -27,8 +27,10 @@ internal sealed record XmlWriteOptions(
     IReadOnlyList<object>? TopLevelSequence = null);
 
 /// <summary>State while writing one XML file.</summary>
-internal sealed class WriteContext(IsoVersion version, XmlWriteOptions options, IsoElement? fileRoot = null)
+internal sealed class WriteContext(IsoVersion version, XmlWriteOptions options, IsoElement? fileRoot = null) : IStructureReporter
 {
+    public bool IsWriting => true;
+
     public IsoVersion Version { get; } = version;
 
     public XmlWriteOptions Options { get; } = options;

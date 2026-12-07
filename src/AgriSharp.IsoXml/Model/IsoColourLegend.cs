@@ -11,10 +11,10 @@ public sealed partial class IsoColourLegend : IsoElement, IIsoIdentifiable
     public partial IsoId? Id { get; set; }
 
     /// <summary>The default colour, 0 to 254. ISO: CLD.B <c>DefaultColor</c>.</summary>
-    [IsoAttr("B")]
+    [IsoAttr("B", Min = 0, Max = 254)]
     public partial byte? DefaultColour { get; set; }
 
     /// <summary>The ranges (<c>CRG</c>); the schema requires at least one.</summary>
-    [IsoChild]
+    [IsoChild(Min = 1)]
     public partial IsoList<IsoColourRange> Ranges { get; }
 }
