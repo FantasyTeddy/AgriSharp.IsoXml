@@ -512,6 +512,21 @@ public sealed class ExternalFileTests : IDisposable
     }
 
     [Fact]
+    public async Task An_empty_external_file_is_reported_and_saved_unchanged()
+    {
+        var source = Store();
+        source.SetFile("TSK00001.XML", Array.Empty<byte>());
+        var result = await TaskDataSet.LoadAsync(source, new LoadOptions { Detach = true }, Ct);
+        var target = new MemoryTaskDataStore();
+
+        await result.TaskDataSet.SaveAsync(target, cancellationToken: Ct);
+
+        Assert.Contains("(The file is empty)", Assert.Single(result.Diagnostics, d => d.Code == "ISOX5016").Message, StringComparison.Ordinal);
+        Assert.Empty(target.GetFile("TSK00001.XML"));
+        Assert.Contains("XFR", Text(target, "TASKDATA.XML"), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Merging_writes_no_reference_that_names_no_file()
     {
         var source = Store();

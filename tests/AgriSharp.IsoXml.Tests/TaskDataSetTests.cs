@@ -167,6 +167,48 @@ public sealed class TaskDataSetTests : IDisposable
         Assert.EndsWith(" is damaged: its data cannot be decompressed, or does not match its stated size or checksum.", ex.Message, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task An_empty_stream_is_a_format_error()
+    {
+        var ex = await Assert.ThrowsAsync<IsoXmlFormatException>(() => TaskDataSet.LoadAsync(new MemoryStream(), cancellationToken: Ct));
+
+        Assert.Equal("The stream is empty; it holds no task data.", ex.Message);
+    }
+
+    [Fact]
+    public async Task A_stream_at_its_end_is_an_argument_error()
+    {
+        var stream = new MemoryStream(Encoding.UTF8.GetBytes(MinimalXml));
+        stream.Position = stream.Length;
+
+        _ = await Assert.ThrowsAsync<ArgumentException>(() => TaskDataSet.LoadAsync(stream, cancellationToken: Ct));
+    }
+
+    [Theory]
+    [InlineData("TASKDATA.XML")]
+    [InlineData("farm.zip")]
+    public async Task An_empty_file_is_a_format_error(string name)
+    {
+        WriteFile(_root, name, string.Empty);
+        var path = Path.Combine(_root, name);
+
+        var ex = await Assert.ThrowsAsync<IsoXmlFormatException>(() => TaskDataSet.LoadAsync(path, cancellationToken: Ct));
+
+        Assert.Equal($"'{Path.GetFullPath(path)}' is empty.", ex.Message);
+    }
+
+    [Fact]
+    public async Task An_empty_taskdata_in_a_zip_is_a_format_error()
+    {
+        var zip = Path.Combine(_root, "empty-taskdata.zip");
+        File.WriteAllBytes(zip, CreateZip(("TASKDATA.XML", string.Empty)));
+
+        var ex = await Assert.ThrowsAsync<IsoXmlFormatException>(() => TaskDataSet.LoadAsync(zip, cancellationToken: Ct));
+
+        Assert.Equal("The file is empty.", ex.Message);
+        Assert.Equal("TASKDATA.XML", ex.Location?.FilePath);
+    }
+
     // ---- Streams ----------------------------------------------------------------------------
 
     [Fact]

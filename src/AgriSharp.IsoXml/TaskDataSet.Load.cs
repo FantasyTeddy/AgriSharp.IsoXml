@@ -21,8 +21,8 @@ public sealed partial class TaskDataSet
     /// files and external files. Load the folder to include the other files.
     /// </summary>
     /// <exception cref="FileNotFoundException">The path does not exist.</exception>
-    /// <exception cref="ArgumentException">The path is a file that is neither a zip file nor an XML file (ending in <c>.xml</c>).</exception>
-    /// <exception cref="IsoXmlFormatException">The set cannot be read at all.</exception>
+    /// <exception cref="ArgumentException">The path is a file, not empty, that is neither a zip file nor an XML file (ending in <c>.xml</c>).</exception>
+    /// <exception cref="IsoXmlFormatException">The set cannot be read at all, e.g. the file is empty.</exception>
     /// <exception cref="IsoXmlLimitExceededException">The set exceeds a limit set in <see cref="LoadOptions"/>.</exception>
     /// <exception cref="IsoXmlDiagnosticsException">Loading reported errors and <see cref="LoadOptions.Strict"/> is set.</exception>
     public static async Task<LoadResult> LoadAsync(string path, LoadOptions? options = null, CancellationToken cancellationToken = default)
@@ -37,6 +37,11 @@ public sealed partial class TaskDataSet
         if (!File.Exists(fullPath))
         {
             throw new FileNotFoundException($"'{fullPath}' does not exist.", fullPath);
+        }
+
+        if (new FileInfo(fullPath).Length == 0)
+        {
+            throw new IsoXmlFormatException($"'{fullPath}' is empty.");
         }
 
         if (await IsZipFileAsync(fullPath, cancellationToken).ConfigureAwait(false))
@@ -71,8 +76,8 @@ public sealed partial class TaskDataSet
     /// is in use, and do not load two sets from the same stream. After loading, the stream's position is undefined.
     /// If the stream is closed after loading (e.g. in a <c>using</c> block), load with <see cref="LoadOptions.Detach"/>.
     /// </remarks>
-    /// <exception cref="ArgumentException">The stream is at its end.</exception>
-    /// <exception cref="IsoXmlFormatException">The set cannot be read at all.</exception>
+    /// <exception cref="ArgumentException">The stream is at its end, but not empty.</exception>
+    /// <exception cref="IsoXmlFormatException">The set cannot be read at all, e.g. the stream is empty.</exception>
     /// <exception cref="IsoXmlLimitExceededException">The set exceeds a limit set in <see cref="LoadOptions"/>.</exception>
     /// <exception cref="IsoXmlDiagnosticsException">Loading reported errors and <see cref="LoadOptions.Strict"/> is set.</exception>
     public static async Task<LoadResult> LoadAsync(Stream stream, LoadOptions? options = null, CancellationToken cancellationToken = default)
@@ -92,12 +97,16 @@ public sealed partial class TaskDataSet
             stream = new MemoryStream(buffered.Array!, buffered.Offset, buffered.Count, writable: false);
         }
 
+        // An empty stream is a data problem (e.g. an empty file the user chose); one left at its end is a programming error.
+        if (stream.Length == 0)
+        {
+            throw new IsoXmlFormatException("The stream is empty; it holds no task data.");
+        }
+
         if (stream.Position >= stream.Length)
         {
             throw new ArgumentException(
-                stream.Position == 0
-                    ? "The stream is empty; nothing can be loaded."
-                    : $"The stream is at its end (position {stream.Position} of {stream.Length}); nothing can be loaded. Did you forget to set Position = 0?",
+                $"The stream is at its end (position {stream.Position} of {stream.Length}); nothing can be loaded. Did you forget to set Position = 0?",
                 nameof(stream));
         }
 

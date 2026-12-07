@@ -67,6 +67,12 @@ internal static class TaskDataXml
         where T : IsoElement
     {
         var context = new ReadContext(filePath, version);
+        if (input.Peek() < 0)
+        {
+            // Empty, or only a byte order mark: an XML reader would say "root element is missing", without a position.
+            throw new IsoXmlFormatException("The file is empty.", new DiagnosticLocation(filePath));
+        }
+
         try
         {
             using var reader = XmlReader.Create(input, ReaderSettings);
