@@ -405,13 +405,7 @@ internal static class ValueWriter
         string? text;
         if (reference.Target is { } target)
         {
-            // Keep the spelling read from the file while it still denotes the target's ID (this also keeps
-            // references that matched only numerically unchanged); otherwise spell the ID like the target's
-            // own ID attribute is written.
-            var raw = context.Preserve ? e.GetRawValue(attribute) : null;
-            text = raw is not null && target.ReferenceId is { } targetId && IsoId.TryParse(raw, out var rawId) && rawId == targetId
-                ? raw
-                : target.FormatIdForReference(context.Preserve);
+            text = ReferenceText(e, attribute, target, context.Preserve);
             if (text is null)
             {
                 context.Report(e, IsoXmlDiagnostics.ReferenceTargetWithoutId, e.ElementCode, attribute);
@@ -426,5 +420,18 @@ internal static class ValueWriter
 
         writer.WriteAttributeString(attribute, text);
         return true;
+    }
+
+    /// <summary>
+    /// The text a resolved reference is written with, or <see langword="null"/> if its target has no ID. The spelling
+    /// read from the file is kept while it still denotes the target's ID (this also keeps references that matched only
+    /// numerically unchanged); otherwise the ID is spelled like the target's own ID attribute is written.
+    /// </summary>
+    public static string? ReferenceText(IsoElement owner, string attribute, IsoElement target, bool preserve)
+    {
+        var raw = preserve ? owner.GetRawValue(attribute) : null;
+        return raw is not null && target.ReferenceId is { } targetId && IsoId.TryParse(raw, out var rawId) && rawId == targetId
+            ? raw
+            : target.FormatIdForReference(preserve);
     }
 }

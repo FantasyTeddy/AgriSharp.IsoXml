@@ -437,6 +437,9 @@ public sealed partial class TaskDataSet
             var snapshot = _placement.Snapshot(string.Empty);
             var diagnostics = WriteXmlFiles(plan, snapshot, options, merge, keepsUnavailable);
             diagnostics.AddRange(linkListDiagnostics);
+            // The link list is checked with the task data when it is written: PrepareLinkList gave it its file.
+            var linkList = !xmlOnly && _linkList is not null && LinkListFile() is { } file ? (_linkList, file.RelativePath) : ((IsoElement, string)?)null;
+            ReferenceChecker.Check(TaskData, diagnostics, TaskDataFileName, merge ? null : snapshot, linkList, preserve: !options.Normalize);
             FinishPrepare(diagnostics, merge ? null : snapshot, options, xmlOnly, keepsUnavailable);
             return (plan, diagnostics);
         }

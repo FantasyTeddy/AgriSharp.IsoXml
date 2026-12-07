@@ -5,9 +5,16 @@ namespace AgriSharp.IsoXml.Model;
 
 /// <summary>
 /// A typed reference to another element (an ISOXML <c>IDREF</c> attribute). A reference is either
-/// <em>resolved</em>, holding the target element, or <em>unresolved</em>, holding only the ID read
-/// from a file whose target could not be found.
+/// <em>resolved</em>, holding the target element, or <em>unresolved</em>, holding only an ID: one read from a file
+/// whose target could not be found, or one given with <see cref="Ref.Unresolved{T}(IsoId)"/>.
 /// </summary>
+/// <remarks>
+/// A reference is written with its ID. Saving checks every reference as it will be written: a resolved reference whose
+/// target is not part of the set (removed from it, or from another set) is reported as
+/// <see cref="Diagnostics.IsoXmlDiagnostics.ReferenceOutsideSet"/>, and an unresolved one whose ID names no element of
+/// the set as <see cref="Diagnostics.IsoXmlDiagnostics.UnresolvedReference"/>. Adding an element with that ID does not
+/// resolve the reference in memory, but the saved file names it, and loading it again resolves the reference.
+/// </remarks>
 /// <typeparam name="T">
 /// The type of the referenced element; <see cref="IsoElement"/> for a reference that may be to several element types,
 /// such as <see cref="IsoLink.Element"/>.

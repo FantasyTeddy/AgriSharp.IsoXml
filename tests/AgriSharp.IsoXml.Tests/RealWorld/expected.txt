@@ -10,6 +10,7 @@ timelog ISOX5022 TimeLog records with the same time x3  # records repeat a time,
 
 [isoxml-dotnet/ExternalFiles/MissingExternals]
 load ISOX2001 Unresolved reference  # the reference into the missing external file
+save ISOX2001 Unresolved reference  # the missing file is kept, so the reference is still unresolved
 load ISOX5015 External file missing  # deliberately broken: the external file is missing
 save ISOX5015 External file missing  # still missing when saving
 
@@ -44,6 +45,7 @@ roundtrip changed TASKDATA.XML: /ISO11783_TaskData/TSK[1]/GRD[1]/@H value  # the
 
 [isoxml-dotnet/IDList/WrongIds]
 load ISOX2001 Unresolved reference x6  # deliberately broken: references to IDs that do not exist
+save ISOX2001 Unresolved reference x6  # still unresolved when saving
 
 [isoxml-dotnet/LinkList/ValidLinkList]
 load ISOX5014 Stated file length differs  # the stated file length is wrong; saving states the actual one
@@ -72,11 +74,13 @@ load refused IsoXmlFormatException  # deliberately broken: not a zip file
 [isoxml-dotnet/LoadFromStream/MultiSubFolder.zip]
 load ISOX1001 Invalid attribute value  # DVC.G holds an FF byte after the first, which the schema's pattern forbids
 load ISOX2001 Unresolved reference  # PAN.A references PAN1, an ID of the wrong type; the file has no such product
+save ISOX2001 Unresolved reference  # still unresolved when saving
 timelog ISOX5022 TimeLog records with the same time  # records repeat a time, as real recordings do
 
 [isoxml-dotnet/LoadFromStream/MultiSubFolderAndMac.zip]
 load ISOX1001 Invalid attribute value  # DVC.G holds an FF byte after the first, which the schema's pattern forbids
 load ISOX2001 Unresolved reference  # PAN.A references PAN1, an ID of the wrong type; the file has no such product
+save ISOX2001 Unresolved reference  # still unresolved when saving
 timelog ISOX5022 TimeLog records with the same time  # records repeat a time, as real recordings do
 
 [isoxml-dotnet/LoadFromStream/MultipleActualCulturalPractices.zip]
@@ -97,6 +101,7 @@ roundtrip changed TASKDATA.XML: /ISO11783_TaskData/TSK[1]/GRD[1]/@H value  # the
 [isoxml-dotnet/LoadFromStream/SingleDPD.zip]
 load ISOX1001 Invalid attribute value  # DVC.G holds an FF byte after the first, which the schema's pattern forbids
 load ISOX2001 Unresolved reference  # PAN.A references PDT-2147483648; the file has no such product
+save ISOX2001 Unresolved reference  # still unresolved when saving
 timelog ISOX5022 TimeLog records with the same time  # records repeat a time, as real recordings do
 
 [isoxml-dotnet/LoadFromStream/ValidLinkList.zip]
@@ -120,6 +125,7 @@ timelog refused IsoXmlFormatException x13  # the 12 TimeLogs with a missing file
 
 [isoxml-dotnet/Structure/DuplicatedIDs]
 load ISOX2002 Duplicate ID x2  # deliberately broken: duplicated VPN IDs
+save ISOX2002 Duplicate ID x2  # the duplicated IDs are written as they are
 
 [isoxml-dotnet/Structure/FileWithComment.XML]
 roundtrip changed FileWithComment.XML: /ISO11783_TaskData/DVC[1] text, comments or processing instructions  # XML comments are not kept: they carry no data
@@ -129,6 +135,7 @@ load refused IsoXmlFormatException  # deliberately broken: TASKDATA.XML is not w
 
 [isoxml-dotnet/Structure/MacOSExtensionFiles]
 load ISOX2001 Unresolved reference  # PAN.A references PAN1, an ID of the wrong type; the file has no such product
+save ISOX2001 Unresolved reference  # still unresolved when saving
 
 [isoxml-dotnet/Structure/Valid_To_Extend]
 
@@ -195,6 +202,7 @@ load ISOX1001 Invalid attribute value x2  # CAT.C and CAT.D start with FF, which
 
 [isoxml-py/v3/onesoil_demo]
 load ISOX2002 Duplicate ID  # real OneSoil export: a VPN ID is used twice
+save ISOX2002 Duplicate ID  # the duplicated ID is written as it is
 save ISOX1006 Not defined in this version x163  # a version 3 file with point type 10 (version 4), as its source notes
 
 [isoxml-py/v4/cnh_export]

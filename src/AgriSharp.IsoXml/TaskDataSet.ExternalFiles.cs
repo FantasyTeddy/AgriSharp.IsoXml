@@ -122,8 +122,9 @@ public sealed partial class TaskDataSet
 
     /// <summary>
     /// Removes an external file from the set: its elements are placed in <c>TASKDATA.XML</c> (elements the library does
-    /// not know are added after the others), and its reference is dropped. Saving the set back to where it was loaded from deletes the file there. This also resolves a reference
-    /// to a file that is missing or cannot be read, which is otherwise reported on every save.
+    /// not know are added after the others), and its reference is dropped. Saving the set back to where it was loaded from deletes the file there. For a file that is missing or cannot be
+    /// read, this also drops its reference (<c>XFR</c>), which is otherwise reported on every save; references to the
+    /// elements the file held stay unresolved (<see cref="Diagnostics.IsoXmlDiagnostics.UnresolvedReference"/>).
     /// </summary>
     /// <param name="fileName">The file name without extension, e.g. <c>TSK00001</c>; case is ignored.</param>
     /// <returns>Whether the set had an external file of this name.</returns>

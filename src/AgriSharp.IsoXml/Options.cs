@@ -96,8 +96,9 @@ public sealed record SaveOptions
     /// Losing data is an error, so a set with a file that is left out (an unavailable file, or the other files of a
     /// single-XML save) cannot be saved with this setting, except over its own source, where such files are kept. To
     /// accept a known loss, save without this setting and check <see cref="IsoXmlResult.Diagnostics"/> yourself. A value
-    /// outside the schema's restrictions (range, length, pattern, number of child elements) is an error too, also one
-    /// that was loaded from a file.
+    /// outside the schema's restrictions (range, length, pattern, number of child elements) is an error too, and so is a
+    /// reference that names no element, an element of another type or one outside the set, and an ID used twice; also
+    /// when they were loaded from a file.
     /// </remarks>
     public bool Strict { get; init; }
 }

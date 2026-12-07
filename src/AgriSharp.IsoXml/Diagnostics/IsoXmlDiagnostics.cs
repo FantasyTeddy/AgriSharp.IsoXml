@@ -138,7 +138,11 @@ public static class IsoXmlDiagnostics
         DiagnosticSeverity.Error,
         DiagnosticCategory.Structure);
 
-    /// <summary>ISOX2001: a reference points to an ID that does not exist. The ID is kept.</summary>
+    /// <summary>
+    /// ISOX2001: a reference points to an ID that does not exist. The ID is kept and written. Reported when loading and
+    /// on every save, also for references into an external file that is missing or cannot be read: its elements are not
+    /// part of the set, even where the file itself is kept.
+    /// </summary>
     public static DiagnosticDescriptor UnresolvedReference { get; } = new(
         "ISOX2001",
         "Unresolved reference",
@@ -146,7 +150,11 @@ public static class IsoXmlDiagnostics
         DiagnosticSeverity.Error,
         DiagnosticCategory.Reference);
 
-    /// <summary>ISOX2002: two elements have the same ID.</summary>
+    /// <summary>
+    /// ISOX2002: two elements have the same ID. Reported when loading and on every save, where IDs count as they are
+    /// written: with <see cref="SaveOptions.Normalize"/>, <c>CTR1</c> and <c>CTR01</c> are the same ID, and a reference
+    /// to the later element is read back as one to the first.
+    /// </summary>
     public static DiagnosticDescriptor DuplicateId { get; } = new(
         "ISOX2002",
         "Duplicate ID",
@@ -154,7 +162,7 @@ public static class IsoXmlDiagnostics
         DiagnosticSeverity.Error,
         DiagnosticCategory.Reference);
 
-    /// <summary>ISOX2003: a reference points to an element of the wrong type.</summary>
+    /// <summary>ISOX2003: a reference points to an element of the wrong type. Reported when loading and on every save.</summary>
     public static DiagnosticDescriptor ReferenceTypeMismatch { get; } = new(
         "ISOX2003",
         "Reference to wrong element type",
@@ -162,7 +170,7 @@ public static class IsoXmlDiagnostics
         DiagnosticSeverity.Error,
         DiagnosticCategory.Reference);
 
-    /// <summary>ISOX2004: a reference points to an element that has no ID yet.</summary>
+    /// <summary>ISOX2004: a reference points to an element that has no ID yet. Reported on save; nothing is written for it.</summary>
     public static DiagnosticDescriptor ReferenceTargetWithoutId { get; } = new(
         "ISOX2004",
         "Referenced element has no ID",
@@ -170,7 +178,10 @@ public static class IsoXmlDiagnostics
         DiagnosticSeverity.Error,
         DiagnosticCategory.Reference);
 
-    /// <summary>ISOX2005: two IDs are spelled differently but have the same number, e.g. <c>CTR1</c> and <c>CTR01</c>.</summary>
+    /// <summary>
+    /// ISOX2005: two IDs are spelled differently but have the same number, e.g. <c>CTR1</c> and <c>CTR01</c>. Reported when
+    /// loading and on every save without <see cref="SaveOptions.Normalize"/> (which makes them one ID, ISOX2002).
+    /// </summary>
     public static DiagnosticDescriptor IdsDifferOnlyInSpelling { get; } = new(
         "ISOX2005",
         "IDs differ only in spelling",
@@ -180,7 +191,8 @@ public static class IsoXmlDiagnostics
 
     /// <summary>
     /// ISOX2006: a reference matches an ID only numerically, e.g. <c>CTR01</c> referencing <c>CTR1</c>.
-    /// It is resolved, but software that compares IDs as text would treat it as broken.
+    /// It is resolved, but software that compares IDs as text would treat it as broken. Reported when loading and on every
+    /// save without <see cref="SaveOptions.Normalize"/>, which writes the target's spelling.
     /// </summary>
     public static DiagnosticDescriptor ReferenceMatchedNumerically { get; } = new(
         "ISOX2006",
@@ -254,6 +266,18 @@ public static class IsoXmlDiagnostics
         "ISOX2012",
         "Duplicate treatment zone code",
         "The treatment zone code {0} is used more than once in {1}; grid cells with it name no zone",
+        DiagnosticSeverity.Error,
+        DiagnosticCategory.Reference);
+
+    /// <summary>
+    /// ISOX2013: a reference points to an element that is not part of the set being saved: it was removed from the set,
+    /// or belongs to another set. The element's ID is written, so the saved reference names no element, or another one
+    /// with the same ID. Reported on save; add the element to the set or change the reference.
+    /// </summary>
+    public static DiagnosticDescriptor ReferenceOutsideSet { get; } = new(
+        "ISOX2013",
+        "Reference to an element outside the set",
+        "{0}.{1} references the {2} '{3}', which is not part of the set (removed, or from another set); its ID is written",
         DiagnosticSeverity.Error,
         DiagnosticCategory.Reference);
 
