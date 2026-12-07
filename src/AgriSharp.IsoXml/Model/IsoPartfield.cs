@@ -8,7 +8,8 @@ namespace AgriSharp.IsoXml.Model;
 /// </summary>
 /// <remarks>
 /// Read the positions of its own points, including those of binary point files, with
-/// <see cref="TaskDataSet.ReadPointsAsync"/>: <c>set.ReadPointsAsync(partfield.Points)</c>.
+/// <see cref="TaskDataSet.ReadPointsAsync"/>: <c>set.ReadPointsAsync(partfield.Points)</c>. Read the area it covers, to
+/// measure it, with <see cref="TaskDataSet.ReadRegionAsync"/>.
 /// </remarks>
 [IsoElement("PFD")]
 public sealed partial class IsoPartfield : IsoElement, IIsoIdentifiable
@@ -27,7 +28,8 @@ public sealed partial class IsoPartfield : IsoElement, IIsoIdentifiable
 
     /// <summary>
     /// The area, 0 to 4294967294; in square metres according to the implementations we know (the schema gives no unit).
-    /// ISO: PFD.D <c>PartfieldArea</c>.
+    /// It is the area the file states; compute it with <see cref="TaskDataSet.ReadRegionAsync"/> and
+    /// <see cref="Geometry.GeoMeasure.Area(Geometry.GeoRegion)"/>. ISO: PFD.D <c>PartfieldArea</c>.
     /// </summary>
     [IsoAttr("D", Required = true, Min = 0, Max = 4294967294)]
     public partial uint Area { get; set; }

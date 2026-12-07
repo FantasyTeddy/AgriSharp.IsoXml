@@ -320,6 +320,19 @@ public static class IsoXmlDiagnostics
         DiagnosticCategory.Semantic);
 
     /// <summary>
+    /// ISOX3003: a ring of a region (a line string of type <see cref="Model.IsoLineStringType.PolygonExterior"/> or
+    /// <see cref="Model.IsoLineStringType.PolygonInterior"/>) has fewer than three different readable positions, so it
+    /// encloses no area. Reported by <see cref="TaskDataSet.ReadRegionAsync"/>, which keeps the ring; not by
+    /// <see cref="TaskDataSet.Validate"/>, which reads no point files.
+    /// </summary>
+    public static DiagnosticDescriptor RingTooFewPositions { get; } = new(
+        "ISOX3003",
+        "Ring of too few positions",
+        "{0} is a ring of {1} different positions; it needs at least 3 to enclose an area",
+        DiagnosticSeverity.Warning,
+        DiagnosticCategory.Semantic);
+
+    /// <summary>
     /// ISOX5001: an XML file is not encoded as UTF-8, which the standard requires. It is read with the
     /// encoding it declares (or with <see cref="LoadOptions.Encoding"/>) and written as UTF-8.
     /// </summary>

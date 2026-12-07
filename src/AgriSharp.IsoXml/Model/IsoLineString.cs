@@ -30,6 +30,9 @@ public sealed partial class IsoLineString : IsoElement
 
     /// <summary>
     /// The length, 0 to 4294967294; in millimetres according to the implementations we know (the schema gives no unit).
+    /// It is the length the file states; compute it in metres with
+    /// <see cref="Geometry.GeoMeasure.Length(System.Collections.Generic.IReadOnlyList{Geometry.PointRecord})"/>, which
+    /// counts the edge back to the first point only if the line string repeats that point at its end.
     /// ISO: LSG.D <c>LineStringLength</c>.
     /// </summary>
     [IsoAttr("D", Min = 0, Max = 4294967294)]

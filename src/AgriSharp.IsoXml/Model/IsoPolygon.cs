@@ -22,6 +22,9 @@ public sealed partial class IsoPolygon : IsoElement
 
     /// <summary>
     /// The area, 0 to 4294967294; in square metres according to the implementations we know (the schema gives no unit).
+    /// It is the area the file states, which the implementations we know take as that of the outer rings less that of
+    /// the holes; compute it with <see cref="Geometry.GeoMeasure.Area(System.Collections.Generic.IReadOnlyList{Geometry.PointRecord})"/>
+    /// for each ring, or for the polygons of a partfield's boundary with <see cref="TaskDataSet.ReadRegionAsync"/>.
     /// ISO: PLN.C <c>PolygonArea</c>.
     /// </summary>
     [IsoAttr("C", Min = 0, Max = 4294967294)]

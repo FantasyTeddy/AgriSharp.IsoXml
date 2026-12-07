@@ -7,6 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Xml.Linq;
 using AgriSharp.IsoXml.Diagnostics;
+using AgriSharp.IsoXml.Geometry;
 using AgriSharp.IsoXml.Storage;
 
 namespace AgriSharp.IsoXml.Tests.RealWorld;
@@ -172,6 +173,49 @@ public sealed class RealWorldTests
         Assert.Equal(target, converted.TaskData.VersionMajor);
         Assert.DoesNotContain(saved.Diagnostics, d => versionCodes.Contains(d.Code));
         Assert.DoesNotContain(converted.Validate().Diagnostics, d => versionCodes.Contains(d.Code));
+    }
+
+    [Theory]
+    [MemberData(nameof(Sets))]
+    public async Task The_regions_of_a_public_set_measure_the_same_whichever_way_and_where_their_rings_start(string id)
+    {
+        await TestFiles.RequireAsync();
+        var set = TestSet.All.Single(s => s.Id == id);
+        TaskDataSet loaded;
+        try
+        {
+            loaded = (await TaskDataSet.LoadAsync(set.LoadPath, cancellationToken: Ct)).TaskDataSet;
+        }
+        catch (Exception e) when (e is IsoXmlException or IOException or InvalidDataException)
+        {
+            return;
+        }
+
+        foreach (var partfield in loaded.TaskData.Partfields)
+        {
+            GeoRegion region;
+            try
+            {
+                region = await loaded.ReadRegionAsync(partfield, Ct);
+            }
+            catch (Exception e) when (e is IsoXmlException or IOException)
+            {
+                continue;
+            }
+
+            var rings = region.Exteriors.Concat(region.Interiors).ToList();
+            Assert.Equal(
+                rings.Count(r => r.Select(p => (p.Latitude, p.Longitude)).Distinct().Count() < 3),
+                region.Diagnostics.Count(d => d.Descriptor == IsoXmlDiagnostics.RingTooFewPositions));
+            foreach (var ring in rings)
+            {
+                var area = GeoMeasure.Area(ring);
+                Assert.True(area >= 0 && !double.IsInfinity(area));
+                var rotated = ring.Skip(ring.Count / 2).Concat(ring.Take(ring.Count / 2)).ToList();
+                Assert.Equal(area, GeoMeasure.Area(rotated), Math.Max(1e-6, area * 1e-9));
+                Assert.Equal(area, GeoMeasure.Area([.. ring.Reverse()]), Math.Max(1e-6, area * 1e-9));
+            }
+        }
     }
 
     private static async Task AssertGridsMatchTheReaderAsync(TaskDataSet set, ValidationResult validation)
