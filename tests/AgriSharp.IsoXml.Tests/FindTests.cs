@@ -1,3 +1,4 @@
+using System.Linq;
 using AgriSharp.IsoXml.Model;
 using AgriSharp.IsoXml.Serialization;
 
@@ -40,6 +41,16 @@ public sealed class FindTests
         Assert.Same(polygon, data.Find(IsoId.Parse("PLN5")));
         Assert.Same(polygon.LineStrings[0], data.Find(IsoId.Parse("LSG3")));
         Assert.Same(polygon.LineStrings[0].Points[0], data.Find(IsoId.Parse("PNT9")));
+    }
+
+    [Fact]
+    public void Points_polygons_and_line_strings_are_identifiable()
+    {
+        var data = Read("""<PFD A="PFD1" C="Field" D="1000"><PLN A="1" E="PLN5"><LSG A="1" F="LSG3"><PNT A="2" C="47.5" D="8.5" G="PNT9"/></LSG></PLN></PFD>""");
+        var polygon = data.Partfields[0].Polygons[0];
+        IIsoIdentifiable[] elements = [polygon, polygon.LineStrings[0], polygon.LineStrings[0].Points[0]];
+
+        Assert.Equal(["PLN5", "LSG3", "PNT9"], elements.Select(e => e.Id.ToString()));
     }
 
     [Fact]

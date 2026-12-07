@@ -16,7 +16,6 @@ public sealed partial class IsoTaskData
     /// <param name="id">The ID, e.g. from a reference or from <see cref="Diagnostics.DiagnosticLocation.ElementId"/>.</param>
     public IsoElement? Find(IsoId id)
     {
-        // ReferenceId, not IIsoIdentifiable: points, polygons and line strings have an ID without that interface.
         foreach (var element in GetDescendantElements())
         {
             if (element.ReferenceId == id)

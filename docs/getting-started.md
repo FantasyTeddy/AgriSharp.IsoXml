@@ -114,8 +114,9 @@ set.TaskData.Tasks.Add(task);
 await set.SaveAsync("TASKDATA");   // a folder
 ```
 
-Give each element that has an ID one before saving. A save reports an element without its ID as a missing required
-attribute (ISOX1005), and each reference to it (ISOX2004). Required attributes of elements created in code count as
+Give each element whose ID is required one before saving; only the IDs of points, polygons and line strings are
+optional. A save reports an element without its ID as a missing required attribute (ISOX1005), and each reference to
+it (ISOX2004). Required attributes of elements created in code count as
 missing until they are set. The list an element is added to sets its `Parent`.
 
 ## Samples

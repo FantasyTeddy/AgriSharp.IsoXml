@@ -25,7 +25,7 @@ namespace AgriSharp.IsoXml.Model;
 /// </para>
 /// </remarks>
 [IsoElement("PNT")]
-public sealed partial class IsoPoint : IsoElement, IStatesFileLength
+public sealed partial class IsoPoint : IsoElement, IIsoIdentifiable, IStatesFileLength
 {
     /// <summary>
     /// What the point is; <see langword="null"/> if it is missing or, for a point file, held by the file.
