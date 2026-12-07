@@ -78,6 +78,14 @@ public static class IsoXmlDiagnostics
         DiagnosticSeverity.Error,
         DiagnosticCategory.Structure);
 
+    /// <summary>ISOX1009: a value does not exist any more in the target version.</summary>
+    public static DiagnosticDescriptor RemovedInVersion { get; } = new(
+        "ISOX1009",
+        "Removed in this version",
+        "{0} is not defined in ISOXML version {1} (only up to version {2})",
+        DiagnosticSeverity.Error,
+        DiagnosticCategory.Structure);
+
     /// <summary>ISOX2001: a reference points to an ID that does not exist. The ID is kept.</summary>
     public static DiagnosticDescriptor UnresolvedReference { get; } = new(
         "ISOX2001",

@@ -26,9 +26,10 @@ namespace AgriSharp.IsoXml.Model;
 /// </para>
 /// <para>
 /// A setter throws for a value that XML cannot express at all: <see cref="ArgumentOutOfRangeException"/> for NaN or an
-/// infinite number, <see cref="ArgumentException"/> for the ID of another element type or text with a character that
-/// XML 1.0 cannot hold. A value that the schema only restricts (a range, a length, the version) is accepted, and saving
-/// reports it.
+/// infinite number, <see cref="ArgumentException"/> for the ID of another element type, text with a character that XML
+/// 1.0 cannot hold, a duration that is not a whole number of the file's unit (or is negative where the file cannot hold
+/// that), and a GPS date that is not a UTC date without time of day. A value that the schema only restricts (a range, a
+/// length, the version) is accepted, and saving reports it.
 /// </para>
 /// </remarks>
 public abstract class IsoElement

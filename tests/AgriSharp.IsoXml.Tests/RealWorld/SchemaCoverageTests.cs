@@ -15,9 +15,10 @@ namespace AgriSharp.IsoXml.Tests.RealWorld;
 /// The model against the ISO 11783-10 schemas (TaskFile V3-3, TaskFile V4-3 with Common V4-3), in the copy isoxml-js
 /// keeps, downloaded like the other test files. Every typed element exists there since the typed version; every typed
 /// attribute exists there with the same required status per version and since the typed version; every value of a typed
-/// integer enumeration is a value of each version that defines values, since the typed version; and every element and
+/// integer enumeration is a value of each version that defines values, since the typed version and, for a value
+/// typed as removed, only up to its last version (values listed as reserved count as typed); and every element and
 /// attribute the schemas define is typed or listed in <c>schema-not-typed.txt</c>. Not compared: attribute types,
-/// lengths, ranges and patterns, and child elements and their cardinality.
+/// lengths, ranges and patterns (except whether a duration is signed), and child elements and their cardinality.
 /// </summary>
 public sealed class SchemaCoverageTests
 {
@@ -114,6 +115,18 @@ public sealed class SchemaCoverageTests
             problems.Add($"{name}: typed since {attr.Since}, the schemas define it since {since}");
         }
 
+        // A duration's sign follows the XSD type: xs:long may be negative, xs:unsignedLong may not.
+        if (property.PropertyType == typeof(TimeSpan) || property.PropertyType == typeof(TimeSpan?))
+        {
+            foreach (var schema in new[] { inV3, inV4 }.Where(s => s is not null))
+            {
+                if (schema!.BaseType != (attr.Signed ? "xs:long" : "xs:unsignedLong"))
+                {
+                    problems.Add($"{name}: typed as {(attr.Signed ? "signed" : "unsigned")}, the schemas define {schema.BaseType}");
+                }
+            }
+        }
+
         // The version number's values are the versions themselves, not values added in a version.
         var enumType = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
         if (!enumType.IsEnum || enumType.GetCustomAttribute<FlagsAttribute>() is not null || enumType == typeof(IsoVersion))
@@ -131,6 +144,7 @@ public sealed class SchemaCoverageTests
         {
             var value = Convert.ToInt64(field.GetValue(null), CultureInfo.InvariantCulture);
             var fieldSince = field.GetCustomAttribute<IsoSinceAttribute>()?.Version ?? IsoVersion.V3;
+            var fieldUntil = field.GetCustomAttribute<IsoUntilAttribute>()?.Version;
             if (!values.Contains(value))
             {
                 problems.Add($"{name}: {enumType.Name}.{field.Name} ({value}) is not a value the schemas define");
@@ -139,13 +153,17 @@ public sealed class SchemaCoverageTests
             {
                 problems.Add($"{name}: {enumType.Name}.{field.Name} ({value}) is typed since {fieldSince}, the schemas differ");
             }
-            else if (inV4 is { Values.Count: > 0 } && !inV4.Values.Contains(value))
+            else if (inV4 is { Values.Count: > 0 } && inV4.Values.Contains(value) == (fieldUntil == IsoVersion.V3))
             {
-                problems.Add($"{name}: {enumType.Name}.{field.Name} ({value}) is not a value V4 defines");
+                problems.Add(fieldUntil == IsoVersion.V3
+                    ? $"{name}: {enumType.Name}.{field.Name} ({value}) is typed until V3, but V4 defines it"
+                    : $"{name}: {enumType.Name}.{field.Name} ({value}) is not a value V4 defines");
             }
         }
 
-        var defined = enumType.GetFields(BindingFlags.Public | BindingFlags.Static).Select(f => Convert.ToInt64(f.GetValue(null), CultureInfo.InvariantCulture));
+        var reserved = enumType.GetCustomAttribute<IsoReservedValuesAttribute>()?.Values.Select(v => (long)v) ?? [];
+        var defined = enumType.GetFields(BindingFlags.Public | BindingFlags.Static).Select(f => Convert.ToInt64(f.GetValue(null), CultureInfo.InvariantCulture)).Concat(reserved).ToList();
+        problems.AddRange(reserved.Except(values).Select(v => $"{name}: {enumType.Name} lists {v} as reserved, which is not a value the schemas define"));
         problems.AddRange(values.Except(defined).Select(v => $"{name}: the schemas define the value {v}, which {enumType.Name} lacks"));
     }
 
@@ -163,6 +181,7 @@ public sealed class SchemaCoverageTests
                     a => (string)a.Attribute("name")!,
                     a => new SchemaAttribute(
                         (string?)a.Attribute("use") == "required",
+                        (string?)a.Descendants(Xs + "restriction").FirstOrDefault()?.Attribute("base") ?? (string?)a.Attribute("type"),
                         a.Descendants(Xs + "enumeration")
                             .Select(e => long.TryParse((string)e.Attribute("value")!, NumberStyles.Integer, CultureInfo.InvariantCulture, out var v) ? v : (long?)null)
                             .Where(v => v is not null).Select(v => v!.Value).ToList()),
@@ -186,5 +205,5 @@ public sealed class SchemaCoverageTests
             .Where(l => l.Length > 0),
         StringComparer.Ordinal);
 
-    private sealed record SchemaAttribute(bool Required, List<long> Values);
+    private sealed record SchemaAttribute(bool Required, string? BaseType, List<long> Values);
 }

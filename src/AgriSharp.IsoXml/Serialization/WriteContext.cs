@@ -49,6 +49,11 @@ internal sealed class WriteContext(IsoVersion version, XmlWriteOptions options, 
     {
         Report(element, IsoXmlDiagnostics.NotDefinedInVersion, what, (int)Version, (int)since);
     }
+
+    public void ReportRemovedInVersion(IsoElement element, string what, IsoVersion until)
+    {
+        Report(element, IsoXmlDiagnostics.RemovedInVersion, what, (int)Version, (int)until);
+    }
 }
 
 /// <summary>Where the top-level elements of a set are placed: in <c>TASKDATA.XML</c> or in an external file.</summary>

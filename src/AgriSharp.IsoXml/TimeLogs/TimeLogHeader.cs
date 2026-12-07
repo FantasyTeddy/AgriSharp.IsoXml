@@ -36,12 +36,13 @@ public sealed class TimeLogHeader
     /// <param name="position">
     /// The position fields of the records; <see langword="null"/> for none. <see cref="Position"/> shows the fixed
     /// values as the file holds them: decimals with 15 significant digits, latitude and longitude with at most the
-    /// schema's nine fraction digits, and the GPS time in whole milliseconds (truncated).
+    /// schema's nine fraction digits.
     /// </param>
     /// <exception cref="ArgumentException">
     /// A definition is <see langword="null"/>, listed twice or part of another header; there are more than
     /// <see cref="MaxValueDefinitions"/>; the position has fields but not the latitude, longitude and status, which the
-    /// schema then requires; or a fixed position value is outside the schema's range for its field.
+    /// schema then requires; a fixed GPS time is not a whole number of milliseconds; or a fixed position value is outside
+    /// the schema's range for its field.
     /// </exception>
     public TimeLogHeader(IEnumerable<TimeLogValueDefinition> valueDefinitions, TimeLogPositionLayout? position = null)
     {
@@ -271,6 +272,8 @@ public sealed class TimeLogHeader
             { Pdop.FixedValue: { } pdop } when !TimeLogFormat.IsDop(pdop) => OutOfRange("PDOP", pdop),
             { Hdop.FixedValue: { } hdop } when !TimeLogFormat.IsDop(hdop) => OutOfRange("HDOP", hdop),
             { Satellites.FixedValue: { } satellites } when !TimeLogFormat.IsSatellites(satellites) => OutOfRange("number of satellites", satellites),
+            { GpsUtcTime.FixedValue: { } time } when time.Ticks % TimeSpan.TicksPerMillisecond != 0 =>
+                string.Format(CultureInfo.InvariantCulture, "The fixed GPS time {0} is not a whole number of milliseconds.", time),
             { GpsUtcTime.FixedValue: { } time } when time < TimeSpan.Zero || !TimeLogFormat.IsGpsTime(TimeLogFormat.Milliseconds(time)) =>
                 OutOfRange("GPS time", time),
             { GpsUtcDate.FixedValue: { } date }

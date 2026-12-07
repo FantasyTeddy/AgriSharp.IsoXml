@@ -55,4 +55,78 @@ public sealed class IsoDateTimeTests
         Assert.Equal("2026-12-05T08:30:00+14:00", new IsoDateTime(Time, TimeSpan.FromHours(14)).ToString());
         Assert.Equal("2026-12-05T08:30:00-14:00", new IsoDateTime(Time, TimeSpan.FromHours(-14)).ToString());
     }
+
+    [Theory]
+    [InlineData("2026-12-05T08:30:00", "2026-12-05T08:30:00", null)]
+    [InlineData("2026-12-05T08:30:00Z", "2026-12-05T08:30:00", 0)]
+    [InlineData("2026-12-05T08:30:00+01:00", "2026-12-05T08:30:00", 60)]
+    [InlineData("2026-12-05T08:30:00-14:00", "2026-12-05T08:30:00", -840)]
+    [InlineData("2026-12-05T08:30:00.1234567", "2026-12-05T08:30:00.1234567", null)]
+    [InlineData("2026-12-05T08:30:00.5000000000Z", "2026-12-05T08:30:00.5", 0)]
+    [InlineData("2024-02-29T23:59:59", "2024-02-29T23:59:59", null)]
+    public void An_xml_date_and_time_is_read(string text, string value, int? offsetMinutes)
+    {
+        var parsed = IsoDateTime.Parse(text);
+
+        Assert.True(IsoDateTime.TryParse(text, out var tried));
+        Assert.Equal(parsed, tried);
+        Assert.Equal(DateTime.Parse(value, System.Globalization.CultureInfo.InvariantCulture), parsed.Value);
+        Assert.Equal(offsetMinutes is { } m ? TimeSpan.FromMinutes(m) : null, parsed.Offset);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("2026-12-05")]
+    [InlineData("2026-12-05T08:30")]
+    [InlineData("2026-12-05 08:30:00")]
+    [InlineData("2026-12-05t08:30:00")]
+    [InlineData("2026-12-05T08:30:00z")]
+    [InlineData(" 2026-12-05T08:30:00")]
+    [InlineData("2026-12-05T08:30:00\n")]
+    [InlineData("2026-12-05T08:30:00.")]
+    [InlineData("2026-12-05T08:30:00.12345678")]
+    [InlineData("2026-12-05T24:00:00")]
+    [InlineData("2026-12-05T08:60:00")]
+    [InlineData("2026-12-05T08:30:60")]
+    [InlineData("2026-02-29T08:30:00")]
+    [InlineData("2026-13-01T08:30:00")]
+    [InlineData("0000-01-01T00:00:00")]
+    [InlineData("-2026-12-05T08:30:00")]
+    [InlineData("12026-12-05T08:30:00")]
+    [InlineData("2026-12-05T08:30:00+14:01")]
+    [InlineData("2026-12-05T08:30:00+01:60")]
+    [InlineData("2026-12-05T08:30:00+0100")]
+    [InlineData("2026-12-05T08:30:00\u0661")]
+    public void Other_text_is_not_a_date_and_time(string text)
+    {
+        text = System.Text.RegularExpressions.Regex.Unescape(text);
+
+        Assert.False(IsoDateTime.TryParse(text, out var value));
+        Assert.Equal(default, value);
+        _ = Assert.Throws<FormatException>(() => IsoDateTime.Parse(text));
+    }
+
+    [Fact]
+    public void Parsing_null_throws_and_trying_gives_false()
+    {
+        Assert.False(IsoDateTime.TryParse(null, out _));
+        _ = Assert.Throws<ArgumentNullException>(() => IsoDateTime.Parse(null!));
+    }
+
+    [Theory]
+    [InlineData("2026-12-05T08:30:00+00:00")]
+    [InlineData("2026-12-05T08:30:00-00:00")]
+    public void A_zero_offset_formats_as_utc(string text)
+    {
+        Assert.Equal("2026-12-05T08:30:00Z", IsoDateTime.Parse(text).ToString());
+    }
+
+    [Fact]
+    public void A_parsed_value_formats_as_it_was_read()
+    {
+        foreach (var text in new[] { "2026-12-05T08:30:00", "2026-12-05T08:30:00.25Z", "2026-12-05T08:30:00-03:30" })
+        {
+            Assert.Equal(text, IsoDateTime.Parse(text).ToString());
+        }
+    }
 }

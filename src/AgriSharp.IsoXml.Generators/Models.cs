@@ -28,6 +28,9 @@ internal enum AttrKind
     Name,
     StructureLabel,
     LocalizationLabel,
+    DateTime,
+    Duration,
+    GpsDate,
 }
 
 internal sealed record ElementModel(
@@ -56,7 +59,9 @@ internal sealed record AttrModel(
     bool NonNullable,
     int Bit,
     int FractionDigits,
-    int EmptySince)
+    int EmptySince,
+    int TimeUnit,
+    bool Signed)
 {
     /// <summary>The presence bit as a C# expression, e.g. <c>1u &lt;&lt; 2</c>; only for non-nullable attributes.</summary>
     public string Mask => "(1u << " + Bit.ToString(System.Globalization.CultureInfo.InvariantCulture) + ")";
@@ -74,9 +79,11 @@ internal sealed record EnumModel(
     string Name,
     string UnderlyingType,
     bool IsFlags,
-    EquatableArray<EnumMemberModel> Members);
+    EquatableArray<EnumMemberModel> Members,
+    EquatableArray<string> ReservedValues);
 
-internal sealed record EnumMemberModel(string Name, string Value, int Since);
+/// <summary>A member of an enumeration; <see cref="Until"/> is the last version that has it, or 0 if it was never removed.</summary>
+internal sealed record EnumMemberModel(string Name, string Value, int Since, int Until);
 
 internal sealed record DiagnosticInfo(string Id, string Message, LocationInfo? Location)
 {

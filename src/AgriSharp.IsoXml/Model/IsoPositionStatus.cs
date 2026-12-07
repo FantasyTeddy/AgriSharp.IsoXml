@@ -1,3 +1,5 @@
+using AgriSharp.IsoXml.Serialization;
+
 namespace AgriSharp.IsoXml.Model;
 
 /// <summary>How a position was determined (PTN.D <c>PositionStatus</c>).</summary>
@@ -5,6 +7,7 @@ namespace AgriSharp.IsoXml.Model;
 /// The schema defines the values 0 to 15 and marks 9 to 13 as reserved; a binary TimeLog can hold any byte. Values
 /// without a name here are kept as their number.
 /// </remarks>
+[IsoReservedValues(9, 10, 11, 12, 13)]
 public enum IsoPositionStatus : byte
 {
     /// <summary>No fix (the schema's "no GPS fix").</summary>

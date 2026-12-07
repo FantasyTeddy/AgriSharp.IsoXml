@@ -3,7 +3,9 @@ using AgriSharp.IsoXml.Serialization;
 namespace AgriSharp.IsoXml.Model;
 
 /// <summary>A task (<c>TSK</c>).</summary>
-/// <remarks>Prototype: some child elements of a task (TIM, OTP, …) are not mapped yet and are preserved as unknown content.</remarks>
+/// <remarks>
+/// Some child elements of a task (OTP, WAN, CAN) are not mapped yet; they are preserved as unknown content.
+/// </remarks>
 [IsoElement("TSK")]
 public sealed partial class IsoTask : IsoElement, IIsoIdentifiable
 {
@@ -46,6 +48,26 @@ public sealed partial class IsoTask : IsoElement, IIsoIdentifiable
     /// <summary>The treatment zones (<c>TZN</c>): the values to apply, by zone code.</summary>
     [IsoChild]
     public partial IsoList<IsoTreatmentZone> TreatmentZones { get; }
+
+    /// <summary>The times (<c>TIM</c>): when the task was planned or worked on.</summary>
+    [IsoChild]
+    public partial IsoList<IsoTime> Times { get; }
+
+    /// <summary>The devices allocated to the task (<c>DAN</c>).</summary>
+    [IsoChild]
+    public partial IsoList<IsoDeviceAllocation> DeviceAllocations { get; }
+
+    /// <summary>The connections between devices (<c>CNN</c>).</summary>
+    [IsoChild]
+    public partial IsoList<IsoConnection> Connections { get; }
+
+    /// <summary>The products allocated to the task (<c>PAN</c>).</summary>
+    [IsoChild]
+    public partial IsoList<IsoProductAllocation> ProductAllocations { get; }
+
+    /// <summary>The data log triggers (<c>DLT</c>): what the task controller is to log.</summary>
+    [IsoChild]
+    public partial IsoList<IsoDataLogTrigger> DataLogTriggers { get; }
 
     /// <summary>The TimeLogs (<c>TLG</c>).</summary>
     [IsoChild]

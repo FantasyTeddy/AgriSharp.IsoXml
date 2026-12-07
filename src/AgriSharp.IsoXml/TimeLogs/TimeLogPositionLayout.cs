@@ -152,7 +152,8 @@ public sealed class TimeLogPositionLayout
     public TimeLogField<byte> Satellites { get; init; }
 
     /// <summary>
-    /// The GPS time since midnight UTC; the file holds whole milliseconds. ISO: PTN.H <c>GpsUtcTime</c>. A record's
+    /// The GPS time since midnight UTC; the file holds whole milliseconds, so a fixed value must be one (a logged value
+    /// is cut to whole milliseconds, as record times are). ISO: PTN.H <c>GpsUtcTime</c>. A record's
     /// <see cref="TimeLogRecord.GpsUtcTime"/> combines it with <see cref="GpsUtcDate"/>.
     /// </summary>
     public TimeLogField<TimeSpan> GpsUtcTime { get; init; }

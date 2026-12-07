@@ -96,6 +96,43 @@ internal static class ValueReader
     public static IsoLocalizationLabel? ReadLocalizationLabel(IsoElement e, string attribute, string text, ReadContext context) =>
         IsoLocalizationLabel.TryParse(text, out var value) ? Parsed(e, attribute, text, value, value.ToString()) : Invalid<IsoLocalizationLabel>(e, attribute, text, context, "localization label");
 
+    public static IsoDateTime? ReadDateTime(IsoElement e, string attribute, string text, ReadContext context) =>
+        IsoDateTime.TryParse(text, out var value) ? Parsed(e, attribute, text, value, value.ToString()) : Invalid<IsoDateTime>(e, attribute, text, context, "dateTime");
+
+    /// <summary>Reads a whole number of units (<paramref name="ticksPerUnit"/>) as a duration.</summary>
+    public static TimeSpan? ReadDuration(IsoElement e, string attribute, string text, long ticksPerUnit, bool signed, ReadContext context)
+    {
+        if (long.TryParse(text, IntegerStyle, CultureInfo.InvariantCulture, out var units)
+            && (signed || units >= 0)
+            && units <= long.MaxValue / ticksPerUnit
+            && units >= long.MinValue / ticksPerUnit)
+        {
+            var value = TimeSpan.FromTicks(units * ticksPerUnit);
+            ReadContext.KeepRawIfDifferent(e, attribute, text, ValueFormat.Format(value, ticksPerUnit));
+            return value;
+        }
+
+        // Also for an xs:(unsigned)long beyond what a TimeSpan holds: the message names the range read.
+        var max = (long.MaxValue / ticksPerUnit).ToString(CultureInfo.InvariantCulture);
+        var unit = ticksPerUnit == TimeSpan.TicksPerSecond ? "seconds" : "milliseconds";
+        context.ReportInvalid(e, attribute, text, $"duration in whole {unit}, {(signed ? "-" + max : "0")} to {max}");
+        return null;
+    }
+
+    /// <summary>Reads a GPS date: the days since 1980-01-01, as a <see cref="DateTime"/> in UTC.</summary>
+    public static DateTime? ReadGpsDate(IsoElement e, string attribute, string text, ReadContext context)
+    {
+        if (ushort.TryParse(text, IntegerStyle, CultureInfo.InvariantCulture, out var days))
+        {
+            var value = ValueFormat.GpsEpoch.AddDays(days);
+            ReadContext.KeepRawIfDifferent(e, attribute, text, ValueFormat.FormatGpsDate(value));
+            return value;
+        }
+
+        context.ReportInvalid(e, attribute, text, "unsignedShort");
+        return null;
+    }
+
     private static T? Parsed<T>(IsoElement e, string attribute, string text, T value, string canonical)
         where T : struct
     {
@@ -176,6 +213,25 @@ internal static class ValueFormat
     public static string Format(IsoDdi value) => value.ToString();
 
     public static string Format(IsoName value) => value.ToString();
+
+    public static string Format(IsoDateTime value) => value.ToString();
+
+    /// <summary>The first day of a GPS date: 1980-01-01, in UTC.</summary>
+    public static readonly DateTime GpsEpoch = new(1980, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+
+    /// <summary>A duration as the whole number of units of <paramref name="ticksPerUnit"/> ticks it holds.</summary>
+    public static string Format(TimeSpan value, long ticksPerUnit) => (value.Ticks / ticksPerUnit).ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>Whether a duration is a whole number of units, and not negative unless the XSD type is signed.</summary>
+    public static bool IsDuration(TimeSpan value, long ticksPerUnit, bool signed) =>
+        value.Ticks % ticksPerUnit == 0 && (signed || value >= TimeSpan.Zero);
+
+    /// <summary>A GPS date as the days since 1980-01-01.</summary>
+    public static string FormatGpsDate(DateTime value) => (value - GpsEpoch).Days.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>Whether a date can be a GPS date: UTC, midnight, from 1980-01-01 to 65535 days later.</summary>
+    public static bool IsGpsDate(DateTime value) =>
+        value.Kind == DateTimeKind.Utc && value.TimeOfDay == TimeSpan.Zero && value >= GpsEpoch && (value - GpsEpoch).Days <= ushort.MaxValue;
 
     // The default label has no bytes and is not a label: it is written as missing.
     public static string? Format(IsoStructureLabel value) => value.Length == 0 ? null : value.ToString();

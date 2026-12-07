@@ -16,6 +16,8 @@ internal static class ModelParser
     private const string AttrAttribute = Namespace + ".IsoAttrAttribute";
     private const string ChildAttribute = Namespace + ".IsoChildAttribute";
     private const string SinceAttribute = Namespace + ".IsoSinceAttribute";
+    private const string UntilAttribute = Namespace + ".IsoUntilAttribute";
+    private const string ReservedValuesAttribute = Namespace + ".IsoReservedValuesAttribute";
     private const string IsoIdType = "AgriSharp.IsoXml.Model.IsoId";
     private const string RefType = "AgriSharp.IsoXml.Model.Ref<T>";
 
@@ -29,6 +31,9 @@ internal static class ModelParser
         ["AgriSharp.IsoXml.Model.IsoName"] = AttrKind.Name,
         ["AgriSharp.IsoXml.Model.IsoStructureLabel"] = AttrKind.StructureLabel,
         ["AgriSharp.IsoXml.Model.IsoLocalizationLabel"] = AttrKind.LocalizationLabel,
+        ["AgriSharp.IsoXml.Model.IsoDateTime"] = AttrKind.DateTime,
+        ["System.TimeSpan"] = AttrKind.Duration,
+        ["System.DateTime"] = AttrKind.GpsDate,
     };
 
     private static readonly SymbolDisplayFormat TypeFormat = SymbolDisplayFormat.FullyQualifiedFormat
@@ -132,7 +137,12 @@ internal static class ModelParser
         {
             kind = AttrKind.Enum;
             converter = Namespace + "." + enumType.Name + "Converter";
-            enums.Add(ParseEnum(enumType));
+            if (ParseEnum(enumType, property, diagnostics) is not { } parsed)
+            {
+                return null;
+            }
+
+            enums.Add(parsed);
         }
         else if (valueType.ToDisplayString() == IsoIdType)
         {
@@ -197,6 +207,21 @@ internal static class ModelParser
             return null;
         }
 
+        var timeUnit = data.NamedArguments.FirstOrDefault(a => a.Key == "TimeUnit").Value.Value is int unit ? unit : 0;
+        var signed = data.NamedArguments.FirstOrDefault(a => a.Key == "Signed").Value.Value is true;
+        // IsoTimeUnit: 1 Seconds, 2 Milliseconds (a TimeSpan); 3 DaysSince1980 (a DateTime, a GPS date).
+        var unitFits = kind switch
+        {
+            AttrKind.Duration => timeUnit is 1 or 2,
+            AttrKind.GpsDate => timeUnit == 3,
+            _ => timeUnit == 0,
+        };
+        if (!unitFits || (signed && kind != AttrKind.Duration))
+        {
+            diagnostics.Add(Error("ISOXGEN011", $"Property '{property.Name}': a TimeSpan needs TimeUnit Seconds or Milliseconds, a DateTime TimeUnit DaysSince1980; other types take no TimeUnit, and Signed applies only to a TimeSpan.", property));
+            return null;
+        }
+
         var bit = nullable ? -1 : nextBit++;
         var setter = property.SetMethod;
         return new AttrModel(
@@ -215,7 +240,9 @@ internal static class ModelParser
             !nullable,
             bit,
             fractionDigits,
-            emptySince);
+            emptySince,
+            timeUnit,
+            signed);
     }
 
     private static ChildModel? ParseChild(IPropertySymbol property, List<DiagnosticInfo> diagnostics)
@@ -243,8 +270,9 @@ internal static class ModelParser
             Keyword(property.DeclaredAccessibility));
     }
 
-    private static EnumModel ParseEnum(INamedTypeSymbol type)
+    private static EnumModel? ParseEnum(INamedTypeSymbol type, IPropertySymbol property, List<DiagnosticInfo> diagnostics)
     {
+        var flags = type.GetAttributes().Any(a => a.AttributeClass?.ToDisplayString() == "System.FlagsAttribute");
         var members = new List<EnumMemberModel>();
         foreach (var field in type.GetMembers().OfType<IFieldSymbol>())
         {
@@ -254,15 +282,46 @@ internal static class ModelParser
             }
 
             var since = FindAttribute(field, SinceAttribute)?.ConstructorArguments[0].Value is int v ? v : DefaultSince;
-            members.Add(new EnumMemberModel(field.Name, System.Convert.ToString(field.ConstantValue, CultureInfo.InvariantCulture) ?? "0", since));
+            var until = FindAttribute(field, UntilAttribute)?.ConstructorArguments[0].Value is int u ? u : 0;
+            if (flags && until != 0)
+            {
+                diagnostics.Add(Error("ISOXGEN012", $"Enum '{type.Name}': IsoUntil does not apply to a flags enum.", property));
+                return null;
+            }
+
+            members.Add(new EnumMemberModel(field.Name, System.Convert.ToString(field.ConstantValue, CultureInfo.InvariantCulture) ?? "0", since, until));
         }
+
+        var reservedNumbers = FindAttribute(type, ReservedValuesAttribute)?.ConstructorArguments[0].Values
+            .Select(v => System.Convert.ToInt64(v.Value, CultureInfo.InvariantCulture)).ToList() ?? [];
+        var (min, max) = type.EnumUnderlyingType?.SpecialType switch
+        {
+            SpecialType.System_Byte => (byte.MinValue, byte.MaxValue),
+            SpecialType.System_SByte => (sbyte.MinValue, sbyte.MaxValue),
+            SpecialType.System_Int16 => (short.MinValue, short.MaxValue),
+            SpecialType.System_UInt16 => (ushort.MinValue, ushort.MaxValue),
+            SpecialType.System_UInt32 => (uint.MinValue, uint.MaxValue),
+            _ => ((long)int.MinValue, (long)int.MaxValue),
+        };
+        var memberValues = new HashSet<string>(members.Select(m => m.Value));
+        if (reservedNumbers.Count > 0
+            && (flags
+                || reservedNumbers.Distinct().Count() != reservedNumbers.Count
+                || reservedNumbers.Any(v => v < min || v > max || memberValues.Contains(v.ToString(CultureInfo.InvariantCulture)))))
+        {
+            diagnostics.Add(Error("ISOXGEN012", $"Enum '{type.Name}': IsoReservedValues applies only to an enum that is not a flags enum, and lists distinct values without a member that the underlying type holds.", property));
+            return null;
+        }
+
+        var reserved = reservedNumbers.Select(v => v.ToString(CultureInfo.InvariantCulture));
 
         return new EnumModel(
             type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
             type.Name,
             type.EnumUnderlyingType?.ToDisplayString() ?? "int",
-            type.GetAttributes().Any(a => a.AttributeClass?.ToDisplayString() == "System.FlagsAttribute"),
-            new EquatableArray<EnumMemberModel>(members));
+            flags,
+            new EquatableArray<EnumMemberModel>(members),
+            new EquatableArray<string>(reserved));
     }
 
     private static AttributeData? FindAttribute(ISymbol symbol, string fullName)

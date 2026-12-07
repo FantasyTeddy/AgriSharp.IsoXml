@@ -105,6 +105,24 @@ internal static class ElementEmitter
                     c.Close();
                 }
 
+                if (a.Kind == AttrKind.Duration)
+                {
+                    c.Open(a.NonNullable
+                        ? "if (!" + Ser + ".ValueFormat.IsDuration(value, " + Ticks(a) + ", " + Bool(a.Signed) + "))"
+                        : "if (value is { } t && !" + Ser + ".ValueFormat.IsDuration(t, " + Ticks(a) + ", " + Bool(a.Signed) + "))");
+                    c.Line("throw new global::System.ArgumentException(\"The value must be a whole number of " + UnitName(a) + (a.Signed ? "" : ", not negative") + ".\", nameof(value));");
+                    c.Close();
+                }
+
+                if (a.Kind == AttrKind.GpsDate)
+                {
+                    c.Open(a.NonNullable
+                        ? "if (!" + Ser + ".ValueFormat.IsGpsDate(value))"
+                        : "if (value is { } date && !" + Ser + ".ValueFormat.IsGpsDate(date))");
+                    c.Line("throw new global::System.ArgumentException(\"The value must be a date in UTC (DateTimeKind.Utc) without time of day, from 1980-01-01 to 65535 days later.\", nameof(value));");
+                    c.Close();
+                }
+
                 if (a.Kind == AttrKind.String)
                 {
                     c.Open("if (value is not null && !" + Ser + ".ValueFormat.IsXmlText(value))");
@@ -200,6 +218,7 @@ internal static class ElementEmitter
                 AttrKind.Ref => Ser + ".ValueReader.ReadRef<" + a.TargetType + ">(" + args + ")",
                 AttrKind.Enum => "global::" + a.Converter + ".Read(" + args + ")",
                 AttrKind.Double => Ser + ".ValueReader.ReadDouble(this, \"" + a.XmlName + "\", value, " + Digits(a) + ", context)",
+                AttrKind.Duration => Ser + ".ValueReader.ReadDuration(this, \"" + a.XmlName + "\", value, " + Ticks(a) + ", " + Bool(a.Signed) + ", context)",
                 _ => Ser + ".ValueReader.Read" + a.Kind + "(" + args + ")",
             };
             if (!a.NonNullable)
@@ -232,6 +251,24 @@ internal static class ElementEmitter
     }
 
     private static string Digits(AttrModel a) => a.FractionDigits.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    // Ticks per unit of a TimeSpan attribute: 1 = seconds, 2 = milliseconds (IsoTimeUnit).
+    // The parser admits only TimeUnit 1 (seconds) and 2 (milliseconds) for a duration.
+    private static string Ticks(AttrModel a) => a.TimeUnit switch
+    {
+        1 => "10000000L",
+        2 => "10000L",
+        _ => throw new System.InvalidOperationException("Not a duration unit: " + a.TimeUnit),
+    };
+
+    private static string UnitName(AttrModel a) => a.TimeUnit switch
+    {
+        1 => "seconds",
+        2 => "milliseconds",
+        _ => throw new System.InvalidOperationException("Not a duration unit: " + a.TimeUnit),
+    };
+
+    private static string Bool(bool value) => value ? "true" : "false";
 
     private static void EmitMissingRequired(CodeBuilder c, ElementModel e)
     {
@@ -295,6 +332,10 @@ internal static class ElementEmitter
                 (AttrKind.Enum, true) => present + " ? global::" + a.Converter + ".Format(" + a.FieldName + ") : null",
                 (AttrKind.Double, false) => a.FieldName + " is { } v_" + a.XmlName + " ? " + Ser + ".ValueFormat.Format(v_" + a.XmlName + ", " + Digits(a) + ") : null",
                 (AttrKind.Double, true) => present + " ? " + Ser + ".ValueFormat.Format(" + a.FieldName + ", " + Digits(a) + ") : null",
+                (AttrKind.Duration, false) => a.FieldName + " is { } v_" + a.XmlName + " ? " + Ser + ".ValueFormat.Format(v_" + a.XmlName + ", " + Ticks(a) + ") : null",
+                (AttrKind.Duration, true) => present + " ? " + Ser + ".ValueFormat.Format(" + a.FieldName + ", " + Ticks(a) + ") : null",
+                (AttrKind.GpsDate, false) => a.FieldName + " is { } v_" + a.XmlName + " ? " + Ser + ".ValueFormat.FormatGpsDate(v_" + a.XmlName + ") : null",
+                (AttrKind.GpsDate, true) => present + " ? " + Ser + ".ValueFormat.FormatGpsDate(" + a.FieldName + ") : null",
                 (_, false) => a.FieldName + " is { } v_" + a.XmlName + " ? " + Ser + ".ValueFormat.Format(v_" + a.XmlName + ") : null",
                 (_, true) => present + " ? " + Ser + ".ValueFormat.Format(" + a.FieldName + ") : null",
             };
@@ -327,6 +368,11 @@ internal static class ElementEmitter
                     ? "if (" + present + " && " + a.FieldName + " is var s_" + a.XmlName + " && global::" + a.Converter + ".GetSince(s_" + a.XmlName + ") > context.Version)"
                     : "if (" + a.FieldName + " is { } s_" + a.XmlName + " && global::" + a.Converter + ".GetSince(s_" + a.XmlName + ") > context.Version)");
                 c.Line("context.ReportNotInVersion(this, \"Value \" + s_" + a.XmlName + ".ToString() + \" of " + e.Code + "." + a.XmlName + "\", global::" + a.Converter + ".GetSince(s_" + a.XmlName + "));");
+                c.Close();
+                c.Open(a.NonNullable
+                    ? "if (" + present + " && " + a.FieldName + " is var u_" + a.XmlName + " && global::" + a.Converter + ".GetUntil(u_" + a.XmlName + ") is { } until_" + a.XmlName + " && until_" + a.XmlName + " < context.Version)"
+                    : "if (" + a.FieldName + " is { } u_" + a.XmlName + " && global::" + a.Converter + ".GetUntil(u_" + a.XmlName + ") is { } until_" + a.XmlName + " && until_" + a.XmlName + " < context.Version)");
+                c.Line("context.ReportRemovedInVersion(this, \"Value \" + u_" + a.XmlName + ".ToString() + \" of " + e.Code + "." + a.XmlName + "\", until_" + a.XmlName + ");");
                 c.Close();
             }
 
@@ -475,6 +521,11 @@ internal static class EnumEmitter
             c.Line("case " + e.FullName + "." + m.Name + ":");
         }
 
+        foreach (var reserved in e.ReservedValues)
+        {
+            c.Line("case (" + e.FullName + ")(" + reserved + "):");
+        }
+
         c.Line("    return true;");
         c.Line("default:");
         c.Line("    return false;");
@@ -490,6 +541,18 @@ internal static class EnumEmitter
         }
 
         c.Line("default: return global::AgriSharp.IsoXml.IsoVersion.V3;");
+        c.Close();
+        c.Close();
+        c.Line();
+
+        c.Open("public static global::AgriSharp.IsoXml.IsoVersion? GetUntil(" + e.FullName + " value)");
+        c.Open("switch (value)");
+        foreach (var m in e.Members.Where(m => m.Until != 0))
+        {
+            c.Line("case " + e.FullName + "." + m.Name + ": return (global::AgriSharp.IsoXml.IsoVersion)" + m.Until + ";");
+        }
+
+        c.Line("default: return null;");
         c.Close();
         c.Close();
     }
@@ -514,6 +577,8 @@ internal static class EnumEmitter
 
         c.Line("return since;");
         c.Close();
+        c.Line();
+        c.Line("public static global::AgriSharp.IsoXml.IsoVersion? GetUntil(" + e.FullName + " value) => null;");
     }
 
     private static ulong Bits(EnumMemberModel m) =>

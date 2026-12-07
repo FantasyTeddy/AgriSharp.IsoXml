@@ -206,7 +206,7 @@ public sealed class TimeLogWriterTests
             PositionStatus = TimeLogField.Logged,
             Pdop = TimeLogField.Fixed(0.1 + 0.2),
             Satellites = TimeLogField.Fixed((byte)9),
-            GpsUtcTime = TimeLogField.Fixed(TimeSpan.FromTicks(12_349_999)),
+            GpsUtcTime = TimeLogField.Fixed(TimeSpan.FromMilliseconds(1234)),
             GpsUtcDate = TimeLogField.Fixed(new DateTime(2026, 12, 6, 0, 0, 0, DateTimeKind.Utc)),
         };
         var header = new TimeLogHeader([Definition(0x0001, 3)], layout);
@@ -260,6 +260,7 @@ public sealed class TimeLogWriterTests
     [InlineData("HDOP")]
     [InlineData("satellites")]
     [InlineData("GPS time")]
+    [InlineData("GPS time fraction")]
     [InlineData("GPS date")]
     [InlineData("longitude range")]
     [InlineData("GPS date before 1980")]
@@ -281,6 +282,7 @@ public sealed class TimeLogWriterTests
             "HDOP" => With(valid, hdop: TimeLogField.Fixed(-0.1)),
             "satellites" => With(valid, satellites: TimeLogField.Fixed((byte)255)),
             "GPS time" => With(valid, time: TimeLogField.Fixed(TimeSpan.FromMilliseconds(-1))),
+            "GPS time fraction" => With(valid, time: TimeLogField.Fixed(TimeSpan.FromTicks(12_349_999))),
             _ => With(valid, date: TimeLogField.Fixed(new DateTime(2026, 12, 6))),
         };
 
