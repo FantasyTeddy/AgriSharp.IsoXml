@@ -1,10 +1,12 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using AgriSharp.IsoXml.Model;
+using AgriSharp.IsoXml.Serialization;
 using AgriSharp.IsoXml.Storage;
 
 namespace AgriSharp.IsoXml.Tests;
@@ -520,6 +522,25 @@ public sealed class ExternalFileTests : IDisposable
         await set.SaveAsync(target, new SaveOptions { ExternalFiles = ExternalFilesMode.Merge }, Ct);
 
         Assert.DoesNotContain("XFR", Text(target, "TASKDATA.XML"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_external_file_can_hold_every_kind_of_the_root_except_attached_files()
+    {
+        // The root, the external file root (XFC) and the file names an external file may have must list the same kinds;
+        // a kind missing in XFC would stay unknown content when it is in an external file.
+        var root = ChildCodes(typeof(IsoTaskData)).Except(["AFE", "XFR"]).OrderBy(c => c, StringComparer.Ordinal);
+        var external = ChildCodes(typeof(IsoExternalFileContents)).OrderBy(c => c, StringComparer.Ordinal);
+        var names = ((string)typeof(TaskDataSet).GetField("Codes", BindingFlags.NonPublic | BindingFlags.Static)!.GetRawConstantValue()!)
+            .Split('|').OrderBy(c => c, StringComparer.Ordinal);
+
+        Assert.Equal(root, external);
+        Assert.Equal(root, names);
+
+        static string[] ChildCodes(Type type) => type.GetProperties(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)
+            .Where(p => p.GetCustomAttribute<IsoChildAttribute>() is not null)
+            .Select(p => p.PropertyType.GetGenericArguments()[0].GetCustomAttribute<IsoElementAttribute>()!.Code)
+            .ToArray();
     }
 
     private static MemoryTaskDataStore Store(bool withTimeLog = true)

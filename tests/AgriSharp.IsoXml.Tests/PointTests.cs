@@ -31,6 +31,7 @@ public sealed class PointTests
     public async Task A_partfield_with_its_geometry_is_typed_and_written_back_unchanged()
     {
         var xml = Root4 + """
+            <CTP A="CTP1" B="Wheat"/>
             <CTR A="CTR1" B="Miller"/>
             <FRM A="FRM1" B="Hilltop" I="CTR1"/>
             <PFD A="PFD1" B="X-7" C="North field" D="52000" E="CTR1" F="FRM1" G="CTP1">
@@ -58,7 +59,7 @@ public sealed class PointTests
         Assert.Same(set.TaskData.Farms[0], partfield.Farm!.Target);
         Assert.Same(partfield, set.TaskData.Partfields[1].Field!.Target);
         Assert.Same(set.TaskData.Partfields[1], set.TaskData.Tasks[0].Partfield!.Target);
-        Assert.Equal("CTP1", partfield.GetUnknownAttributes()["G"]);
+        Assert.Same(set.TaskData.CropTypes[0], partfield.CropType!.Target);
         Assert.Single(partfield.GetUnknownElements());
 
         var polygon = partfield.Polygons[0];

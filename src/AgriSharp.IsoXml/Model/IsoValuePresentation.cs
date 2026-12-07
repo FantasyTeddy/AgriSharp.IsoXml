@@ -8,8 +8,7 @@ namespace AgriSharp.IsoXml.Model;
 /// </summary>
 /// <remarks>
 /// It has the attributes of a device's value presentation (<see cref="IsoDeviceValuePresentation"/>), for which
-/// ISO 11783-10 (Annex D.25) states the formula; the colour legend it may refer to (<c>VPN.F</c>) is kept as unknown
-/// content.
+/// ISO 11783-10 (Annex D.25) states the formula.
 /// </remarks>
 [IsoElement("VPN")]
 public sealed partial class IsoValuePresentation : IsoElement, IIsoIdentifiable
@@ -33,6 +32,10 @@ public sealed partial class IsoValuePresentation : IsoElement, IIsoIdentifiable
     /// <summary>The unit to show, e.g. <c>l/ha</c>. ISO: VPN.E <c>UnitDesignator</c>.</summary>
     [IsoAttr("E", MaxLength = 32)]
     public partial string? UnitDesignator { get; set; }
+
+    /// <summary>The colour legend (<c>CLD</c>). ISO: VPN.F <c>ColourLegendIdRef</c>.</summary>
+    [IsoAttr("F")]
+    public partial Ref<IsoColourLegend>? ColourLegend { get; set; }
 
     /// <summary>
     /// Returns a raw value as it is presented: (<paramref name="raw"/> + <see cref="Offset"/>) × <see cref="Scale"/>;

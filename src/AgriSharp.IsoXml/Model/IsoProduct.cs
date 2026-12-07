@@ -4,7 +4,7 @@ namespace AgriSharp.IsoXml.Model;
 
 /// <summary>A product (<c>PDT</c>), e.g. a fertiliser, a seed or a mixture to apply.</summary>
 /// <remarks>
-/// Its product group (<c>PDT.C</c>) and, in version 4, the parts of a mixture (<c>PRN</c>) are kept as unknown content.
+/// In version 4, the parts of a mixture (<c>PRN</c>) are kept as unknown content.
 /// </remarks>
 [IsoElement("PDT")]
 public sealed partial class IsoProduct : IsoElement, IIsoIdentifiable
@@ -16,6 +16,10 @@ public sealed partial class IsoProduct : IsoElement, IIsoIdentifiable
     /// <summary>The name. ISO: PDT.B <c>ProductDesignator</c>.</summary>
     [IsoAttr("B", Required = true, MaxLength = 32)]
     public partial string Designator { get; set; }
+
+    /// <summary>The product group (<c>PGP</c>). ISO: PDT.C <c>ProductGroupIdRef</c>.</summary>
+    [IsoAttr("C")]
+    public partial Ref<IsoProductGroup>? ProductGroup { get; set; }
 
     /// <summary>The value presentation (<c>VPN</c>) for quantities of the product. ISO: PDT.D <c>ValuePresentationIdRef</c>.</summary>
     [IsoAttr("D")]

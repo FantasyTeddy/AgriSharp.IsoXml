@@ -4,7 +4,7 @@ namespace AgriSharp.IsoXml.Model;
 
 /// <summary>A task (<c>TSK</c>).</summary>
 /// <remarks>
-/// Some child elements of a task (OTP, WAN, CAN) are not mapped yet; they are preserved as unknown content.
+/// In version 4, its control assignments (<c>CAT</c>) and guidance allocations (<c>GAN</c>) are kept as unknown content.
 /// </remarks>
 [IsoElement("TSK")]
 public sealed partial class IsoTask : IsoElement, IIsoIdentifiable
@@ -28,6 +28,10 @@ public sealed partial class IsoTask : IsoElement, IIsoIdentifiable
     /// <summary>The partfield the task is for. ISO: TSK.E <c>PartfieldIdRef</c>.</summary>
     [IsoAttr("E")]
     public partial Ref<IsoPartfield>? Partfield { get; set; }
+
+    /// <summary>The worker responsible for the task (<c>WKR</c>). ISO: TSK.F <c>ResponsibleWorkerIdRef</c>.</summary>
+    [IsoAttr("F")]
+    public partial Ref<IsoWorker>? ResponsibleWorker { get; set; }
 
     /// <summary>The status. ISO: TSK.G <c>TaskStatus</c>.</summary>
     [IsoAttr("G", Required = true)]
@@ -53,6 +57,14 @@ public sealed partial class IsoTask : IsoElement, IIsoIdentifiable
     [IsoChild]
     public partial IsoList<IsoTime> Times { get; }
 
+    /// <summary>The cultural practice and operation technique (<c>OTP</c>); the schema allows at most one.</summary>
+    [IsoChild]
+    public partial IsoList<IsoOperationTechniquePractice> OperationTechniquePractices { get; }
+
+    /// <summary>The worker allocations (<c>WAN</c>).</summary>
+    [IsoChild]
+    public partial IsoList<IsoWorkerAllocation> WorkerAllocations { get; }
+
     /// <summary>The devices allocated to the task (<c>DAN</c>).</summary>
     [IsoChild]
     public partial IsoList<IsoDeviceAllocation> DeviceAllocations { get; }
@@ -68,6 +80,10 @@ public sealed partial class IsoTask : IsoElement, IIsoIdentifiable
     /// <summary>The data log triggers (<c>DLT</c>): what the task controller is to log.</summary>
     [IsoChild]
     public partial IsoList<IsoDataLogTrigger> DataLogTriggers { get; }
+
+    /// <summary>The comment allocations (<c>CAN</c>).</summary>
+    [IsoChild]
+    public partial IsoList<IsoCommentAllocation> CommentAllocations { get; }
 
     /// <summary>The TimeLogs (<c>TLG</c>).</summary>
     [IsoChild]

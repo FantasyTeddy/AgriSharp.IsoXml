@@ -2,11 +2,8 @@
 # why it is expected: a problem in the file, or a known limit of the library.
 
 [isoxml-dotnet/CodingData/Partfields]
-load ISOX1004 Unknown element x39  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
 
 [isoxml-dotnet/ExternalFiles/AFE.zip]
-load ISOX1003 Unknown attribute x2  # attributes not typed yet or of a vendor; kept
-load ISOX1004 Unknown element x2  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
 load ISOX5018 Invalid external file name  # XFR names AFE00000; no agreed schema copy allows AFE external files
 timelog ISOX5022 TimeLog records with the same time x3  # records repeat a time, as real recordings do
 
@@ -43,13 +40,9 @@ roundtrip changed TASKDATA.XML: /ISO11783_TaskData/TSK[1]/GRD[1]/@H value  # the
 [isoxml-dotnet/Grid/Type2_ReadValue]
 
 [isoxml-dotnet/IDList/Valid]
-load ISOX1003 Unknown attribute  # attributes not typed yet or of a vendor; kept
-load ISOX1004 Unknown element x4  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
 
 [isoxml-dotnet/IDList/WrongIds]
-load ISOX1003 Unknown attribute x3  # attributes not typed yet or of a vendor; kept
-load ISOX1004 Unknown element x4  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
-load ISOX2001 Unresolved reference x4  # deliberately broken: references to IDs that do not exist
+load ISOX2001 Unresolved reference x6  # deliberately broken: references to IDs that do not exist
 
 [isoxml-dotnet/LinkList/ValidLinkList]
 load ISOX5014 Stated file length differs  # the stated file length is wrong; saving states the actual one
@@ -60,11 +53,10 @@ load ISOX5014 Stated file length differs  # the stated file length is wrong; sav
 roundtrip changed TASKDATA.XML: /ISO11783_TaskData/AFE[1]/@F value  # the corrected file length (AFE.F)
 
 [isoxml-dotnet/LoadFromStream/AllFieldsMoved_Or_Simplified_Out.zip]
-load ISOX1004 Unknown element x6  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
 
 [isoxml-dotnet/LoadFromStream/Another-single-ACP.zip]
 load ISOX1003 Unknown attribute x189  # attributes not typed yet or of a vendor; kept
-load ISOX1004 Unknown element x38  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
+load ISOX1004 Unknown element x15  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
 timelog ISOX5022 TimeLog records with the same time x12  # records repeat a time, as real recordings do
 
 [isoxml-dotnet/LoadFromStream/CorruptStream.zip]
@@ -74,25 +66,20 @@ load refused IsoXmlFormatException  # deliberately broken: a damaged zip file
 load refused IsoXmlFormatException  # deliberately broken: not a zip file
 
 [isoxml-dotnet/LoadFromStream/MultiFields.zip]
-load ISOX1004 Unknown element x30  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
 
 [isoxml-dotnet/LoadFromStream/MultiSubFolder.zip]
 load ISOX1001 Invalid attribute value  # DVC.G holds an FF byte after the first, which the schema's pattern forbids
-load ISOX1003 Unknown attribute  # attributes not typed yet or of a vendor; kept
-load ISOX1004 Unknown element  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
 load ISOX2001 Unresolved reference  # PAN.A references PAN1, an ID of the wrong type; the file has no such product
 timelog ISOX5022 TimeLog records with the same time  # records repeat a time, as real recordings do
 
 [isoxml-dotnet/LoadFromStream/MultiSubFolderAndMac.zip]
 load ISOX1001 Invalid attribute value  # DVC.G holds an FF byte after the first, which the schema's pattern forbids
-load ISOX1003 Unknown attribute  # attributes not typed yet or of a vendor; kept
-load ISOX1004 Unknown element  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
 load ISOX2001 Unresolved reference  # PAN.A references PAN1, an ID of the wrong type; the file has no such product
 timelog ISOX5022 TimeLog records with the same time  # records repeat a time, as real recordings do
 
 [isoxml-dotnet/LoadFromStream/MultipleActualCulturalPractices.zip]
 load ISOX1003 Unknown attribute x189  # attributes not typed yet or of a vendor; kept
-load ISOX1004 Unknown element x38  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
+load ISOX1004 Unknown element x15  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
 timelog ISOX5022 TimeLog records with the same time x12  # records repeat a time, as real recordings do
 
 [isoxml-dotnet/LoadFromStream/MultipleExternals.zip]
@@ -108,8 +95,6 @@ roundtrip changed TASKDATA.XML: /ISO11783_TaskData/TSK[1]/GRD[1]/@H value  # the
 
 [isoxml-dotnet/LoadFromStream/SingleDPD.zip]
 load ISOX1001 Invalid attribute value  # DVC.G holds an FF byte after the first, which the schema's pattern forbids
-load ISOX1003 Unknown attribute  # attributes not typed yet or of a vendor; kept
-load ISOX1004 Unknown element  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
 load ISOX2001 Unresolved reference  # PAN.A references PDT-2147483648; the file has no such product
 timelog ISOX5022 TimeLog records with the same time  # records repeat a time, as real recordings do
 
@@ -142,13 +127,10 @@ roundtrip changed FileWithComment.XML: /ISO11783_TaskData/DVC[1] text, comments 
 load refused IsoXmlFormatException  # deliberately broken: TASKDATA.XML is not well-formed
 
 [isoxml-dotnet/Structure/MacOSExtensionFiles]
-load ISOX1003 Unknown attribute x2  # attributes not typed yet or of a vendor; kept
-load ISOX1004 Unknown element x4  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
+load ISOX1004 Unknown element  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
 load ISOX2001 Unresolved reference  # PAN.A references PAN1, an ID of the wrong type; the file has no such product
 
 [isoxml-dotnet/Structure/Valid_To_Extend]
-load ISOX1003 Unknown attribute  # attributes not typed yet or of a vendor; kept
-load ISOX1004 Unknown element  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
 
 [isoxml-dotnet/TimeLogs/BrokenTimeLogs]
 timelog refused IsoXmlFormatException  # TLG00003's header is not well-formed
@@ -185,7 +167,6 @@ load ISOX5008 Files next to a single TASKDATA.XML are not part of the set  # loa
 [isoxml-go/synthetic-geometry]
 
 [isoxml-go/synthetic-latin1]
-load ISOX1004 Unknown element  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
 load ISOX5001 Not encoded as UTF-8 x2  # deliberately in ISO-8859-1 and windows-1252
 
 [isoxml-go/synthetic-timelog]
@@ -196,21 +177,17 @@ timelog ISOX5024 TimeLog truncated  # deliberately damaged records
 timelog ISOX5025 TimeLog value index not in the header  # deliberately damaged records
 
 [isoxml-go/synthetic-version4-elements]
-load ISOX1004 Unknown element x5  # BSN, CAT, GAN, GST and TCC are not typed yet
+load ISOX1004 Unknown element x4  # CAT, GAN, GGP and TCC are not typed yet
 
 [isoxml-py/v3/empty]
 
 [isoxml-py/v3/geobird/guidance_v3-3]
 
 [isoxml-py/v3/grid_type_2]
-load ISOX1004 Unknown element x2  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
 
 [isoxml-py/v3/grid_type_2/grid_type_2.zip]
-load ISOX1004 Unknown element x2  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
 
 [isoxml-py/v3/onesoil_demo]
-load ISOX1003 Unknown attribute x3  # attributes not typed yet or of a vendor; kept
-load ISOX1004 Unknown element x9  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
 load ISOX2002 Duplicate ID  # real OneSoil export: a VPN ID is used twice
 save ISOX1006 Not defined in this version x163  # a version 3 file with point type 10 (version 4), as its source notes
 
@@ -219,27 +196,21 @@ load ISOX1003 Unknown attribute x4  # attributes not typed yet or of a vendor; k
 load ISOX1004 Unknown element x7  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
 
 [isoxml-py/v4/deutz_export]
-load ISOX1003 Unknown attribute x13  # attributes not typed yet or of a vendor; kept
-load ISOX1004 Unknown element x9  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
+load ISOX1003 Unknown attribute x11  # attributes not typed yet or of a vendor; kept
+load ISOX1004 Unknown element x3  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
 load ISOX5018 Invalid external file name  # XFR names TCC00000; the schema's name pattern has no TCC (real Deutz-Fahr export)
 
 [isoxml-py/v4/farmdoc/fertilizer_map_1]
-load ISOX1003 Unknown attribute  # attributes not typed yet or of a vendor; kept
-load ISOX1004 Unknown element x5  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
 
 [isoxml-py/v4/farmdoc/fertilizer_map_2]
-load ISOX1003 Unknown attribute x2  # attributes not typed yet or of a vendor; kept
-load ISOX1004 Unknown element x6  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
 
 [isoxml-py/v4/farmdoc/field_export]
 
 [isoxml-py/v4/farmdoc/seeding]
-load ISOX1003 Unknown attribute x2  # attributes not typed yet or of a vendor; kept
-load ISOX1004 Unknown element x6  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
 
 [isoxml-py/v4/full_task]
-load ISOX1003 Unknown attribute x9  # attributes not typed yet or of a vendor; kept
-load ISOX1004 Unknown element x21  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
+load ISOX1003 Unknown attribute  # attributes not typed yet or of a vendor; kept
+load ISOX1004 Unknown element x6  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
 load ISOX5014 Stated file length differs  # the stated file length is wrong; saving states the actual one
 roundtrip changed TASKDATA.XML: /ISO11783_TaskData text, comments or processing instructions  # XML comments are not kept: they carry no data
 roundtrip changed TASKDATA.XML: /ISO11783_TaskData/AFE[1]/@F value  # the corrected file length (AFE.F)

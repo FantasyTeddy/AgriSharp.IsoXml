@@ -7,9 +7,9 @@ namespace AgriSharp.IsoXml.Model;
 /// and points.
 /// </summary>
 /// <remarks>
-/// Its crop type (<c>PFD.G</c>), crop variety (<c>PFD.H</c>) and, in version 4, its guidance groups (<c>GGP</c>) are
-/// kept as unknown content. Read the positions of its own points, including those of binary point files, with
-/// <see cref="TaskDataSet.ReadPointsAsync"/>: <c>set.ReadPointsAsync(partfield.Points)</c>.
+/// In version 4, its guidance groups (<c>GGP</c>) are kept as unknown content. Read the positions of its own points,
+/// including those of binary point files, with <see cref="TaskDataSet.ReadPointsAsync"/>:
+/// <c>set.ReadPointsAsync(partfield.Points)</c>.
 /// </remarks>
 [IsoElement("PFD")]
 public sealed partial class IsoPartfield : IsoElement, IIsoIdentifiable
@@ -40,6 +40,14 @@ public sealed partial class IsoPartfield : IsoElement, IIsoIdentifiable
     /// <summary>The farm. ISO: PFD.F <c>FarmIdRef</c>.</summary>
     [IsoAttr("F")]
     public partial Ref<IsoFarm>? Farm { get; set; }
+
+    /// <summary>The crop type (<c>CTP</c>). ISO: PFD.G <c>CropTypeIdRef</c>.</summary>
+    [IsoAttr("G")]
+    public partial Ref<IsoCropType>? CropType { get; set; }
+
+    /// <summary>The crop variety (<c>CVT</c>). ISO: PFD.H <c>CropVarietyIdRef</c>.</summary>
+    [IsoAttr("H")]
+    public partial Ref<IsoCropVariety>? CropVariety { get; set; }
 
     /// <summary>
     /// A field, itself a partfield; by the name, the field this partfield is part of. ISO: PFD.I <c>FieldIdRef</c>.

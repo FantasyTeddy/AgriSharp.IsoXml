@@ -28,6 +28,30 @@ internal sealed partial class IsoExternalFileContents : IsoElement
 {
     internal const string XmlName = "XFC";
 
+    /// <summary>The base stations (<c>BSN</c>).</summary>
+    [IsoChild]
+    internal partial IsoList<IsoBaseStation> BaseStations { get; }
+
+    /// <summary>The groups of coded comments (<c>CCG</c>).</summary>
+    [IsoChild]
+    internal partial IsoList<IsoCodedCommentGroup> CodedCommentGroups { get; }
+
+    /// <summary>The coded comments (<c>CCT</c>).</summary>
+    [IsoChild]
+    internal partial IsoList<IsoCodedComment> CodedComments { get; }
+
+    /// <summary>The colour legends (<c>CLD</c>).</summary>
+    [IsoChild]
+    internal partial IsoList<IsoColourLegend> ColourLegends { get; }
+
+    /// <summary>The cultural practices (<c>CPC</c>).</summary>
+    [IsoChild]
+    internal partial IsoList<IsoCulturalPractice> CulturalPractices { get; }
+
+    /// <summary>The crop types (<c>CTP</c>).</summary>
+    [IsoChild]
+    internal partial IsoList<IsoCropType> CropTypes { get; }
+
     /// <summary>The customers (<c>CTR</c>).</summary>
     [IsoChild]
     internal partial IsoList<IsoCustomer> Customers { get; }
@@ -40,6 +64,10 @@ internal sealed partial class IsoExternalFileContents : IsoElement
     [IsoChild]
     internal partial IsoList<IsoFarm> Farms { get; }
 
+    /// <summary>The operation techniques (<c>OTQ</c>).</summary>
+    [IsoChild]
+    internal partial IsoList<IsoOperationTechnique> OperationTechniques { get; }
+
     /// <summary>The products (<c>PDT</c>).</summary>
     [IsoChild]
     internal partial IsoList<IsoProduct> Products { get; }
@@ -48,6 +76,10 @@ internal sealed partial class IsoExternalFileContents : IsoElement
     [IsoChild]
     internal partial IsoList<IsoPartfield> Partfields { get; }
 
+    /// <summary>The product groups (<c>PGP</c>).</summary>
+    [IsoChild]
+    internal partial IsoList<IsoProductGroup> ProductGroups { get; }
+
     /// <summary>The tasks (<c>TSK</c>).</summary>
     [IsoChild]
     internal partial IsoList<IsoTask> Tasks { get; }
@@ -55,4 +87,8 @@ internal sealed partial class IsoExternalFileContents : IsoElement
     /// <summary>The value presentations (<c>VPN</c>).</summary>
     [IsoChild]
     internal partial IsoList<IsoValuePresentation> ValuePresentations { get; }
+
+    /// <summary>The workers (<c>WKR</c>).</summary>
+    [IsoChild]
+    internal partial IsoList<IsoWorker> Workers { get; }
 }

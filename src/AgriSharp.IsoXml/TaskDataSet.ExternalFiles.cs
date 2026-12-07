@@ -289,13 +289,22 @@ public sealed partial class TaskDataSet
             var reference = placement.LoadedReferences[references++];
             if (placement.FileOfReference(reference) is { IsReadable: true } file && merged.Add(file))
             {
+                Move(file.Contents.BaseStations, root.BaseStations, file);
+                Move(file.Contents.CodedCommentGroups, root.CodedCommentGroups, file);
+                Move(file.Contents.CodedComments, root.CodedComments, file);
+                Move(file.Contents.ColourLegends, root.ColourLegends, file);
+                Move(file.Contents.CulturalPractices, root.CulturalPractices, file);
+                Move(file.Contents.CropTypes, root.CropTypes, file);
                 Move(file.Contents.Customers, root.Customers, file);
                 Move(file.Contents.Devices, root.Devices, file);
                 Move(file.Contents.Farms, root.Farms, file);
+                Move(file.Contents.OperationTechniques, root.OperationTechniques, file);
                 Move(file.Contents.Products, root.Products, file);
                 Move(file.Contents.Partfields, root.Partfields, file);
+                Move(file.Contents.ProductGroups, root.ProductGroups, file);
                 Move(file.Contents.Tasks, root.Tasks, file);
                 Move(file.Contents.ValuePresentations, root.ValuePresentations, file);
+                Move(file.Contents.Workers, root.Workers, file);
                 if (file.Contents.GetChildElements().Any())
                 {
                     throw new InvalidOperationException($"An element of '{file.FileName}' was not merged; every list of XFC must be merged.");

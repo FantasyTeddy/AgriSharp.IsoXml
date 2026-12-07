@@ -2,33 +2,11 @@
 # kept as unknown content and written back unchanged. The coverage test fails when one of them becomes typed.
 
 # Elements
-BSN  # BaseStation (version 4)
-CAN  # CommentAllocation
 CAT  # ControlAssignment (version 4)
-CCG  # CodedCommentGroup
-CCL  # CodedCommentListValue
-CCT  # CodedComment
-CLD  # ColourLegend
-CPC  # CulturalPractice
-CRG  # ColourRange
-CTP  # CropType
-CVT  # CropVariety
 GAN  # GuidanceAllocation (version 4)
 GGP  # GuidanceGroup (version 4)
 GPN  # GuidancePattern (version 4)
 GST  # GuidanceShift (version 4)
-OTP  # OperTechPractice
-OTQ  # OperationTechnique
-OTR  # OperationTechniqueReference
-PGP  # ProductGroup
 PRN  # ProductRelation
 TCC  # TaskControllerCapabilities (version 4)
-WAN  # WorkerAllocation
-WKR  # Worker
 
-# Attributes of typed elements: references to elements not typed yet
-PDT.C  # ProductGroupIdRef, a PGP
-PFD.G  # CropTypeIdRef, a CTP
-PFD.H  # CropVarietyIdRef, a CVT
-TSK.F  # ResponsibleWorkerIdRef, a WKR
-VPN.F  # ColourLegendIdRef, a CLD

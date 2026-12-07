@@ -46,6 +46,30 @@ public sealed partial class IsoTaskData : IsoElement
     [IsoChild]
     public partial IsoList<IsoAttachedFile> AttachedFiles { get; }
 
+    /// <summary>The base stations (<c>BSN</c>, version 4).</summary>
+    [IsoChild]
+    public partial IsoList<IsoBaseStation> BaseStations { get; }
+
+    /// <summary>The groups of coded comments (<c>CCG</c>).</summary>
+    [IsoChild]
+    public partial IsoList<IsoCodedCommentGroup> CodedCommentGroups { get; }
+
+    /// <summary>The coded comments (<c>CCT</c>).</summary>
+    [IsoChild]
+    public partial IsoList<IsoCodedComment> CodedComments { get; }
+
+    /// <summary>The colour legends (<c>CLD</c>).</summary>
+    [IsoChild]
+    public partial IsoList<IsoColourLegend> ColourLegends { get; }
+
+    /// <summary>The cultural practices (<c>CPC</c>).</summary>
+    [IsoChild]
+    public partial IsoList<IsoCulturalPractice> CulturalPractices { get; }
+
+    /// <summary>The crop types (<c>CTP</c>) with their varieties.</summary>
+    [IsoChild]
+    public partial IsoList<IsoCropType> CropTypes { get; }
+
     /// <summary>The customers (<c>CTR</c>).</summary>
     [IsoChild]
     public partial IsoList<IsoCustomer> Customers { get; }
@@ -58,6 +82,10 @@ public sealed partial class IsoTaskData : IsoElement
     [IsoChild]
     public partial IsoList<IsoFarm> Farms { get; }
 
+    /// <summary>The operation techniques (<c>OTQ</c>).</summary>
+    [IsoChild]
+    public partial IsoList<IsoOperationTechnique> OperationTechniques { get; }
+
     /// <summary>The products (<c>PDT</c>).</summary>
     [IsoChild]
     public partial IsoList<IsoProduct> Products { get; }
@@ -66,6 +94,10 @@ public sealed partial class IsoTaskData : IsoElement
     [IsoChild]
     public partial IsoList<IsoPartfield> Partfields { get; }
 
+    /// <summary>The product groups (<c>PGP</c>).</summary>
+    [IsoChild]
+    public partial IsoList<IsoProductGroup> ProductGroups { get; }
+
     /// <summary>The tasks (<c>TSK</c>).</summary>
     [IsoChild]
     public partial IsoList<IsoTask> Tasks { get; }
@@ -73,6 +105,10 @@ public sealed partial class IsoTaskData : IsoElement
     /// <summary>The value presentations (<c>VPN</c>).</summary>
     [IsoChild]
     public partial IsoList<IsoValuePresentation> ValuePresentations { get; }
+
+    /// <summary>The workers (<c>WKR</c>).</summary>
+    [IsoChild]
+    public partial IsoList<IsoWorker> Workers { get; }
 
     /// <summary>The references to external files (<c>XFR</c>), managed by the set.</summary>
     [IsoChild]
