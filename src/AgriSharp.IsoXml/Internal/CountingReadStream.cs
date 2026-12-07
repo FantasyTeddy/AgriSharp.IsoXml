@@ -170,8 +170,12 @@ internal sealed class CountingReadStream : Stream
         return read;
     }
 
-    /// <summary>A compressed entry whose data cannot be decompressed is reported like any other damaged file.</summary>
-    private IsoXmlFormatException Damaged(InvalidDataException ex) => new($"'{_name}' is damaged: {ex.Message}", ex);
+    /// <summary>
+    /// Data that cannot be decompressed is reported like any other damaged file. Since .NET 11 this includes a zip
+    /// entry whose size or checksum does not match its data, which .NET then finds before this stream does.
+    /// </summary>
+    private IsoXmlFormatException Damaged(InvalidDataException ex) =>
+        new($"'{_name}' is damaged: its data cannot be decompressed, or does not match its stated size or checksum.", ex);
 
     private static string Format(long value) => value.ToString("N0", CultureInfo.InvariantCulture);
 }

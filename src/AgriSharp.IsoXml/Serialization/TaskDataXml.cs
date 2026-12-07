@@ -5,6 +5,7 @@ using System.Text;
 using System.Xml;
 using System.Xml.Linq;
 using AgriSharp.IsoXml.Diagnostics;
+using AgriSharp.IsoXml.Internal;
 using AgriSharp.IsoXml.Model;
 
 namespace AgriSharp.IsoXml.Serialization;
@@ -84,10 +85,7 @@ internal static class TaskDataXml
         }
         catch (XmlException ex)
         {
-            throw new IsoXmlFormatException(
-                "The file is not well-formed XML: " + ex.Message,
-                new DiagnosticLocation(filePath, ex.LineNumber > 0 ? ex.LineNumber : null, ex.LinePosition > 0 ? ex.LinePosition : null),
-                ex);
+            throw new IsoXmlFormatException(XmlErrors.Message("The file", ex), XmlErrors.Location(filePath, ex), ex);
         }
     }
 

@@ -166,7 +166,7 @@ public sealed partial class TaskDataSet
         else
         {
             var listed = await source.ListFilesAsync(cancellationToken).ConfigureAwait(false);
-            (taskDataFile, files) = SelectSetFiles(listed, diagnostics);
+            (taskDataFile, files) = SelectSetFiles(listed, SourceName(source), diagnostics);
         }
 
         var replacedText = new List<Diagnostic>();
@@ -397,11 +397,20 @@ public sealed partial class TaskDataSet
         return (bytes, decoded);
     }
 
+    /// <summary>What a message calls the source: "The zip archive", "The folder '…'", or "The task data source".</summary>
+    private static string SourceName(ITaskDataSource source) => source switch
+    {
+        ZipTaskDataSource => "The zip archive",
+        DirectoryTaskDataSource folder => $"The folder '{folder.RootPath}'",
+        _ => "The task data source",
+    };
+
     /// <summary>
     /// Chooses the TASKDATA.XML closest to the root and the files directly next to it. Subfolders are not part of
     /// the set; files the standard references are always next to TASKDATA.XML.
     /// </summary>
-    private static (TaskDataFile TaskData, List<SetFile> Files) SelectSetFiles(IReadOnlyList<TaskDataFile> listed, List<Diagnostic> diagnostics)
+    private static (TaskDataFile TaskData, List<SetFile> Files) SelectSetFiles(
+        IReadOnlyList<TaskDataFile> listed, string sourceName, List<Diagnostic> diagnostics)
     {
         var visible = listed.Where(f => !StoragePaths.IsInTempFolder(f.Path)).ToList();
         var candidates = visible
@@ -411,7 +420,7 @@ public sealed partial class TaskDataSet
             .ToList();
         if (candidates.Count == 0)
         {
-            throw new IsoXmlFormatException("The source contains no TASKDATA.XML.");
+            throw new IsoXmlFormatException($"{sourceName} contains no TASKDATA.XML.");
         }
 
         var taskData = candidates[0];

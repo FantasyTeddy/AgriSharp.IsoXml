@@ -111,8 +111,9 @@ string Translate(Diagnostic d) =>
 Arguments are data: numbers, file names, element and attribute codes, IDs and versions. Numbers are boxed integers
 of the type that holds them (`int`, `long`, `uint` or `byte`), or `double` for computed areas and percentages
 (ISOX3004, ISOX3005), so format them without relying on one type. An argument that does not apply is `null`. Some
-arguments are text: the element or attribute a message is about, and reasons the system gives, such as the message
-of a file error, in the system's language.
+arguments are text: the element or attribute a message is about, and the reason a file cannot be read. That reason is
+the library's English text for a damaged or malformed file, or the system's message, in the system's language, for a
+file-system error such as a file in use.
 
 Where the English message states an outcome or reason in words, the argument is an enum value. Word these values
 yourself; each enum documents its English words:

@@ -225,6 +225,28 @@ public class SerializationTests
         Assert.Throws<IsoXmlFormatException>(() => TaskDataXml.Read(xml));
     }
 
+    [Fact]
+    public void Malformed_xml_message_gives_its_position()
+    {
+        // .NET's own message is left out: trimmed apps may replace it with a resource key.
+        var ex = Assert.Throws<IsoXmlFormatException>(() => TaskDataXml.Read("<ISO11783_TaskData><CTR></ISO11783_TaskData>"));
+
+        Assert.Matches(@"^The file is not well-formed XML at line 1, position \d+\.$", ex.Message);
+        Assert.IsType<System.Xml.XmlException>(ex.InnerException);
+    }
+
+    [Fact]
+    public void A_document_type_declaration_is_named_in_the_message()
+    {
+        // A refused DTD has no position, so the message names both possibilities.
+        var ex = Assert.Throws<IsoXmlFormatException>(() => TaskDataXml.Read("<!DOCTYPE x><ISO11783_TaskData />"));
+
+        Assert.Equal(
+            "The file is not well-formed XML, or contains a document type declaration (DTD), which is not read for security reasons.",
+            ex.Message);
+        Assert.Null(ex.Location?.Line);
+    }
+
     /// <summary>Normalizes whitespace and attribute order so that documents can be compared.</summary>
     private static string Canonical(string xml)
     {

@@ -676,6 +676,14 @@ public sealed class TimeLogTests
     }
 
     [Fact]
+    public async Task A_malformed_header_message_gives_its_position()
+    {
+        var ex = await Assert.ThrowsAsync<IsoXmlFormatException>(() => OpenAsync("<TIM", []));
+
+        Assert.Matches(@"^The TimeLog header '[^']+' is not well-formed XML at line 1(, position \d+)?\.$", ex.Message);
+    }
+
+    [Fact]
     public async Task A_missing_file_or_a_foreign_timelog_cannot_be_opened()
     {
         var store = new MemoryTaskDataStore();

@@ -129,7 +129,42 @@ public sealed class TaskDataSetTests : IDisposable
         var store = new MemoryTaskDataStore();
         store.SetFile("TLG00001.BIN", [1]);
 
-        await Assert.ThrowsAsync<IsoXmlFormatException>(() => TaskDataSet.LoadAsync(store, cancellationToken: Ct));
+        var ex = await Assert.ThrowsAsync<IsoXmlFormatException>(() => TaskDataSet.LoadAsync(store, cancellationToken: Ct));
+
+        Assert.Equal("The task data source contains no TASKDATA.XML.", ex.Message);
+    }
+
+    [Fact]
+    public async Task Zip_without_taskdata_names_the_zip_archive()
+    {
+        var zip = Path.Combine(_root, "other.zip");
+        File.WriteAllBytes(zip, CreateZip(("TLG00001.BIN", "x")));
+
+        var ex = await Assert.ThrowsAsync<IsoXmlFormatException>(() => TaskDataSet.LoadAsync(zip, cancellationToken: Ct));
+
+        Assert.Equal("The zip archive contains no TASKDATA.XML.", ex.Message);
+    }
+
+    [Fact]
+    public async Task Folder_without_taskdata_names_the_folder()
+    {
+        WriteFile(_root, "TLG00001.BIN", "x");
+
+        var ex = await Assert.ThrowsAsync<IsoXmlFormatException>(() => TaskDataSet.LoadAsync(_root, cancellationToken: Ct));
+
+        Assert.Equal($"The folder '{Path.GetFullPath(_root)}' contains no TASKDATA.XML.", ex.Message);
+    }
+
+    [Fact]
+    public async Task Data_that_cannot_be_decompressed_is_damaged()
+    {
+        // A stream that is not a zip archive: the message must not speak of one.
+        var garbage = new MemoryStream([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+        using var stream = new System.IO.Compression.GZipStream(garbage, System.IO.Compression.CompressionMode.Decompress);
+
+        var ex = await Assert.ThrowsAsync<IsoXmlFormatException>(() => TaskDataSet.LoadAsync(stream, cancellationToken: Ct));
+
+        Assert.EndsWith(" is damaged: its data cannot be decompressed, or does not match its stated size or checksum.", ex.Message, StringComparison.Ordinal);
     }
 
     // ---- Streams ----------------------------------------------------------------------------
@@ -682,7 +717,9 @@ public sealed class TaskDataSetTests : IDisposable
 
         var ex = await Assert.ThrowsAsync<IsoXmlFormatException>(() => set.SaveAsync(Path.Combine(_root, "out"), cancellationToken: Ct));
 
-        Assert.Contains("longer than", ex.Message, StringComparison.Ordinal);
+        // .NET 10 and earlier: the library's length check; .NET 11: the zip reader's own check.
+        Assert.StartsWith("'TLG00001.BIN' is ", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("damaged", ex.Message, StringComparison.Ordinal);
         Assert.Contains("LoadOptions.Detach = true", ex.Message, StringComparison.Ordinal);
         Assert.False(Directory.Exists(Path.Combine(_root, "out")));
     }
@@ -887,7 +924,9 @@ public sealed class TaskDataSetTests : IDisposable
         var zip = Path.Combine(_root, "damaged.zip");
         File.WriteAllBytes(zip, [0x50, 0x4B, 3, 4, .. new byte[100]]);
 
-        await Assert.ThrowsAsync<IsoXmlFormatException>(() => TaskDataSet.LoadAsync(zip, cancellationToken: Ct));
+        var ex = await Assert.ThrowsAsync<IsoXmlFormatException>(() => TaskDataSet.LoadAsync(zip, cancellationToken: Ct));
+
+        Assert.Equal("The zip archive is damaged: its list of entries cannot be read.", ex.Message);
     }
 
     [Fact]

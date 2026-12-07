@@ -7,6 +7,8 @@ namespace AgriSharp.IsoXml;
 /// Thrown when a file cannot be read at all, e.g. because it is not well-formed XML, is not an ISOXML task data
 /// file, or is damaged. Problems that still allow a usable result are reported as diagnostics instead; a set that
 /// is merely too large for the configured limits throws <see cref="IsoXmlLimitExceededException"/>.
+/// The message is the library's own; <see cref="System.Exception.InnerException"/> holds the technical detail from
+/// .NET, if any (e.g. the <see cref="System.Xml.XmlException"/> of a file that is not well-formed).
 /// </summary>
 public sealed class IsoXmlFormatException : IsoXmlException
 {

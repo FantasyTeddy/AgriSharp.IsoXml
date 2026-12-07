@@ -145,7 +145,7 @@ public sealed class ZipTaskDataSource : ITaskDataSource, IBatchingSource
         catch (InvalidDataException ex)
         {
             file?.Dispose();
-            throw new IsoXmlFormatException("The zip archive is damaged: " + ex.Message, ex);
+            throw new IsoXmlFormatException("The zip archive is damaged: its list of entries cannot be read.", ex);
         }
         catch
         {
@@ -209,7 +209,7 @@ public sealed class ZipTaskDataSource : ITaskDataSource, IBatchingSource
             }
             catch (InvalidDataException ex)
             {
-                throw new IsoXmlFormatException($"The zip entry '{path}' is damaged: {ex.Message}", ex);
+                throw new IsoXmlFormatException($"The zip entry '{path}' is damaged, encrypted, or uses a compression method that is not supported.", ex);
             }
         }
 

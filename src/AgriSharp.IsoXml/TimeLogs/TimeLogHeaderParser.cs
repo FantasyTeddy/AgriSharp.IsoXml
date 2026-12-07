@@ -6,6 +6,7 @@ using System.Linq;
 using System.Xml;
 using System.Xml.Linq;
 using AgriSharp.IsoXml.Diagnostics;
+using AgriSharp.IsoXml.Internal;
 using AgriSharp.IsoXml.Model;
 
 namespace AgriSharp.IsoXml.TimeLogs;
@@ -35,8 +36,7 @@ internal static class TimeLogHeaderParser
         }
         catch (XmlException ex)
         {
-            throw new IsoXmlFormatException(
-                $"The TimeLog header '{fileName}' is not well-formed XML: {ex.Message}", new DiagnosticLocation(fileName, ex.LineNumber, ex.LinePosition), ex);
+            throw new IsoXmlFormatException(XmlErrors.Message($"The TimeLog header '{fileName}'", ex), XmlErrors.Location(fileName, ex), ex);
         }
 
         if (root.Name != "TIM")
