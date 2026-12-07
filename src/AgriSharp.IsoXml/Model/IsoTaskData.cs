@@ -98,6 +98,10 @@ public sealed partial class IsoTaskData : IsoElement
     [IsoChild]
     public partial IsoList<IsoProductGroup> ProductGroups { get; }
 
+    /// <summary>The capabilities of task controllers (<c>TCC</c>, version 4).</summary>
+    [IsoChild]
+    public partial IsoList<IsoTaskControllerCapabilities> TaskControllerCapabilities { get; }
+
     /// <summary>The tasks (<c>TSK</c>).</summary>
     [IsoChild]
     public partial IsoList<IsoTask> Tasks { get; }

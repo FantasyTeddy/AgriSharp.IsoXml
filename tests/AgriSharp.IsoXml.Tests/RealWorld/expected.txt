@@ -55,8 +55,7 @@ roundtrip changed TASKDATA.XML: /ISO11783_TaskData/AFE[1]/@F value  # the correc
 [isoxml-dotnet/LoadFromStream/AllFieldsMoved_Or_Simplified_Out.zip]
 
 [isoxml-dotnet/LoadFromStream/Another-single-ACP.zip]
-load ISOX1003 Unknown attribute x189  # attributes not typed yet or of a vendor; kept
-load ISOX1004 Unknown element x15  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
+load ISOX1003 Unknown attribute x219  # vendor attributes; kept
 timelog ISOX5022 TimeLog records with the same time x12  # records repeat a time, as real recordings do
 
 [isoxml-dotnet/LoadFromStream/CorruptStream.zip]
@@ -78,8 +77,7 @@ load ISOX2001 Unresolved reference  # PAN.A references PAN1, an ID of the wrong 
 timelog ISOX5022 TimeLog records with the same time  # records repeat a time, as real recordings do
 
 [isoxml-dotnet/LoadFromStream/MultipleActualCulturalPractices.zip]
-load ISOX1003 Unknown attribute x189  # attributes not typed yet or of a vendor; kept
-load ISOX1004 Unknown element x15  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
+load ISOX1003 Unknown attribute x219  # vendor attributes; kept
 timelog ISOX5022 TimeLog records with the same time x12  # records repeat a time, as real recordings do
 
 [isoxml-dotnet/LoadFromStream/MultipleExternals.zip]
@@ -127,7 +125,6 @@ roundtrip changed FileWithComment.XML: /ISO11783_TaskData/DVC[1] text, comments 
 load refused IsoXmlFormatException  # deliberately broken: TASKDATA.XML is not well-formed
 
 [isoxml-dotnet/Structure/MacOSExtensionFiles]
-load ISOX1004 Unknown element  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
 load ISOX2001 Unresolved reference  # PAN.A references PAN1, an ID of the wrong type; the file has no such product
 
 [isoxml-dotnet/Structure/Valid_To_Extend]
@@ -177,7 +174,7 @@ timelog ISOX5024 TimeLog truncated  # deliberately damaged records
 timelog ISOX5025 TimeLog value index not in the header  # deliberately damaged records
 
 [isoxml-go/synthetic-version4-elements]
-load ISOX1004 Unknown element x4  # CAT, GAN, GGP and TCC are not typed yet
+load ISOX1001 Invalid attribute value x2  # CAT.C and CAT.D start with FF, which the schema's pattern forbids; kept as written
 
 [isoxml-py/v3/empty]
 
@@ -192,12 +189,11 @@ load ISOX2002 Duplicate ID  # real OneSoil export: a VPN ID is used twice
 save ISOX1006 Not defined in this version x163  # a version 3 file with point type 10 (version 4), as its source notes
 
 [isoxml-py/v4/cnh_export]
-load ISOX1003 Unknown attribute x4  # attributes not typed yet or of a vendor; kept
-load ISOX1004 Unknown element x7  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
+load ISOX1003 Unknown attribute x21  # vendor attributes; kept
 
 [isoxml-py/v4/deutz_export]
-load ISOX1003 Unknown attribute x11  # attributes not typed yet or of a vendor; kept
-load ISOX1004 Unknown element x3  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
+load ISOX1003 Unknown attribute x11  # vendor attributes; kept
+load ISOX1004 Unknown element x2  # vendor elements; kept
 load ISOX5018 Invalid external file name  # XFR names TCC00000; the schema's name pattern has no TCC (real Deutz-Fahr export)
 
 [isoxml-py/v4/farmdoc/fertilizer_map_1]
@@ -209,8 +205,7 @@ load ISOX5018 Invalid external file name  # XFR names TCC00000; the schema's nam
 [isoxml-py/v4/farmdoc/seeding]
 
 [isoxml-py/v4/full_task]
-load ISOX1003 Unknown attribute  # attributes not typed yet or of a vendor; kept
-load ISOX1004 Unknown element x6  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
+load ISOX1003 Unknown attribute  # vendor attributes; kept
 load ISOX5014 Stated file length differs  # the stated file length is wrong; saving states the actual one
 roundtrip changed TASKDATA.XML: /ISO11783_TaskData text, comments or processing instructions  # XML comments are not kept: they carry no data
 roundtrip changed TASKDATA.XML: /ISO11783_TaskData/AFE[1]/@F value  # the corrected file length (AFE.F)
@@ -220,7 +215,5 @@ roundtrip changed TASKDATA.XML: /ISO11783_TaskData/PFD[2]/GGP[1]/PLN[1]/LSG[1] t
 roundtrip changed TASKDATA.XML: /ISO11783_TaskData/PFD[2]/PLN[1]/LSG[1] text, comments or processing instructions  # XML comments are not kept: they carry no data
 
 [isoxml-py/v4/geobird/guidance_v4-3]
-load ISOX1004 Unknown element  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept
 
 [isoxml-py/v4/geobird/guidance_v4-4]
-load ISOX1004 Unknown element  # elements not typed yet (schema-not-typed.txt) or of a vendor; kept

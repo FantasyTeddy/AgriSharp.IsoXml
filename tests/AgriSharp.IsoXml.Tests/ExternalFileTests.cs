@@ -525,11 +525,12 @@ public sealed class ExternalFileTests : IDisposable
     }
 
     [Fact]
-    public void An_external_file_can_hold_every_kind_of_the_root_except_attached_files()
+    public void An_external_file_can_hold_every_kind_of_the_root_its_schema_allows()
     {
         // The root, the external file root (XFC) and the file names an external file may have must list the same kinds;
-        // a kind missing in XFC would stay unknown content when it is in an external file.
-        var root = ChildCodes(typeof(IsoTaskData)).Except(["AFE", "XFR"]).OrderBy(c => c, StringComparer.Ordinal);
+        // a kind missing in XFC would stay unknown content when it is in an external file. The external file schemas
+        // allow every kind of the root except attached files and task controller capabilities.
+        var root = ChildCodes(typeof(IsoTaskData)).Except(["AFE", "TCC", "XFR"]).OrderBy(c => c, StringComparer.Ordinal);
         var external = ChildCodes(typeof(IsoExternalFileContents)).OrderBy(c => c, StringComparer.Ordinal);
         var names = ((string)typeof(TaskDataSet).GetField("Codes", BindingFlags.NonPublic | BindingFlags.Static)!.GetRawConstantValue()!)
             .Split('|').OrderBy(c => c, StringComparer.Ordinal);

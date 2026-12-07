@@ -7,9 +7,8 @@ namespace AgriSharp.IsoXml.Model;
 /// and points.
 /// </summary>
 /// <remarks>
-/// In version 4, its guidance groups (<c>GGP</c>) are kept as unknown content. Read the positions of its own points,
-/// including those of binary point files, with <see cref="TaskDataSet.ReadPointsAsync"/>:
-/// <c>set.ReadPointsAsync(partfield.Points)</c>.
+/// Read the positions of its own points, including those of binary point files, with
+/// <see cref="TaskDataSet.ReadPointsAsync"/>: <c>set.ReadPointsAsync(partfield.Points)</c>.
 /// </remarks>
 [IsoElement("PFD")]
 public sealed partial class IsoPartfield : IsoElement, IIsoIdentifiable
@@ -69,4 +68,8 @@ public sealed partial class IsoPartfield : IsoElement, IIsoIdentifiable
     /// </summary>
     [IsoChild]
     public partial IsoList<IsoPoint> Points { get; }
+
+    /// <summary>The guidance groups (<c>GGP</c>, version 4).</summary>
+    [IsoChild]
+    public partial IsoList<IsoGuidanceGroup> GuidanceGroups { get; }
 }

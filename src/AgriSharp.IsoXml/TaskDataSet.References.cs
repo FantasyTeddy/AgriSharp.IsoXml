@@ -49,8 +49,7 @@ public sealed partial class TaskDataSet
 
     /// <summary>
     /// Every point of the model: those of the treatment zones' polygons, then each partfield's (in its polygons, line
-    /// strings and own points). Points of elements the model does not type, such as guidance groups, are unknown
-    /// content and not included.
+    /// strings and own points, then in its guidance groups' polygons and their patterns' line strings and polygons).
     /// </summary>
     private static IEnumerable<IsoPoint> PointsOf(IsoTaskData root)
     {
@@ -66,6 +65,16 @@ public sealed partial class TaskDataSet
             foreach (var point in lineStrings.SelectMany(l => l.Points).Concat(partfield.Points))
             {
                 yield return point;
+            }
+
+            foreach (var group in partfield.GuidanceGroups)
+            {
+                var guidance = group.Polygons.SelectMany(p => p.LineStrings)
+                    .Concat(group.Patterns.SelectMany(p => p.LineStrings.Concat(p.Polygons.SelectMany(polygon => polygon.LineStrings))));
+                foreach (var point in guidance.SelectMany(l => l.Points))
+                {
+                    yield return point;
+                }
             }
         }
     }

@@ -1,12 +1,4 @@
 # Schema elements (CODE) and attributes of typed elements (CODE.X) that the model does not type yet. Their content is
 # kept as unknown content and written back unchanged. The coverage test fails when one of them becomes typed.
 
-# Elements
-CAT  # ControlAssignment (version 4)
-GAN  # GuidanceAllocation (version 4)
-GGP  # GuidanceGroup (version 4)
-GPN  # GuidancePattern (version 4)
-GST  # GuidanceShift (version 4)
-PRN  # ProductRelation
-TCC  # TaskControllerCapabilities (version 4)
-
+# None: every element and attribute of the schemas is typed.

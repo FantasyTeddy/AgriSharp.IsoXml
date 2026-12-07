@@ -60,7 +60,8 @@ public sealed class PointTests
         Assert.Same(partfield, set.TaskData.Partfields[1].Field!.Target);
         Assert.Same(set.TaskData.Partfields[1], set.TaskData.Tasks[0].Partfield!.Target);
         Assert.Same(set.TaskData.CropTypes[0], partfield.CropType!.Target);
-        Assert.Single(partfield.GetUnknownElements());
+        Assert.Empty(partfield.GetUnknownElements());
+        Assert.Equal("GGP1", Assert.Single(partfield.GuidanceGroups).Id?.ToString());
 
         var polygon = partfield.Polygons[0];
         Assert.Equal((IsoPolygonType.PartfieldBoundary, "Boundary", 52000u, (byte)3, "PLN1"), (polygon.Type, polygon.Designator, polygon.Area, polygon.Colour, polygon.Id?.ToString()));
@@ -119,6 +120,29 @@ public sealed class PointTests
         _ = await set.SaveAsync(store, cancellationToken: Ct);
         Assert.Equal(16, store.GetFile("PNT00001.BIN").Length);
         Assert.Contains("""K="16" """, Encoding.UTF8.GetString(store.GetFile("TASKDATA.XML")), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Point_files_of_guidance_groups_and_patterns_are_files_of_the_set()
+    {
+        var xml = Root4 + """
+            <PFD A="PFD1" C="F" D="1"><GGP A="GGP1">
+              <GPN A="GPN1" C="1"><LSG A="5"><PNT A="6" C="" D="" J="PNT00001" K="99"/></LSG>
+                <PLN A="1"><LSG A="1"><PNT A="2" C="" D="" J="PNT00002"/></LSG></PLN></GPN>
+              <PLN A="1"><LSG A="1"><PNT A="2" C="" D="" J="PNT00003" K="16"/></LSG></PLN>
+            </GGP></PFD></ISO11783_TaskData>
+            """;
+        var (set, load) = await LoadAsync(xml, ("PNT00001.BIN", Concat(North475, East85)), ("PNT00003.BIN", Concat(North475, East85)));
+        var pattern = set.TaskData.Partfields[0].GuidanceGroups[0].Patterns[0];
+
+        Assert.Contains(load.Diagnostics, d => d.Descriptor == IsoXmlDiagnostics.FileLengthMismatch);
+        Assert.Contains(load.Diagnostics, d => d.Descriptor == IsoXmlDiagnostics.ReferencedFileMissing && d.Message.Contains("PNT00002", StringComparison.Ordinal));
+        Assert.NotNull(set.Files.Find("PNT00003.BIN"));
+        Assert.Equal([47.5], (await set.ReadPointsAsync(pattern.LineStrings[0].Points, Ct)).Select(p => p.Latitude));
+        set.SetPointFile(pattern.LineStrings[0].Points[0], [new PointRecord(47.6, 8.6)]);
+        var point = new IsoPoint { Type = IsoPointType.Other };
+        set.SetPointFile(point, [new PointRecord(47.7, 8.7)]);
+        Assert.Equal("PNT00004", point.FileName);
     }
 
     [Fact]

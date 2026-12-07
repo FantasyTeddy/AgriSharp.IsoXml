@@ -3,9 +3,6 @@ using AgriSharp.IsoXml.Serialization;
 namespace AgriSharp.IsoXml.Model;
 
 /// <summary>A product (<c>PDT</c>), e.g. a fertiliser, a seed or a mixture to apply.</summary>
-/// <remarks>
-/// In version 4, the parts of a mixture (<c>PRN</c>) are kept as unknown content.
-/// </remarks>
 [IsoElement("PDT")]
 public sealed partial class IsoProduct : IsoElement, IIsoIdentifiable
 {
@@ -50,6 +47,10 @@ public sealed partial class IsoProduct : IsoElement, IIsoIdentifiable
     /// <summary>ISO: PDT.J <c>DensityVolumePerCount</c> (version 4), 0 to 2147483647.</summary>
     [IsoAttr("J", Since = IsoVersion.V4)]
     public partial int? DensityVolumePerCount { get; set; }
+
+    /// <summary>The products of a mixture and their quantities (<c>PRN</c>, version 4).</summary>
+    [IsoChild]
+    public partial IsoList<IsoProductRelation> ProductRelations { get; }
 }
 
 /// <summary>The kind of a product (PDT.F <c>ProductType</c>, version 4).</summary>

@@ -3,9 +3,6 @@ using AgriSharp.IsoXml.Serialization;
 namespace AgriSharp.IsoXml.Model;
 
 /// <summary>A task (<c>TSK</c>).</summary>
-/// <remarks>
-/// In version 4, its control assignments (<c>CAT</c>) and guidance allocations (<c>GAN</c>) are kept as unknown content.
-/// </remarks>
 [IsoElement("TSK")]
 public sealed partial class IsoTask : IsoElement, IIsoIdentifiable
 {
@@ -57,7 +54,7 @@ public sealed partial class IsoTask : IsoElement, IIsoIdentifiable
     [IsoChild]
     public partial IsoList<IsoTime> Times { get; }
 
-    /// <summary>The cultural practice and operation technique (<c>OTP</c>); the schema allows at most one.</summary>
+    /// <summary>The cultural practices and operation techniques (<c>OTP</c>).</summary>
     [IsoChild]
     public partial IsoList<IsoOperationTechniquePractice> OperationTechniquePractices { get; }
 
@@ -92,6 +89,14 @@ public sealed partial class IsoTask : IsoElement, IIsoIdentifiable
     /// <summary>The grids (<c>GRD</c>).</summary>
     [IsoChild]
     public partial IsoList<IsoGrid> Grids { get; }
+
+    /// <summary>The control assignments (<c>CAT</c>, version 4).</summary>
+    [IsoChild]
+    public partial IsoList<IsoControlAssignment> ControlAssignments { get; }
+
+    /// <summary>The guidance allocations (<c>GAN</c>, version 4).</summary>
+    [IsoChild]
+    public partial IsoList<IsoGuidanceAllocation> GuidanceAllocations { get; }
 }
 
 /// <summary>The status of a task (TSK.G <c>TaskStatus</c>).</summary>
