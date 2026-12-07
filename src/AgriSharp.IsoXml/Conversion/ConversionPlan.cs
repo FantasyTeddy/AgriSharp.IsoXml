@@ -51,14 +51,22 @@ internal sealed class ConversionPlan(IsoVersion target, string taskDataPath, IEl
 
     private readonly List<Action> _actions = [];
 
+    // Diagnostics and groups of repeated changes, in the order they were first reported.
+    private readonly List<object> _entries = [];
+    private readonly Dictionary<(DiagnosticDescriptor Descriptor, string Key), Group> _groups = [];
+    private bool _refused;
+
     public IsoVersion Target { get; } = target;
 
-    public List<Diagnostic> Diagnostics { get; } = [];
+    /// <summary>The diagnostics: errors one per element, other changes once per kind with the number of elements.</summary>
+    public IReadOnlyList<Diagnostic> Diagnostics => _entries
+        .Select(e => e is Group g ? Diagnostic.Create(g.Descriptor, g.Location, g.Count == 1 ? g.Single : g.Plural(g.Count, g.Total)) : (Diagnostic)e)
+        .ToList();
 
     /// <summary>The changes, in the order they are made.</summary>
     public IReadOnlyList<Action> Actions => _actions;
 
-    public bool IsRefused => Diagnostics.Any(d => d.Severity == DiagnosticSeverity.Error);
+    public bool IsRefused => _refused;
 
     /// <summary>How many coordinates are rounded to the fraction digits version 4 allows.</summary>
     public int RoundedCount { get; private set; }
@@ -68,27 +76,82 @@ internal sealed class ConversionPlan(IsoVersion target, string taskDataPath, IEl
     public void Add(Action action) => _actions.Add(action);
 
     public void Report(DiagnosticDescriptor descriptor, DiagnosticLocation location, params object?[] args) =>
-        Diagnostics.Add(Diagnostic.Create(descriptor, location, args));
+        Add(Diagnostic.Create(descriptor, location, args));
+
+    public void Add(Diagnostic diagnostic)
+    {
+        _entries.Add(diagnostic);
+        _refused |= diagnostic.Severity == DiagnosticSeverity.Error;
+    }
+
+    /// <summary>
+    /// Reports a change that may repeat across many elements: once per <paramref name="key"/>, at the first element,
+    /// with <paramref name="single"/> for one element and <paramref name="plural"/> (given the number of elements and
+    /// the sum of their <paramref name="amount"/>) for more. Only for changes, never for errors: they are reported for
+    /// each element.
+    /// </summary>
+    public void Repeated(DiagnosticDescriptor descriptor, string key, IsoElement element, object?[] single, Func<int, int, object?[]> plural, int amount = 1)
+    {
+        if (descriptor.DefaultSeverity == DiagnosticSeverity.Error)
+        {
+            throw new InvalidOperationException("Errors are reported for each element.");
+        }
+
+        if (_groups.TryGetValue((descriptor, key), out var group))
+        {
+            group.Count++;
+            group.Total += amount;
+            return;
+        }
+
+        group = new Group(descriptor, LocationOf(element), single, plural) { Total = amount };
+        _groups.Add((descriptor, key), group);
+        _entries.Add(group);
+    }
 
     /// <summary>Removes an element, with everything it holds.</summary>
-    public void RemoveElement(IsoElement element, string what)
+    public void RemoveElement(IsoElement element, string what, string? files = null)
     {
-        Report(IsoXmlDiagnostics.RemovedByConversion, LocationOf(element), what, (int)Target);
+        var code = element.ElementCode;
+        Repeated(
+            IsoXmlDiagnostics.RemovedByConversion,
+            "element " + code + (files is null ? string.Empty : " " + files),
+            element,
+            [what, (int)Target],
+            (count, _) => [$"Element {code} ({count} times{(files is null ? string.Empty : $", with its {files}")})", (int)Target]);
         var parent = element.Parent!;
         _actions.Add(() => parent.RemoveChild(element));
     }
 
     public void RemovedAttribute(IsoElement element, string attribute, Action clear)
     {
-        Report(IsoXmlDiagnostics.RemovedByConversion, LocationOf(element), $"Attribute {attribute} of {ElementLocation.Describe(element)}", (int)Target);
+        ReportRemovedAttribute(element, attribute);
         _actions.Add(clear);
+    }
+
+    /// <summary>Reports an attribute that is removed with the element that holds it.</summary>
+    public void ReportRemovedAttribute(IsoElement element, string attribute)
+    {
+        var code = element.ElementCode;
+        Repeated(
+            IsoXmlDiagnostics.RemovedByConversion,
+            "attribute " + attribute,
+            element,
+            [$"Attribute {attribute} of {ElementLocation.Describe(element)}", (int)Target],
+            (count, _) => [$"Attribute {attribute} of {count} {code} elements", (int)Target]);
     }
 
     public void NewerValue(IsoElement element, string attribute, string value, string? restricted, Action restrict)
     {
         if (restricted is not null)
         {
-            Report(IsoXmlDiagnostics.ValueChangedByConversion, LocationOf(element), attribute, ElementLocation.Describe(element), value, (int)Target, restricted);
+            var code = element.ElementCode;
+            Repeated(
+                IsoXmlDiagnostics.ValueChangedByConversion,
+                attribute + " " + value,
+                element,
+                [attribute, ElementLocation.Describe(element), value, (int)Target, restricted],
+                (count, _) => [attribute, $"{count} {code} elements", value, (int)Target, restricted]);
             _actions.Add(restrict);
             return;
         }
@@ -138,6 +201,21 @@ internal sealed class ConversionPlan(IsoVersion target, string taskDataPath, IEl
 
     public void Refuse(DiagnosticLocation location, string what, string reason) =>
         Report(IsoXmlDiagnostics.CannotBeConverted, location, what, (int)Target, reason);
+
+    private sealed class Group(DiagnosticDescriptor descriptor, DiagnosticLocation location, object?[] single, Func<int, int, object?[]> plural)
+    {
+        public DiagnosticDescriptor Descriptor { get; } = descriptor;
+
+        public DiagnosticLocation Location { get; } = location;
+
+        public object?[] Single { get; } = single;
+
+        public Func<int, int, object?[]> Plural { get; } = plural;
+
+        public int Count { get; set; } = 1;
+
+        public int Total { get; set; }
+    }
 
     private static int CountFractionDigits(string text)
     {

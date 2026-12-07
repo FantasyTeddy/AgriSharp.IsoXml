@@ -43,6 +43,10 @@ public sealed partial class TaskDataSet
     /// <see cref="IsoXmlDiagnosticsException"/> with all diagnostics, and the set is unchanged; or convert a copy.
     /// </para>
     /// <para>
+    /// A change made to many elements, such as an attribute removed from every point, is reported once, at the first of
+    /// them, with their number; what is refused is reported for each element.
+    /// </para>
+    /// <para>
     /// Content the library does not know, TimeLogs and grids are not changed. Converting to the set's own version
     /// changes nothing. Do not change the set while the conversion runs: it reads the point files before it changes
     /// anything.
@@ -80,10 +84,11 @@ public sealed partial class TaskDataSet
         var plan = new ConversionPlan(
             version, TaskDataFileName, _placement.Snapshot(string.Empty), p => inlined.TryGetValue(p, out var points) && !points.Failed ? points.Points.Count : 1);
         PlanSet(plan, inlined);
+        var diagnostics = plan.Diagnostics;
 
-        if (options.Strict && plan.Diagnostics.Any(d => d.Severity != DiagnosticSeverity.Info))
+        if (options.Strict && diagnostics.Any(d => d.Severity != DiagnosticSeverity.Info))
         {
-            throw new IsoXmlDiagnosticsException("Converting the task data set would lose content or is not possible; nothing changed.", plan.Diagnostics);
+            throw new IsoXmlDiagnosticsException("Converting the task data set would lose content or is not possible; nothing changed.", diagnostics);
         }
 
         if (!plan.IsRefused)
@@ -97,7 +102,7 @@ public sealed partial class TaskDataSet
             TaskData.VersionMinor = 3;
         }
 
-        return new ConversionResult(plan.Diagnostics);
+        return new ConversionResult(diagnostics);
     }
 
     private void PlanSet(ConversionPlan plan, Dictionary<IsoPoint, InlinedPoints> inlined)
@@ -156,7 +161,7 @@ public sealed partial class TaskDataSet
                 return;
             }
 
-            plan.RemoveElement(element, $"Element {ElementLocation.Describe(element)} '{attached.FileNameWithExtension}', with its file,");
+            plan.RemoveElement(element, $"Element {ElementLocation.Describe(element)} '{attached.FileNameWithExtension}', with its file,", "files");
             if (FindReferencedFile(attached.FileNameWithExtension) is { } file)
             {
                 plan.Add(() => RemoveFile(file.RelativePath));
@@ -180,7 +185,7 @@ public sealed partial class TaskDataSet
             1 => $", with the point file '{pointFiles[0].RelativePath}',",
             _ => $", with the point files {string.Join(", ", pointFiles.Select(f => $"'{f.RelativePath}'"))},",
         };
-        plan.RemoveElement(element, $"Element {ElementLocation.Describe(element)}{files}");
+        plan.RemoveElement(element, $"Element {ElementLocation.Describe(element)}{files}", pointFiles.Count > 0 ? "point files" : null);
         foreach (var file in pointFiles)
         {
             plan.Add(() => RemoveFile(file.RelativePath));
@@ -189,20 +194,23 @@ public sealed partial class TaskDataSet
 
     private void PlanInlining(ConversionPlan plan, IsoPoint point, InlinedPoints points)
     {
-        var location = plan.LocationOf(point);
         var fileName = point.FileName + ".BIN";
         if (points.Failed)
         {
             // The list could not be read: reported once, with its first point file.
             if (points.Failure is { } failure)
             {
-                plan.Refuse(failure.Location ?? location, ElementLocation.Describe(point), failure.Reason);
+                plan.Refuse(failure.Location ?? plan.LocationOf(point), ElementLocation.Describe(point), failure.Reason);
             }
 
             return;
         }
 
-        plan.Diagnostics.AddRange(points.Problems);
+        foreach (var problem in points.Problems)
+        {
+            plan.Add(problem);
+        }
+
         // The library cannot change the points of a point file: the point that names it is replaced or removed.
         var newerTypes = points.Points.Select(p => p.Type).OfType<IsoPointType>().Distinct().Where(t => IsoPointTypeConverter.GetSince(t) > plan.Target).ToList();
         if (newerTypes.Count > 0)
@@ -215,26 +223,45 @@ public sealed partial class TaskDataSet
 
         if (points.Points.Any(p => p.Type is null))
         {
-            plan.Refuse(location, $"A point of the point file '{fileName}'", "it has no type, which version 3 requires");
+            plan.Refuse(plan.LocationOf(point), $"A point of the point file '{fileName}'", "it has no type, which version 3 requires");
         }
 
         // What the point that names the file holds besides its points: they replace it.
+        var target = (int)plan.Target;
         if (point.Id is not null)
         {
-            plan.Report(IsoXmlDiagnostics.RemovedByConversion, location, $"Attribute PNT.G of {ElementLocation.Describe(point)}", (int)plan.Target);
+            plan.ReportRemovedAttribute(point, "PNT.G");
         }
 
         if (point.GetUnknownAttributes().Count > 0 || point.GetUnknownElements().Count > 0)
         {
-            plan.Report(IsoXmlDiagnostics.RemovedByConversion, location, $"Unknown content of {ElementLocation.Describe(point)}", (int)plan.Target);
+            plan.Repeated(
+                IsoXmlDiagnostics.RemovedByConversion,
+                "unknown content PNT",
+                point,
+                [$"Unknown content of {ElementLocation.Describe(point)}", target],
+                (count, _) => [$"Unknown content of {count} PNT elements", target]);
         }
 
         if (points.HasAccuracies)
         {
-            plan.Report(IsoXmlDiagnostics.RemovedByConversion, location, $"The accuracies (PNT.H, PNT.I) of the points of the point file '{fileName}'", (int)plan.Target);
+            plan.Repeated(
+                IsoXmlDiagnostics.RemovedByConversion,
+                "point file accuracies",
+                point,
+                [$"The accuracies (PNT.H, PNT.I) of the points of the point file '{fileName}'", target],
+                (count, _) => [$"The accuracies (PNT.H, PNT.I) of the points of {count} point files", target]);
         }
 
-        plan.Report(IsoXmlDiagnostics.PointFileInlined, location, fileName, points.Points.Count);
+        plan.Repeated(
+            IsoXmlDiagnostics.PointFileInlined,
+            "point files",
+            point,
+            [$"{Points(points.Points.Count)} of the point file '{fileName}'"],
+            (count, total) => [$"{Points(total)} of {count} point files"],
+            points.Points.Count);
+
+        static string Points(int count) => count == 1 ? "The point" : $"The {count} points";
         var list = points.List;
         plan.Add(() =>
         {

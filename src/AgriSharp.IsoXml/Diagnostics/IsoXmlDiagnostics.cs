@@ -704,8 +704,8 @@ public static class IsoXmlDiagnostics
     /// <summary>
     /// ISOX7001: converting to another version removes an element, an attribute or a file that the target version does
     /// not define, e.g. a guidance group with its point files for version 3. Reported by
-    /// <see cref="TaskDataSet.ConvertAsync"/>; with <see cref="ConversionOptions.Strict"/> the conversion is refused
-    /// instead.
+    /// <see cref="TaskDataSet.ConvertAsync"/> once per kind, at the first element, with their number; with
+    /// <see cref="ConversionOptions.Strict"/> the conversion is refused instead.
     /// </summary>
     public static DiagnosticDescriptor RemovedByConversion { get; } = new(
         "ISOX7001",
@@ -717,8 +717,8 @@ public static class IsoXmlDiagnostics
     /// <summary>
     /// ISOX7002: converting to another version changes a value that the target version defines only in part: the flags
     /// it does not define are cleared, e.g. the control source flag of device process data for version 3. Reported by
-    /// <see cref="TaskDataSet.ConvertAsync"/>; with <see cref="ConversionOptions.Strict"/> the conversion is refused
-    /// instead.
+    /// <see cref="TaskDataSet.ConvertAsync"/> once per attribute and value, at the first element, with their number;
+    /// with <see cref="ConversionOptions.Strict"/> the conversion is refused instead.
     /// </summary>
     public static DiagnosticDescriptor ValueChangedByConversion { get; } = new(
         "ISOX7002",
@@ -752,13 +752,14 @@ public static class IsoXmlDiagnostics
         DiagnosticCategory.Conversion);
 
     /// <summary>
-    /// ISOX7005: converting to version 3, which has no binary point files, writes the points of a point file into the
-    /// task data and removes the file. Reported by <see cref="TaskDataSet.ConvertAsync"/>.
+    /// ISOX7005: converting to version 3, which has no binary point files, writes the points of point files into the
+    /// task data and removes the files. Reported by <see cref="TaskDataSet.ConvertAsync"/> once, at the first point
+    /// file, with the number of points of all point files.
     /// </summary>
     public static DiagnosticDescriptor PointFileInlined { get; } = new(
         "ISOX7005",
         "Point file written inline",
-        "The {1} points of the point file '{0}' are written into the task data, as ISOXML version 3 has no point files",
+        "{0} are written into the task data, as ISOXML version 3 has no point files",
         DiagnosticSeverity.Info,
         DiagnosticCategory.Conversion);
 

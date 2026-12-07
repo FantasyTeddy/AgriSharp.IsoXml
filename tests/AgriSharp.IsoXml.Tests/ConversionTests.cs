@@ -336,7 +336,7 @@ public sealed class ConversionTests
             [
                 "Attribute PNT.G of PNT PNT7 is not defined in ISOXML version 3 and is removed",
                 "Unknown content of PNT PNT7 is not defined in ISOXML version 3 and is removed",
-                "The 1 points of the point file 'PNT00001.BIN' are written into the task data, as ISOXML version 3 has no point files",
+                "The point of the point file 'PNT00001.BIN' are written into the task data, as ISOXML version 3 has no point files",
             ],
             result.Diagnostics.Select(d => d.Message));
         _ = await Assert.ThrowsAsync<IsoXmlDiagnosticsException>(() => strict.ConvertAsync(IsoVersion.V3, new ConversionOptions { Strict = true }, Ct));
@@ -391,6 +391,79 @@ public sealed class ConversionTests
 
         Assert.DoesNotContain(result.Diagnostics, d => d.Descriptor == IsoXmlDiagnostics.CoordinatesRounded);
         Assert.Contains("""C="47.12345678901x" """, await SavedXml(set), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Repeated_changes_are_reported_once_with_their_number_and_refusals_for_each_element()
+    {
+        var set = await Load(Root4 + """
+            <PFD A="PFD1" C="North" D="1000"><PNT A="2" C="47.1" D="8.1" G="PNT1"/><PNT A="2" C="47.2" D="8.2" G="PNT2"/><PNT A="2" C="47.3" D="8.3" G="PNT3"/></PFD>
+            <PFD A="PFD2" C="South" D="1000"><PNT A="2" C="47.4" D="8.4" G="PNT4"/></PFD>
+            <TSK A="TSK1" G="5"/><TSK A="TSK2" G="5"/>
+            """);
+
+        var result = await set.ConvertAsync(IsoVersion.V3, cancellationToken: Ct);
+
+        var removed = Assert.Single(result.Diagnostics, d => d.Descriptor == IsoXmlDiagnostics.RemovedByConversion);
+        Assert.Equal("Attribute PNT.G of 4 PNT elements is not defined in ISOXML version 3 and is removed", removed.Message);
+        Assert.Equal("ISO11783_TaskData/PFD[0]/PNT[0]", removed.Location.ElementPath);
+        Assert.Equal(2, result.Diagnostics.Count(d => d.Descriptor == IsoXmlDiagnostics.ValueNotInTargetVersion));
+    }
+
+    [Fact]
+    public async Task Repeated_element_removals_and_point_files_are_counted()
+    {
+        var guidance = """<GGP A="GGP{0}"><GPN A="GPN{0}" C="1"><LSG A="5"><PNT A="6" C="" D="" J="PNT0000{0}"/></LSG></GPN></GGP>""";
+        var set = await Load(
+            Root4 + "<PFD A=\"PFD1\" C=\"North\" D=\"1000\">" + string.Format(System.Globalization.CultureInfo.InvariantCulture, guidance, 1)
+                + string.Format(System.Globalization.CultureInfo.InvariantCulture, guidance, 2) + """<GGP A="GGP3"/>"""
+                + """<PLN A="1"><LSG A="1"><PNT A="2" C="" D="" J="PNT00003"/><PNT A="2" C="" D="" J="PNT00004"/></LSG></PLN></PFD>""",
+            ("PNT00001.BIN", North475.Concat(East85).ToArray()),
+            ("PNT00002.BIN", North475.Concat(East85).ToArray()),
+            ("PNT00003.BIN", North475.Concat(East85).ToArray()),
+            ("PNT00004.BIN", North475.Concat(East85).Concat(North475).Concat(East85).ToArray()));
+
+        var result = await set.ConvertAsync(IsoVersion.V3, cancellationToken: Ct);
+
+        Assert.Equal(
+            [
+                "The 3 points of 2 point files are written into the task data, as ISOXML version 3 has no point files",
+                "Element GGP (2 times, with its point files) is not defined in ISOXML version 3 and is removed",
+                "Element GGP GGP3 is not defined in ISOXML version 3 and is removed",
+            ],
+            result.Diagnostics.Select(d => d.Message));
+        Assert.Empty(set.Files);
+    }
+
+    [Fact]
+    public async Task Flag_changes_are_counted_per_value()
+    {
+        var set = await Load(Root4 + """
+            <DVC A="DVC1" D="A00084000E2A9B12" F="31303030303030" G="FF656E00000000">
+              <DET A="DET1" B="1" C="1" E="0"><DOR A="10"/></DET>
+              <DPD A="10" B="0074" C="5" D="16"/><DPD A="11" B="0075" C="5" D="16"/><DPD A="12" B="0076" C="6" D="16"/>
+            </DVC>
+            """);
+
+        var result = await set.ConvertAsync(IsoVersion.V3, cancellationToken: Ct);
+
+        Assert.Equal(
+            [
+                "DPD.C of 2 DPD elements is DefaultSet, ControlSource (5), which ISOXML version 3 does not fully define; it becomes DefaultSet (1)",
+                "DPD.C of DPD is Settable, ControlSource (6), which ISOXML version 3 does not fully define; it becomes Settable (2)",
+            ],
+            result.Diagnostics.Select(d => d.Message));
+    }
+
+    [Fact]
+    public async Task Strict_reports_grouped_changes()
+    {
+        var set = await Load(Root4 + """<PFD A="PFD1" C="North" D="1000"><PNT A="2" C="47.1" D="8.1" G="PNT1"/><PNT A="2" C="47.2" D="8.2" G="PNT2"/></PFD>""");
+
+        var thrown = await Assert.ThrowsAsync<IsoXmlDiagnosticsException>(
+            () => set.ConvertAsync(IsoVersion.V3, new ConversionOptions { Strict = true }, Ct));
+
+        Assert.Equal(["Attribute PNT.G of 2 PNT elements is not defined in ISOXML version 3 and is removed"], thrown.Diagnostics.Select(d => d.Message));
     }
 
     [Fact]
