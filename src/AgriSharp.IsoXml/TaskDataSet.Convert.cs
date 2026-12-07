@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -35,7 +36,8 @@ public sealed partial class TaskDataSet
     /// allocation stamp with two positions or an external file that cannot be read. Then nothing changes, and the other
     /// diagnostics describe what the conversion would change: set a value the target version defines, or remove the
     /// element, and convert again. To keep the set as it is, convert a copy, e.g. one saved to a
-    /// <see cref="Storage.MemoryTaskDataStore"/> and loaded again.
+    /// <see cref="Storage.MemoryTaskDataStore"/> and loaded again. A set whose own version is neither 3 nor 4 is not
+    /// converted (<see cref="IsoXmlDiagnostics.SourceVersionNotSupported"/>), as what converting it changes is not known.
     /// </para>
     /// <para>
     /// To see what a conversion would change before changing anything, convert with
@@ -76,6 +78,19 @@ public sealed partial class TaskDataSet
         if (TaskData.VersionMajor == version)
         {
             return new ConversionResult([]);
+        }
+
+        if (TaskData.VersionMajor is not (IsoVersion.V3 or IsoVersion.V4))
+        {
+            var source = TaskData.GetRawValue("VersionMajor") ?? ((int)TaskData.VersionMajor).ToString(CultureInfo.InvariantCulture);
+            Diagnostic[] refused =
+            [
+                Diagnostic.Create(
+                    IsoXmlDiagnostics.SourceVersionNotSupported, ElementLocation.For(TaskData, TaskDataFileName), source, (int)version),
+            ];
+            return options.Strict
+                ? throw new IsoXmlDiagnosticsException("Converting the task data set is not possible; nothing changed.", refused)
+                : new ConversionResult(refused);
         }
 
         var inlined = version < IsoVersion.V4

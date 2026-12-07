@@ -165,6 +165,31 @@ public sealed class ConversionTests
         Assert.Equal(before, await SavedXml(set));
     }
 
+    [Theory]
+    [InlineData("5", IsoVersion.V4)]
+    [InlineData("2", IsoVersion.V3)]
+    public async Task A_set_of_another_version_is_not_converted_and_nothing_changes(string source, IsoVersion target)
+    {
+        var set = await Load(
+            $"""<ISO11783_TaskData VersionMajor="{source}" VersionMinor="2" ManagementSoftwareManufacturer="FMIS" ManagementSoftwareVersion="1.0" DataTransferOrigin="1"><CTP A="CTP1" B="Wheat" C="5"/>""");
+        var before = await SavedXml(set);
+
+        var result = await set.ConvertAsync(target, cancellationToken: Ct);
+
+        var diagnostic = Assert.Single(result.Diagnostics);
+        Assert.Equal(IsoXmlDiagnostics.SourceVersionNotSupported, diagnostic.Descriptor);
+        Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
+        Assert.Equal(
+            $"The set is version {source} (ISO11783_TaskData.VersionMajor), not 3 or 4, so what converting it to version {(int)target} changes is not known; nothing changed",
+            diagnostic.Message);
+        Assert.Equal("ISO11783_TaskData", diagnostic.Location.ElementPath);
+        Assert.Equal(before, await SavedXml(set));
+
+        var thrown = await Assert.ThrowsAsync<IsoXmlDiagnosticsException>(
+            () => set.ConvertAsync(target, new ConversionOptions { Strict = true }, Ct));
+        Assert.Equal([IsoXmlDiagnostics.SourceVersionNotSupported], thrown.Diagnostics.Select(d => d.Descriptor));
+    }
+
     [Fact]
     public async Task Strict_allows_a_conversion_that_only_reports_information()
     {

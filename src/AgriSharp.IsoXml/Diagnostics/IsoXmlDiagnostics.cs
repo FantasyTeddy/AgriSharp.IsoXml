@@ -843,4 +843,18 @@ public static class IsoXmlDiagnostics
         "{0} coordinates with more than 9 fraction digits are rounded to 9, as ISOXML version 4 allows",
         DiagnosticSeverity.Info,
         DiagnosticCategory.Conversion);
+
+    /// <summary>
+    /// ISOX7007: the set's version (<see cref="Model.IsoTaskData.VersionMajor"/>) is neither 3 nor 4, e.g. a value
+    /// loaded from a file that the standard does not define (<see cref="UndefinedEnumValue"/>). The library knows the
+    /// differences between versions 3 and 4 only, so it cannot tell what converting such a set changes; nothing changes.
+    /// Reported by <see cref="TaskDataSet.ConvertAsync"/> at the root element.
+    /// </summary>
+    /// <remarks>Arguments: {0} the set's version as read, {1} the target version.</remarks>
+    public static DiagnosticDescriptor SourceVersionNotSupported { get; } = new(
+        "ISOX7007",
+        "Source version not supported",
+        "The set is version {0} (ISO11783_TaskData.VersionMajor), not 3 or 4, so what converting it to version {1} changes is not known; nothing changed",
+        DiagnosticSeverity.Error,
+        DiagnosticCategory.Conversion);
 }
