@@ -309,14 +309,17 @@ public static class IsoXmlDiagnostics
         DiagnosticCategory.Semantic);
 
     /// <summary>
-    /// ISOX3002: a grid of type 2 names no treatment zone, one its task does not have, or one without process data
-    /// variables, so its cells hold no values that can be read. Reported by <see cref="TaskDataSet.ValidateAsync"/>; reading
-    /// the cells refuses such a grid. A zone code that several zones have is <see cref="DuplicateTreatmentZoneCode"/>.
+    /// ISOX3002: a grid of type 1 is in a task without treatment zones, so its cells name zones that do not exist; or a
+    /// grid of type 2 names no treatment zone, one its task does not have, or one without process data variables. Either
+    /// way its cells hold no values that can be read. Reported by <see cref="TaskDataSet.ValidateAsync"/>; reading the
+    /// cells refuses a grid of type 2 and reports the zones a grid of type 1 names (<see cref="GridCellZoneMissing"/>). A
+    /// zone code that several zones have is <see cref="DuplicateTreatmentZoneCode"/>.
     /// </summary>
+    /// <remarks>Arguments: {0} the grid and its task, {1} the grid type, {2} what is missing.</remarks>
     public static DiagnosticDescriptor GridZoneUnusable { get; } = new(
         "ISOX3002",
         "Grid zone unusable",
-        "{0} is of type 2, but {1}, so its cells hold no values",
+        "{0} is of type {1}, but {2}, so its cells hold no values",
         DiagnosticSeverity.Error,
         DiagnosticCategory.Semantic);
 

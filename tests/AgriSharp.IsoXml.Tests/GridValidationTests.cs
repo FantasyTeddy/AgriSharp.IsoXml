@@ -112,6 +112,18 @@ public sealed class GridValidationTests
     }
 
     [Fact]
+    public async Task A_type_1_grid_in_a_task_without_treatment_zones_is_reported_and_its_size_still_checked()
+    {
+        var set = await Load(Task(Grid + """I="1"/>""", zones: string.Empty), 5);
+
+        var diagnostics = (await set.ValidateAsync(cancellationToken: Ct)).Diagnostics;
+
+        Assert.Equal([IsoXmlDiagnostics.GridZoneUnusable, IsoXmlDiagnostics.GridFileSizeMismatch], diagnostics.Select(d => d.Descriptor));
+        Assert.Equal("GRD of TSK TSK1 is of type 1, but its task has no treatment zones, so its cells hold no values", diagnostics[0].Message);
+        Assert.Equal(DiagnosticSeverity.Error, diagnostics[0].Severity);
+    }
+
+    [Fact]
     public async Task A_type_2_grid_whose_zone_has_no_process_data_variables_is_reported()
     {
         var set = await Load(Task(Grid + """I="2" J="2"/>""", Zones + """<TZN A="2" B="Empty"/>"""), 0);
