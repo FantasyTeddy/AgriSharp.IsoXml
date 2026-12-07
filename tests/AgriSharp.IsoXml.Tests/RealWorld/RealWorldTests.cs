@@ -108,9 +108,10 @@ public sealed class RealWorldTests
         _ = await plain.TaskDataSet.SaveAsync(withoutValidation, cancellationToken: Ct);
         var normalized = await plain.TaskDataSet.SaveAsync(new MemoryTaskDataStore(), new SaveOptions { Normalize = true }, Ct);
 
-        // Structure and references: exactly what the save reports.
+        // Structure and references: exactly what the save reports. Duplicated zone codes come from the grid rule.
         static string[] Checks(IEnumerable<Diagnostic> diagnostics) => diagnostics
             .Where(d => d.Code.StartsWith("ISOX1", StringComparison.Ordinal) || d.Code.StartsWith("ISOX2", StringComparison.Ordinal))
+            .Where(d => d.Descriptor != IsoXmlDiagnostics.DuplicateTreatmentZoneCode)
             .Select(d => $"{d.Code} {d.Location} {d.Message}")
             .OrderBy(t => t, StringComparer.Ordinal)
             .ToArray();
@@ -124,9 +125,49 @@ public sealed class RealWorldTests
         string[] fileState = ["ISOX5004", "ISOX5013", "ISOX5014", "ISOX5015", "ISOX5016", "ISOX5030"];
         Assert.All(fileState.Where(loaded.Contains), code => Assert.Contains(code, validatedCodes));
 
+        // Grids: the rule reports as many grids as cannot be read as they are, when each grid has what the reader needs
+        // besides a usable zone and the right size (type, rows, columns, an available file, a unique zone code).
+        await AssertGridsMatchTheReaderAsync(validated.TaskDataSet, validation);
+
         // Nothing changed: the save after validating writes the same files.
         Assert.Equal(withoutValidation.Paths.OrderBy(p => p, StringComparer.Ordinal), afterValidation.Paths.OrderBy(p => p, StringComparer.Ordinal));
         Assert.All(withoutValidation.Paths, p => Assert.Equal(withoutValidation.GetFile(p), afterValidation.GetFile(p)));
+    }
+
+    private static async Task AssertGridsMatchTheReaderAsync(TaskDataSet set, ValidationResult validation)
+    {
+        var grids = set.TaskData.Tasks.SelectMany(t => t.Grids.Select(g => (Task: t, Grid: g))).ToList();
+        static bool Comparable(TaskDataSet set, Model.IsoTask task, Model.IsoGrid grid) =>
+            grid.HasType && grid.Type is Model.IsoGridType.Type1 or Model.IsoGridType.Type2
+            && grid.HasMaximumRow && grid.HasMaximumColumn && grid.FileName.Length > 0
+            && set.Files.Find(grid.FileName + ".BIN") is { IsAvailable: true, Length: not null }
+            && (grid.TreatmentZoneCode is not { } code || task.TreatmentZones.Count(z => z.HasCode && z.Code == code) <= 1);
+        if (grids.Count == 0 || !grids.All(g => Comparable(set, g.Task, g.Grid)))
+        {
+            return;
+        }
+
+        var unreadable = 0;
+        foreach (var (_, grid) in grids)
+        {
+            try
+            {
+                var cells = await set.ReadGridCellsAsync(grid, Ct);
+                unreadable += cells.Diagnostics.Any(d => d.Descriptor == IsoXmlDiagnostics.GridFileTooLong) ? 1 : 0;
+            }
+            catch (IsoXmlLimitExceededException)
+            {
+                return;
+            }
+            catch (IsoXmlFormatException)
+            {
+                unreadable++;
+            }
+        }
+
+        Assert.Equal(
+            unreadable,
+            validation.Diagnostics.Count(d => d.Descriptor == IsoXmlDiagnostics.GridFileSizeMismatch || d.Descriptor == IsoXmlDiagnostics.GridZoneUnusable));
     }
 
     /// <summary>What a set gives: one line per kind of outcome and area, with a count; sorted.</summary>

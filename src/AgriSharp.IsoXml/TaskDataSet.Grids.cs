@@ -310,11 +310,11 @@ public sealed partial class TaskDataSet
                 $"The grid has {grid.MaximumRow} rows and {grid.MaximumColumn} columns; more than .NET can hold in memory.");
         }
 
-        var zones = UniqueZones(task, out var duplicated);
-        foreach (var zone in task.TreatmentZones.Where(z => z.HasCode && duplicated.Contains(z.Code)).GroupBy(z => z.Code).Select(g => g.ElementAt(1)))
+        var zones = GridZones.Unique(task, out var duplicated);
+        if (diagnostics is not null)
         {
-            diagnostics?.Add(Diagnostic.Create(
-                IsoXmlDiagnostics.DuplicateTreatmentZoneCode, ElementLocation.For(zone), zone.Code, ElementLocation.Describe(task)));
+            GridZones.ReportDuplicates(
+                task, duplicated, (descriptor, element, args) => diagnostics.Add(Diagnostic.Create(descriptor, ElementLocation.For(element), args)));
         }
 
         var rows = (int)grid.MaximumRow;
@@ -351,27 +351,6 @@ public sealed partial class TaskDataSet
         }
 
         return new GridLayout(IsoGridType.Type2, rows, columns, variables.Length * 4, template, variables, zones, duplicated);
-    }
-
-    /// <summary>The task's zones by code, leaving out codes that several zones have; those are returned in <paramref name="duplicated"/>.</summary>
-    private static Dictionary<byte, IsoTreatmentZone> UniqueZones(IsoTask task, out HashSet<byte> duplicated)
-    {
-        var zones = new Dictionary<byte, IsoTreatmentZone>();
-        duplicated = [];
-        foreach (var zone in task.TreatmentZones.Where(z => z.HasCode))
-        {
-            if (!duplicated.Contains(zone.Code) && !zones.ContainsKey(zone.Code))
-            {
-                zones.Add(zone.Code, zone);
-            }
-            else
-            {
-                _ = duplicated.Add(zone.Code);
-                _ = zones.Remove(zone.Code);
-            }
-        }
-
-        return zones;
     }
 
     private static int ExpectedFileSize(GridLayout layout, IsoGrid grid)

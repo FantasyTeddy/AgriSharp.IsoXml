@@ -3,14 +3,16 @@ using System.Linq;
 using AgriSharp.IsoXml.Diagnostics;
 using AgriSharp.IsoXml.Model;
 using AgriSharp.IsoXml.Serialization;
+using AgriSharp.IsoXml.Validation;
 
 namespace AgriSharp.IsoXml;
 
 public sealed partial class TaskDataSet
 {
     /// <summary>
-    /// Checks the set without saving or changing it: what a save would report about its structure and references, and
-    /// what is wrong with the set's files.
+    /// Checks the set without saving or changing it: what a save would report about its structure and references, what
+    /// is wrong with the set's files, and whether the task data follows rules about its meaning that its schema cannot
+    /// express.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -34,9 +36,21 @@ public sealed partial class TaskDataSet
     /// but not by the save. The problems loading reported for the set's files are reported again. Do not change the set
     /// while it is being validated (see <see cref="TaskDataSet"/> on thread safety).
     /// </para>
+    /// <para>
+    /// The rules about meaning are checked only here, not when loading or saving. Each grid is checked against its
+    /// layout from the length of its file, without reading its cells (<see cref="IsoXmlDiagnostics.GridFileSizeMismatch"/>,
+    /// <see cref="IsoXmlDiagnostics.GridZoneUnusable"/>, and <see cref="IsoXmlDiagnostics.DuplicateTreatmentZoneCode"/>
+    /// for the zones of tasks with grids, the one reference diagnostic a save does not report). Grids that lack their
+    /// type, rows or columns, and grid files that are missing, unavailable or of unknown length, are left to the
+    /// diagnostics about those; a grid that passes can still be too large for <see cref="ReadGridCellsAsync"/> to read
+    /// into memory.
+    /// </para>
     /// </remarks>
     /// <param name="options">The options, or <see langword="null"/> for the defaults.</param>
-    /// <returns>The diagnostics, in the order a save reports them; nothing is changed.</returns>
+    /// <returns>
+    /// The diagnostics, in the order a save reports them, followed by those of the rules about meaning; nothing is
+    /// changed.
+    /// </returns>
     /// <seealso cref="ValidationOptions"/>
     public ValidationResult Validate(ValidationOptions? options = null)
     {
@@ -95,6 +109,9 @@ public sealed partial class TaskDataSet
             diagnostics.Add(Diagnostic.Create(
                 IsoXmlDiagnostics.FileUnavailable, new DiagnosticLocation(file.RelativePath), file.RelativePath, file.UnavailableReason));
         }
+
+        SemanticRules.Check(new SemanticContext(
+            TaskData, options, name => FindReferencedFile(name) is { } file ? Describe(file) : null, TaskDataFileName, snapshot, diagnostics));
 
         return new ValidationResult(diagnostics);
     }

@@ -25,7 +25,10 @@ public enum DiagnosticCategory
     /// <summary>IDs and references between elements.</summary>
     Reference,
 
-    /// <summary>Rules about meaning, such as referenced files existing or polygons being closed.</summary>
+    /// <summary>
+    /// Rules about meaning that the schema cannot express, such as a grid file's size matching the grid's layout. Checked
+    /// by <see cref="TaskDataSet.Validate"/>.
+    /// </summary>
     Semantic,
 
     /// <summary>Known quirks of terminals and other software.</summary>

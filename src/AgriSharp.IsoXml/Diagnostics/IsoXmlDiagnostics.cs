@@ -271,7 +271,8 @@ public static class IsoXmlDiagnostics
     /// <summary>
     /// ISOX2012: several treatment zones of a task have the same code, so the code names none of them: cells of a grid
     /// of type 1 with it have no zone, and a grid of type 2 with it as template code cannot be read. Reported by
-    /// <see cref="TaskDataSet.ReadGridCellsAsync"/>.
+    /// <see cref="TaskDataSet.ReadGridCellsAsync"/>, and by <see cref="TaskDataSet.Validate"/> for tasks with grids; saving
+    /// does not report it.
     /// </summary>
     public static DiagnosticDescriptor DuplicateTreatmentZoneCode { get; } = new(
         "ISOX2012",
@@ -292,6 +293,31 @@ public static class IsoXmlDiagnostics
         "{0}.{1} references the {2} '{3}', which is not part of the set (removed, or from another set); its ID is written",
         DiagnosticSeverity.Error,
         DiagnosticCategory.Reference);
+
+    /// <summary>
+    /// ISOX3001: a grid's binary file is not rows × columns × the size of a cell long (1 byte for grid type 1, 4 bytes per
+    /// process data variable of the grid's treatment zone for grid type 2), so its cells cannot all be read, or bytes
+    /// after them are not read. Reported by <see cref="TaskDataSet.Validate"/>, at the grid; reading the cells refuses a
+    /// file that is too short and reports one that is too long (<see cref="GridFileTooLong"/>, at the file).
+    /// </summary>
+    public static DiagnosticDescriptor GridFileSizeMismatch { get; } = new(
+        "ISOX3001",
+        "Grid file size differs from layout",
+        "The grid file '{0}' has {1} bytes; {2} rows × {3} columns of {4} bytes need {5}",
+        DiagnosticSeverity.Error,
+        DiagnosticCategory.Semantic);
+
+    /// <summary>
+    /// ISOX3002: a grid of type 2 names no treatment zone, one its task does not have, or one without process data
+    /// variables, so its cells hold no values that can be read. Reported by <see cref="TaskDataSet.Validate"/>; reading
+    /// the cells refuses such a grid. A zone code that several zones have is <see cref="DuplicateTreatmentZoneCode"/>.
+    /// </summary>
+    public static DiagnosticDescriptor GridZoneUnusable { get; } = new(
+        "ISOX3002",
+        "Grid zone unusable",
+        "{0} is of type 2, but {1}, so its cells hold no values",
+        DiagnosticSeverity.Error,
+        DiagnosticCategory.Semantic);
 
     /// <summary>
     /// ISOX5001: an XML file is not encoded as UTF-8, which the standard requires. It is read with the
