@@ -44,11 +44,12 @@ jobs:
         with:
           user: ${{ secrets.NUGET_USER }}
 
-      # Pushing the .nupkg also pushes the .snupkg next to it.
+      # Pushing the .nupkg also pushes the .snupkg next to it. The shell expands the wildcard: dotnet nuget push does not
+      # expand "artifacts/*.nupkg" itself on Windows.
       - name: Publish to nuget.org
         shell: bash
         run: >
-          dotnet nuget push "artifacts/*.nupkg"
+          dotnet nuget push artifacts/*.nupkg
           --api-key "${{ steps.nuget.outputs.NUGET_API_KEY }}"
           --source https://api.nuget.org/v3/index.json
           --skip-duplicate
