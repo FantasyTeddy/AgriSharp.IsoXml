@@ -101,8 +101,8 @@ public sealed class RealWorldTests
         }
 
         var plain = await TaskDataSet.LoadAsync(set.LoadPath, cancellationToken: Ct);
-        var validation = validated.TaskDataSet.Validate();
-        var normalizedValidation = validated.TaskDataSet.Validate(new ValidationOptions { Normalize = true });
+        var validation = (await validated.TaskDataSet.ValidateAsync(cancellationToken: Ct));
+        var normalizedValidation = (await validated.TaskDataSet.ValidateAsync(new ValidationOptions { Normalize = true }, Ct));
         var afterValidation = new MemoryTaskDataStore();
         var saved = await validated.TaskDataSet.SaveAsync(afterValidation, cancellationToken: Ct);
         var withoutValidation = new MemoryTaskDataStore();
@@ -172,7 +172,7 @@ public sealed class RealWorldTests
         string[] versionCodes = ["ISOX1006", "ISOX1009", "ISOX1013"];
         Assert.Equal(target, converted.TaskData.VersionMajor);
         Assert.DoesNotContain(saved.Diagnostics, d => versionCodes.Contains(d.Code));
-        Assert.DoesNotContain(converted.Validate().Diagnostics, d => versionCodes.Contains(d.Code));
+        Assert.DoesNotContain((await converted.ValidateAsync(cancellationToken: Ct)).Diagnostics, d => versionCodes.Contains(d.Code));
     }
 
     [Theory]
@@ -216,6 +216,70 @@ public sealed class RealWorldTests
                 Assert.Equal(area, GeoMeasure.Area([.. ring.Reverse()]), Math.Max(1e-6, area * 1e-9));
             }
         }
+    }
+
+    [Theory]
+    [MemberData(nameof(Sets))]
+    public async Task Validating_a_public_set_reports_the_partfield_areas_its_regions_contradict(string id)
+    {
+        await TestFiles.RequireAsync();
+        var set = TestSet.All.Single(s => s.Id == id);
+        TaskDataSet loaded;
+        try
+        {
+            loaded = (await TaskDataSet.LoadAsync(set.LoadPath, cancellationToken: Ct)).TaskDataSet;
+        }
+        catch (Exception e) when (e is IsoXmlException or IOException or InvalidDataException)
+        {
+            return;
+        }
+
+        // What the regions say, partfield by partfield, for those whose rings can all be read completely.
+        var differs = new List<Model.IsoPartfield>();
+        var notStated = new List<Model.IsoPartfield>();
+        foreach (var partfield in loaded.TaskData.Partfields.Where(p => p.HasArea))
+        {
+            GeoRegion region;
+            try
+            {
+                region = await loaded.ReadRegionAsync(partfield, Ct);
+            }
+            catch (Exception e) when (e is IsoXmlException or IOException)
+            {
+                continue;
+            }
+
+            if (region.Diagnostics.Any(d => d.Descriptor != IsoXmlDiagnostics.RingTooFewPositions))
+            {
+                continue;
+            }
+
+            var area = GeoMeasure.Area(region);
+            if (area < 0.5)
+            {
+                continue;
+            }
+
+            if (partfield.Area == 0)
+            {
+                notStated.Add(partfield);
+            }
+            else if (Math.Abs(partfield.Area - area) > area * 0.01)
+            {
+                differs.Add(partfield);
+            }
+        }
+
+        // Validation reports exactly those, by the partfields' IDs.
+        var validation = await loaded.ValidateAsync(cancellationToken: Ct);
+        string[] Reported(DiagnosticDescriptor descriptor) => [.. validation.Diagnostics
+            .Where(d => d.Descriptor == descriptor && d.Message.StartsWith("IsoPartfield.", StringComparison.Ordinal))
+            .Select(d => d.Location.ElementId?.ToString() ?? "-")
+            .OrderBy(i => i, StringComparer.Ordinal)];
+        static string[] Ids(IEnumerable<Model.IsoPartfield> partfields) =>
+            [.. partfields.Select(p => p.Id?.ToString() ?? "-").OrderBy(i => i, StringComparer.Ordinal)];
+        Assert.Equal(Ids(differs), Reported(IsoXmlDiagnostics.StatedAreaDiffers));
+        Assert.Equal(Ids(notStated), Reported(IsoXmlDiagnostics.StatedAreaZero));
     }
 
     private static async Task AssertGridsMatchTheReaderAsync(TaskDataSet set, ValidationResult validation)

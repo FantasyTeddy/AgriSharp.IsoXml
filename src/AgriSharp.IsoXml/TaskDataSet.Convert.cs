@@ -172,7 +172,7 @@ public sealed partial class TaskDataSet
 
         // The point files of the points it holds, such as those of guidance patterns: version 3 has none, so every
         // point file left in the set is written inline and removed, and these are not used any more.
-        var pointFiles = Descendants(element)
+        var pointFiles = element.GetDescendantElements()
             .OfType<IsoPoint>()
             .Where(p => p.IsPointFile)
             .Select(p => FindReferencedFile(p.FileName + ".BIN"))
@@ -364,18 +364,6 @@ public sealed partial class TaskDataSet
             foreach (var list in PointListsOf(child, target))
             {
                 yield return list;
-            }
-        }
-    }
-
-    private static IEnumerable<IsoElement> Descendants(IsoElement element)
-    {
-        foreach (var child in element.GetChildElements())
-        {
-            yield return child;
-            foreach (var descendant in Descendants(child))
-            {
-                yield return descendant;
             }
         }
     }

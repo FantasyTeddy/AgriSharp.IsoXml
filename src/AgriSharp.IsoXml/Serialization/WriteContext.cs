@@ -125,6 +125,9 @@ internal static class ElementLocation
         return new DiagnosticLocation(filePath, ElementPath: string.Join("/", segments), ElementId: id);
     }
 
+    /// <summary>" of " and the element's ID, if it has one: for messages whose attribute name already names the element.</summary>
+    public static string OfId(IsoElement element) => element.ReferenceId is { } id ? " of " + id : string.Empty;
+
     public static string Describe(IsoElement element)
     {
         var sb = new StringBuilder(element.ElementCode);

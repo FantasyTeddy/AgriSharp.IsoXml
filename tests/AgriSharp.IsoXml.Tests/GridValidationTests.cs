@@ -9,7 +9,7 @@ using AgriSharp.IsoXml.Storage;
 namespace AgriSharp.IsoXml.Tests;
 
 /// <summary>
-/// <see cref="TaskDataSet.Validate"/> checks each grid against its layout without reading its cells: the size of its
+/// <see cref="TaskDataSet.ValidateAsync"/> checks each grid against its layout without reading its cells: the size of its
 /// file, and for grid type 2 the treatment zone that says what a cell holds.
 /// </summary>
 public sealed class GridValidationTests
@@ -54,7 +54,7 @@ public sealed class GridValidationTests
     {
         var set = await Load(Task(Grid + typeAttributes), length);
 
-        Assert.Empty(set.Validate().Diagnostics);
+        Assert.Empty((await set.ValidateAsync(cancellationToken: Ct)).Diagnostics);
     }
 
     [Theory]
@@ -66,7 +66,7 @@ public sealed class GridValidationTests
     {
         var set = await Load(Task(Grid + typeAttributes), length);
 
-        var diagnostic = Assert.Single(set.Validate().Diagnostics);
+        var diagnostic = Assert.Single((await set.ValidateAsync(cancellationToken: Ct)).Diagnostics);
 
         Assert.Equal(IsoXmlDiagnostics.GridFileSizeMismatch, diagnostic.Descriptor);
         Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
@@ -81,7 +81,7 @@ public sealed class GridValidationTests
     {
         var set = await Load(Task(Grid + """I="1"/>"""), 5, fileName: "grd00001.bin");
 
-        var diagnostic = Assert.Single(set.Validate().Diagnostics);
+        var diagnostic = Assert.Single((await set.ValidateAsync(cancellationToken: Ct)).Diagnostics);
 
         Assert.StartsWith("The grid file 'grd00001.bin' has 5 bytes;", diagnostic.Message, StringComparison.Ordinal);
     }
@@ -91,7 +91,7 @@ public sealed class GridValidationTests
     {
         var set = await Load(Task("""<GRD A="47" B="8" C="0.0001" D="0.0002" E="4294967295" F="4294967295" G="GRD00001" I="2" J="3"/>"""), 1);
 
-        var diagnostic = Assert.Single(set.Validate().Diagnostics);
+        var diagnostic = Assert.Single((await set.ValidateAsync(cancellationToken: Ct)).Diagnostics);
 
         Assert.Equal(
             "The grid file 'GRD00001.BIN' has 1 bytes; 4294967295 rows × 4294967295 columns of 8 bytes need 147573952520956936200",
@@ -105,7 +105,7 @@ public sealed class GridValidationTests
     {
         var set = await Load(Task(Grid + typeAttributes), 1);
 
-        var diagnostic = Assert.Single(set.Validate().Diagnostics);
+        var diagnostic = Assert.Single((await set.ValidateAsync(cancellationToken: Ct)).Diagnostics);
 
         Assert.Equal(IsoXmlDiagnostics.GridZoneUnusable, diagnostic.Descriptor);
         Assert.Equal(message, diagnostic.Message);
@@ -116,7 +116,7 @@ public sealed class GridValidationTests
     {
         var set = await Load(Task(Grid + """I="2" J="2"/>""", Zones + """<TZN A="2" B="Empty"/>"""), 0);
 
-        var diagnostic = Assert.Single(set.Validate().Diagnostics);
+        var diagnostic = Assert.Single((await set.ValidateAsync(cancellationToken: Ct)).Diagnostics);
 
         Assert.Equal(IsoXmlDiagnostics.GridZoneUnusable, diagnostic.Descriptor);
         Assert.Equal(
@@ -135,7 +135,7 @@ public sealed class GridValidationTests
 
         Assert.Equal(
             [IsoXmlDiagnostics.MissingRequiredAttribute, IsoXmlDiagnostics.MissingRequiredAttribute, IsoXmlDiagnostics.GridZoneUnusable],
-            set.Validate().Diagnostics.Select(d => d.Descriptor));
+            (await set.ValidateAsync(cancellationToken: Ct)).Diagnostics.Select(d => d.Descriptor));
     }
 
     [Fact]
@@ -143,7 +143,7 @@ public sealed class GridValidationTests
     {
         var set = await Load(Task(Grid + """I="2" J="3"/>""", Zones + """<TZN A="3" B="Again"><PDV A="0001" B="0"/></TZN>"""), 1);
 
-        var diagnostic = Assert.Single(set.Validate().Diagnostics);
+        var diagnostic = Assert.Single((await set.ValidateAsync(cancellationToken: Ct)).Diagnostics);
 
         Assert.Equal(IsoXmlDiagnostics.DuplicateTreatmentZoneCode, diagnostic.Descriptor);
         Assert.Equal("ISO11783_TaskData/TSK[0]/TZN[2]", diagnostic.Location.ElementPath);
@@ -155,7 +155,7 @@ public sealed class GridValidationTests
         var set = await Load(Task(Grid + """I="1"/>""", Zones + """<TZN A="3" B="Again"><PDV A="0001" B="0"/></TZN>"""), 5);
 
         Assert.Equal(
-            [IsoXmlDiagnostics.DuplicateTreatmentZoneCode, IsoXmlDiagnostics.GridFileSizeMismatch], set.Validate().Diagnostics.Select(d => d.Descriptor));
+            [IsoXmlDiagnostics.DuplicateTreatmentZoneCode, IsoXmlDiagnostics.GridFileSizeMismatch], (await set.ValidateAsync(cancellationToken: Ct)).Diagnostics.Select(d => d.Descriptor));
     }
 
     [Fact]
@@ -163,7 +163,7 @@ public sealed class GridValidationTests
     {
         var set = await Load(Task("", Zones + """<TZN A="3" B="Again"><PDV A="0001" B="0"/></TZN>"""), null);
 
-        Assert.Empty(set.Validate().Diagnostics);
+        Assert.Empty((await set.ValidateAsync(cancellationToken: Ct)).Diagnostics);
     }
 
     [Fact]
@@ -172,7 +172,7 @@ public sealed class GridValidationTests
         var set = await Load(
             task: "", fileLength: 6, externalTask: Task(Grid + """I="1"/>""", Zones + """<TZN A="3" B="Again"><PDV A="0001" B="0"/></TZN>"""));
 
-        var diagnostic = Assert.Single(set.Validate().Diagnostics);
+        var diagnostic = Assert.Single((await set.ValidateAsync(cancellationToken: Ct)).Diagnostics);
 
         Assert.Equal(IsoXmlDiagnostics.DuplicateTreatmentZoneCode, diagnostic.Descriptor);
         Assert.Equal(("TSK00001.XML", "XFC/TSK[0]/TZN[2]"), (diagnostic.Location.FilePath, diagnostic.Location.ElementPath));
@@ -185,7 +185,7 @@ public sealed class GridValidationTests
         store.SetFile("TASKDATA.XML", Encoding.UTF8.GetBytes(Root + Task(Grid + """I="1"/>""") + "</ISO11783_TaskData>"));
         var set = (await TaskDataSet.LoadAsync(store, cancellationToken: Ct)).TaskDataSet;
 
-        Assert.Equal([IsoXmlDiagnostics.ReferencedFileMissing], set.Validate().Diagnostics.Select(d => d.Descriptor));
+        Assert.Equal([IsoXmlDiagnostics.ReferencedFileMissing], (await set.ValidateAsync(cancellationToken: Ct)).Diagnostics.Select(d => d.Descriptor));
     }
 
     [Fact]
@@ -193,7 +193,7 @@ public sealed class GridValidationTests
     {
         var set = await Load(task: "", fileLength: 5, externalTask: Task(Grid + """I="1"/>"""));
 
-        var diagnostic = Assert.Single(set.Validate().Diagnostics);
+        var diagnostic = Assert.Single((await set.ValidateAsync(cancellationToken: Ct)).Diagnostics);
 
         Assert.Equal(IsoXmlDiagnostics.GridFileSizeMismatch, diagnostic.Descriptor);
         Assert.Equal("TSK00001.XML", diagnostic.Location.FilePath);

@@ -25,7 +25,7 @@ public sealed partial class IsoPolygon : IsoElement
     /// It is the area the file states, which the implementations we know take as that of the outer rings less that of
     /// the holes; compute it with <see cref="Geometry.GeoMeasure.Area(System.Collections.Generic.IReadOnlyList{Geometry.PointRecord})"/>
     /// for each ring, or for the polygons of a partfield's boundary with <see cref="TaskDataSet.ReadRegionAsync"/>.
-    /// ISO: PLN.C <c>PolygonArea</c>.
+    /// <see cref="TaskDataSet.ValidateAsync"/> compares the two. ISO: PLN.C <c>PolygonArea</c>.
     /// </summary>
     [IsoAttr("C", Min = 0, Max = 4294967294)]
     public partial uint? Area { get; set; }

@@ -17,7 +17,7 @@ public static class IsoXmlDiagnostics
 
     /// <summary>
     /// ISOX1002: an enumeration value that the standard does not define. Reported where it is read, on every save and
-    /// by <see cref="TaskDataSet.Validate"/>, also for a value set in code. The value is kept.
+    /// by <see cref="TaskDataSet.ValidateAsync"/>, also for a value set in code. The value is kept.
     /// </summary>
     public static DiagnosticDescriptor UndefinedEnumValue { get; } = new(
         "ISOX1002",
@@ -72,7 +72,8 @@ public static class IsoXmlDiagnostics
 
     /// <summary>
     /// ISOX1008: a point names a binary point file but writes no attribute empty, so what the file holds is unknown.
-    /// Reported by <see cref="TaskDataSet.ReadPointsAsync"/>, which leaves the point and the points of its file out.
+    /// Reported by <see cref="TaskDataSet.ReadPointsAsync"/>, which leaves the point and the points of its file out, and by
+    /// <see cref="TaskDataSet.ValidateAsync"/> for the rings of polygons.
     /// </summary>
     public static DiagnosticDescriptor PointFileLayoutUnknown { get; } = new(
         "ISOX1008",
@@ -95,7 +96,7 @@ public static class IsoXmlDiagnostics
     /// 1980-01-01), which the message names; a decimal is checked on save as it is written, rounded to its fraction
     /// digits. The ranges of version 4 apply; where version 3 allows less, the values it does not define are reported
     /// as not defined in the version on save. Reported when loading, on every save and by
-    /// <see cref="TaskDataSet.Validate"/>; the value is kept and written.
+    /// <see cref="TaskDataSet.ValidateAsync"/>; the value is kept and written.
     /// </summary>
     public static DiagnosticDescriptor ValueOutOfRange { get; } = new(
         "ISOX1010",
@@ -106,7 +107,7 @@ public static class IsoXmlDiagnostics
 
     /// <summary>
     /// ISOX1011: a text is longer than the schema allows, counted in characters. Reported when loading, on every save
-    /// and by <see cref="TaskDataSet.Validate"/>; the text is kept and written.
+    /// and by <see cref="TaskDataSet.ValidateAsync"/>; the text is kept and written.
     /// </summary>
     public static DiagnosticDescriptor TextTooLong { get; } = new(
         "ISOX1011",
@@ -118,7 +119,7 @@ public static class IsoXmlDiagnostics
     /// <summary>
     /// ISOX1012: a value does not match the schema's pattern, e.g. a TimeLog file name that is not <c>TLG</c> and five
     /// digits. Where the schema's type is an identifier (<c>xs:ID</c>), leading and trailing white space is ignored, as
-    /// the schema does. Reported when loading, on every save and by <see cref="TaskDataSet.Validate"/>; the value is
+    /// the schema does. Reported when loading, on every save and by <see cref="TaskDataSet.ValidateAsync"/>; the value is
     /// kept and written.
     /// </summary>
     public static DiagnosticDescriptor PatternMismatch { get; } = new(
@@ -131,7 +132,7 @@ public static class IsoXmlDiagnostics
     /// <summary>
     /// ISOX1013: an element has fewer or more child elements of a kind than the version's schema allows, e.g. a line
     /// string without points (version 3 needs two). Reported when loading, on every save and by
-    /// <see cref="TaskDataSet.Validate"/>; the children are kept and written.
+    /// <see cref="TaskDataSet.ValidateAsync"/>; the children are kept and written.
     /// </summary>
     public static DiagnosticDescriptor ChildCount { get; } = new(
         "ISOX1013",
@@ -154,7 +155,7 @@ public static class IsoXmlDiagnostics
 
     /// <summary>
     /// ISOX2002: two elements have the same ID. Reported when loading, on every save and by
-    /// <see cref="TaskDataSet.Validate"/>, where IDs count as they are written: with
+    /// <see cref="TaskDataSet.ValidateAsync"/>, where IDs count as they are written: with
     /// <see cref="SaveOptions.Normalize"/>, <c>CTR1</c> and <c>CTR01</c> are the same ID, and a reference to the later
     /// element is read back as one to the first.
     /// </summary>
@@ -167,7 +168,7 @@ public static class IsoXmlDiagnostics
 
     /// <summary>
     /// ISOX2003: a reference points to an element of the wrong type. Reported when loading, on every save and by
-    /// <see cref="TaskDataSet.Validate"/>.
+    /// <see cref="TaskDataSet.ValidateAsync"/>.
     /// </summary>
     public static DiagnosticDescriptor ReferenceTypeMismatch { get; } = new(
         "ISOX2003",
@@ -178,7 +179,7 @@ public static class IsoXmlDiagnostics
 
     /// <summary>
     /// ISOX2004: a reference points to an element that has no ID yet. Reported on save and by
-    /// <see cref="TaskDataSet.Validate"/>; nothing is written for it.
+    /// <see cref="TaskDataSet.ValidateAsync"/>; nothing is written for it.
     /// </summary>
     public static DiagnosticDescriptor ReferenceTargetWithoutId { get; } = new(
         "ISOX2004",
@@ -189,7 +190,7 @@ public static class IsoXmlDiagnostics
 
     /// <summary>
     /// ISOX2005: two IDs are spelled differently but have the same number, e.g. <c>CTR1</c> and <c>CTR01</c>. Reported
-    /// when loading, by <see cref="TaskDataSet.Validate"/> and on every save without
+    /// when loading, by <see cref="TaskDataSet.ValidateAsync"/> and on every save without
     /// <see cref="SaveOptions.Normalize"/> (which makes them one ID, ISOX2002).
     /// </summary>
     public static DiagnosticDescriptor IdsDifferOnlyInSpelling { get; } = new(
@@ -202,7 +203,7 @@ public static class IsoXmlDiagnostics
     /// <summary>
     /// ISOX2006: a reference matches an ID only numerically, e.g. <c>CTR01</c> referencing <c>CTR1</c>. It is resolved,
     /// but software that compares IDs as text would treat it as broken. Reported when loading, by
-    /// <see cref="TaskDataSet.Validate"/> and on every save without <see cref="SaveOptions.Normalize"/>, which writes
+    /// <see cref="TaskDataSet.ValidateAsync"/> and on every save without <see cref="SaveOptions.Normalize"/>, which writes
     /// the target's spelling.
     /// </summary>
     public static DiagnosticDescriptor ReferenceMatchedNumerically { get; } = new(
@@ -271,7 +272,7 @@ public static class IsoXmlDiagnostics
     /// <summary>
     /// ISOX2012: several treatment zones of a task have the same code, so the code names none of them: cells of a grid
     /// of type 1 with it have no zone, and a grid of type 2 with it as template code cannot be read. Reported by
-    /// <see cref="TaskDataSet.ReadGridCellsAsync"/>, and by <see cref="TaskDataSet.Validate"/> for tasks with grids; saving
+    /// <see cref="TaskDataSet.ReadGridCellsAsync"/>, and by <see cref="TaskDataSet.ValidateAsync"/> for tasks with grids; saving
     /// does not report it.
     /// </summary>
     public static DiagnosticDescriptor DuplicateTreatmentZoneCode { get; } = new(
@@ -284,7 +285,7 @@ public static class IsoXmlDiagnostics
     /// <summary>
     /// ISOX2013: a reference points to an element that is not part of the set being saved: it was removed from the set,
     /// or belongs to another set. The element's ID is written, so the saved reference names no element, or another one
-    /// with the same ID. Reported on save and by <see cref="TaskDataSet.Validate"/>; add the element to the set or
+    /// with the same ID. Reported on save and by <see cref="TaskDataSet.ValidateAsync"/>; add the element to the set or
     /// change the reference.
     /// </summary>
     public static DiagnosticDescriptor ReferenceOutsideSet { get; } = new(
@@ -297,7 +298,7 @@ public static class IsoXmlDiagnostics
     /// <summary>
     /// ISOX3001: a grid's binary file is not rows × columns × the size of a cell long (1 byte for grid type 1, 4 bytes per
     /// process data variable of the grid's treatment zone for grid type 2), so its cells cannot all be read, or bytes
-    /// after them are not read. Reported by <see cref="TaskDataSet.Validate"/>, at the grid; reading the cells refuses a
+    /// after them are not read. Reported by <see cref="TaskDataSet.ValidateAsync"/>, at the grid; reading the cells refuses a
     /// file that is too short and reports one that is too long (<see cref="GridFileTooLong"/>, at the file).
     /// </summary>
     public static DiagnosticDescriptor GridFileSizeMismatch { get; } = new(
@@ -309,7 +310,7 @@ public static class IsoXmlDiagnostics
 
     /// <summary>
     /// ISOX3002: a grid of type 2 names no treatment zone, one its task does not have, or one without process data
-    /// variables, so its cells hold no values that can be read. Reported by <see cref="TaskDataSet.Validate"/>; reading
+    /// variables, so its cells hold no values that can be read. Reported by <see cref="TaskDataSet.ValidateAsync"/>; reading
     /// the cells refuses such a grid. A zone code that several zones have is <see cref="DuplicateTreatmentZoneCode"/>.
     /// </summary>
     public static DiagnosticDescriptor GridZoneUnusable { get; } = new(
@@ -322,14 +323,51 @@ public static class IsoXmlDiagnostics
     /// <summary>
     /// ISOX3003: a ring of a region (a line string of type <see cref="Model.IsoLineStringType.PolygonExterior"/> or
     /// <see cref="Model.IsoLineStringType.PolygonInterior"/>) has fewer than three different readable positions, so it
-    /// encloses no area. Reported by <see cref="TaskDataSet.ReadRegionAsync"/>, which keeps the ring; not by
-    /// <see cref="TaskDataSet.Validate"/>, which reads no point files.
+    /// encloses no area. Reported by <see cref="TaskDataSet.ReadRegionAsync"/>, which keeps the ring, and by
+    /// <see cref="TaskDataSet.ValidateAsync"/> for the rings of every polygon.
     /// </summary>
     public static DiagnosticDescriptor RingTooFewPositions { get; } = new(
         "ISOX3003",
         "Ring of too few positions",
         "{0} is a ring of {1} different positions; it needs at least 3 to enclose an area",
         DiagnosticSeverity.Warning,
+        DiagnosticCategory.Semantic);
+
+    /// <summary>
+    /// ISOX3004: the area a partfield or polygon states differs by more than 1 % from the area of its rings on the WGS 84
+    /// ellipsoid (<see cref="Geometry.GeoMeasure"/>): for a polygon, its own outer rings less its holes; for a
+    /// partfield, those of all its <see cref="Model.IsoPolygonType.PartfieldBoundary"/> polygons, as
+    /// <see cref="TaskDataSet.ReadRegionAsync"/> reads them. The standard says neither how the area is computed nor its
+    /// unit; the exports of the implementations we know state it in square metres, within 0.1 %. A polygon that holds
+    /// an outer ring whose hole lies in another polygon is compared without the hole. Reported by
+    /// <see cref="TaskDataSet.ValidateAsync"/>; not for an element without rings, with a ring whose positions cannot all
+    /// be read, or whose rings enclose no area.
+    /// </summary>
+    /// <remarks>
+    /// Arguments: {0} the attribute and the element's ID, {1} the stated area, {2} the difference in percent of the
+    /// computed area (positive when the stated area is larger), {3} the computed area, rounded to square metres.
+    /// </remarks>
+    public static DiagnosticDescriptor StatedAreaDiffers { get; } = new(
+        "ISOX3004",
+        "Stated area differs from computed",
+        "{0} is {1} m², {2:0.0' % more';0.0' % less'} than the {3:0} m² of its rings",
+        DiagnosticSeverity.Warning,
+        DiagnosticCategory.Semantic);
+
+    /// <summary>
+    /// ISOX3005: a partfield or polygon states an area of 0, though its rings enclose an area. The standard gives 0 no
+    /// special meaning; some writers we know (e.g. guidance-planning exports) state 0 when they do not know the area.
+    /// Reported by <see cref="TaskDataSet.ValidateAsync"/>, with the computed area, under the same conditions as
+    /// <see cref="StatedAreaDiffers"/>.
+    /// </summary>
+    /// <remarks>
+    /// Arguments: {0} the attribute and the element's ID, {1} the computed area, rounded to square metres.
+    /// </remarks>
+    public static DiagnosticDescriptor StatedAreaZero { get; } = new(
+        "ISOX3005",
+        "Stated area is 0",
+        "{0} is 0, but its rings enclose {1:0} m²; some writers state 0 when they do not know the area",
+        DiagnosticSeverity.Info,
         DiagnosticCategory.Semantic);
 
     /// <summary>
@@ -366,7 +404,7 @@ public static class IsoXmlDiagnostics
     /// ISOX5004: a file of the set cannot be used, e.g. because it exceeds a size limit or is damaged.
     /// It is left out when the set is saved, except over the set's own source, where it is kept unchanged
     /// (<see cref="UnavailableFileKept"/>). Give it new content or remove it with <see cref="TaskDataSet.Files"/> to
-    /// resolve this. Reported when loading, on every save and by <see cref="TaskDataSet.Validate"/>.
+    /// resolve this. Reported when loading, on every save and by <see cref="TaskDataSet.ValidateAsync"/>.
     /// </summary>
     public static DiagnosticDescriptor FileUnavailable { get; } = new(
         "ISOX5004",
@@ -460,7 +498,7 @@ public static class IsoXmlDiagnostics
 
     /// <summary>
     /// ISOX5013: an element references a file that the set does not contain, e.g. a TimeLog whose <c>.BIN</c> file is
-    /// missing. Reported when loading, on every save and by <see cref="TaskDataSet.Validate"/>, since the saved set is
+    /// missing. Reported when loading, on every save and by <see cref="TaskDataSet.ValidateAsync"/>, since the saved set is
     /// incomplete. Add the file with <see cref="TaskDataSetFiles.Set(string, byte[])"/>, or remove the element.
     /// </summary>
     public static DiagnosticDescriptor ReferencedFileMissing { get; } = new(
@@ -472,7 +510,7 @@ public static class IsoXmlDiagnostics
 
     /// <summary>
     /// ISOX5014: an element states a file length that differs from the length of the file, which may be damaged or
-    /// replaced. Reported when loading and by <see cref="TaskDataSet.Validate"/>. Saving sets the stated length to the
+    /// replaced. Reported when loading and by <see cref="TaskDataSet.ValidateAsync"/>. Saving sets the stated length to the
     /// actual one, unless it is longer than an attribute can state.
     /// </summary>
     public static DiagnosticDescriptor FileLengthMismatch { get; } = new(
@@ -484,7 +522,7 @@ public static class IsoXmlDiagnostics
 
     /// <summary>
     /// ISOX5015: <c>TASKDATA.XML</c> references an external file (<c>XFR</c>) that the set does not contain, so the
-    /// elements it holds are missing. Reported when loading, on every save and by <see cref="TaskDataSet.Validate"/>.
+    /// elements it holds are missing. Reported when loading, on every save and by <see cref="TaskDataSet.ValidateAsync"/>.
     /// The reference is kept, except where the set is merged into <c>TASKDATA.XML</c>
     /// (<see cref="ExternalFilesMode.Merge"/>, or a single XML file). Remove the reference with
     /// <see cref="TaskDataSet.RemoveExternalFile"/>.
@@ -499,7 +537,7 @@ public static class IsoXmlDiagnostics
     /// <summary>
     /// ISOX5016: an external file cannot be read, e.g. because it is not well-formed XML or exceeds
     /// <see cref="LoadOptions.MaxXmlFileSize"/>, so its elements are not part of the model. Reported when loading, on
-    /// every save and by <see cref="TaskDataSet.Validate"/>. Saving back to where the set was loaded from keeps the
+    /// every save and by <see cref="TaskDataSet.ValidateAsync"/>. Saving back to where the set was loaded from keeps the
     /// file and its reference unchanged; saving elsewhere copies the file unchanged if it can still be read as bytes; a
     /// save that merges the set into <c>TASKDATA.XML</c> leaves out the file and its reference. Remove it with
     /// <see cref="TaskDataSet.RemoveExternalFile"/>.
@@ -632,7 +670,8 @@ public static class IsoXmlDiagnostics
 
     /// <summary>
     /// ISOX5028: a binary point file ends within a point; the whole points are read, the bytes after them are not.
-    /// Reported by <see cref="TaskDataSet.ReadPointsAsync"/> and <see cref="TaskDataSet.ReadPointFileAsync"/>.
+    /// Reported by <see cref="TaskDataSet.ReadPointsAsync"/> and <see cref="TaskDataSet.ReadPointFileAsync"/>, and by
+    /// <see cref="TaskDataSet.ValidateAsync"/> for the rings of polygons.
     /// </summary>
     public static DiagnosticDescriptor PointFileTruncated { get; } = new(
         "ISOX5028",
@@ -645,7 +684,8 @@ public static class IsoXmlDiagnostics
     /// ISOX5029: points of a binary point file hold a value outside the schema's range, e.g. an undefined type or a
     /// colour of 255; the values are kept as read, and storing them again with
     /// <see cref="TaskDataSet.SetPointFile"/> is refused until they are corrected. Reported once per value by
-    /// <see cref="TaskDataSet.ReadPointsAsync"/> and <see cref="TaskDataSet.ReadPointFileAsync"/>.
+    /// <see cref="TaskDataSet.ReadPointsAsync"/> and <see cref="TaskDataSet.ReadPointFileAsync"/>, and by
+    /// <see cref="TaskDataSet.ValidateAsync"/> for the rings of polygons.
     /// </summary>
     public static DiagnosticDescriptor PointFileValueOutOfRange { get; } = new(
         "ISOX5029",
@@ -657,7 +697,7 @@ public static class IsoXmlDiagnostics
     /// <summary>
     /// ISOX5030: the link list (<c>LINKLIST.XML</c>) cannot be read, e.g. because it is not well-formed XML or exceeds
     /// <see cref="LoadOptions.MaxXmlFileSize"/>, so <see cref="TaskDataSet.LinkList"/> is <see langword="null"/>.
-    /// Reported when loading, on every save and by <see cref="TaskDataSet.Validate"/>. Saving back to where the set was
+    /// Reported when loading, on every save and by <see cref="TaskDataSet.ValidateAsync"/>. Saving back to where the set was
     /// loaded from keeps the file unchanged, saving elsewhere copies it unchanged, and saving a single XML file leaves
     /// it out, until <see cref="TaskDataSet.LinkList"/> is set: to a new link list, which replaces it, or to
     /// <see langword="null"/>, which removes it.
@@ -666,6 +706,21 @@ public static class IsoXmlDiagnostics
         "ISOX5030",
         "Link list unreadable",
         "The link list '{0}' cannot be read ({1}); TaskDataSet.LinkList is empty, and the file is {2}",
+        DiagnosticSeverity.Error,
+        DiagnosticCategory.Files);
+
+    /// <summary>
+    /// ISOX5031: a binary point file cannot be read from storage, e.g. because it was removed or locked after loading,
+    /// access to it is denied, or it is larger than <see cref="LoadOptions.MaxSetSize"/> allows. Reported by
+    /// <see cref="TaskDataSet.ValidateAsync"/>, which then does not check the points of the file and continues; reading
+    /// the points throws instead. A file the set does not contain or cannot use is reported as
+    /// <see cref="ReferencedFileMissing"/> or <see cref="FileUnavailable"/>.
+    /// </summary>
+    /// <remarks>Arguments: {0} the file's path in the set, {1} the reason, as the system gives it.</remarks>
+    public static DiagnosticDescriptor PointFileNotRead { get; } = new(
+        "ISOX5031",
+        "Point file not read",
+        "The point file '{0}' cannot be read ({1}); its points are not checked",
         DiagnosticSeverity.Error,
         DiagnosticCategory.Files);
 

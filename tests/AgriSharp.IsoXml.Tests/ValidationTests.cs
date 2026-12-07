@@ -9,7 +9,7 @@ using AgriSharp.IsoXml.Storage;
 namespace AgriSharp.IsoXml.Tests;
 
 /// <summary>
-/// <see cref="TaskDataSet.Validate"/> checks a set without saving or changing it: its structure and references as a save
+/// <see cref="TaskDataSet.ValidateAsync"/> checks a set without saving or changing it: its structure and references as a save
 /// checks them, and the state of its files as loading reports it.
 /// </summary>
 public sealed class ValidationTests
@@ -40,7 +40,7 @@ public sealed class ValidationTests
     {
         var (set, _) = await Load("""<CTR A="CTR1" B="Miller"/><TSK A="TSK1" C="CTR1" G="1"/>""");
 
-        var result = set.Validate();
+        var result = (await set.ValidateAsync(cancellationToken: Ct));
 
         Assert.Empty(result.Diagnostics);
         Assert.False(result.HasErrors);
@@ -53,7 +53,7 @@ public sealed class ValidationTests
         var (set, _) = await Load("""<CTR A="CTR1" B="Miller"/><TSK A="TSK1" C="CTR1" G="1"><TLG A="TLG1" C="1"/></TSK>""");
         set.TaskData.Customers.Clear();
 
-        var validated = set.Validate();
+        var validated = (await set.ValidateAsync(cancellationToken: Ct));
         var saved = await set.SaveAsync(new MemoryTaskDataStore(), cancellationToken: Ct);
 
         // The TimeLog's files are missing, too.
@@ -69,8 +69,8 @@ public sealed class ValidationTests
     {
         var (set, _) = await Load("""<CTR A="CTR1" B="First"/><CTR A="CTR01" B="Second"/>""");
 
-        var preserved = set.Validate();
-        var normalized = set.Validate(new ValidationOptions { Normalize = true });
+        var preserved = (await set.ValidateAsync(cancellationToken: Ct));
+        var normalized = (await set.ValidateAsync(new ValidationOptions { Normalize = true }, Ct));
 
         Assert.Equal([IsoXmlDiagnostics.IdsDifferOnlyInSpelling], preserved.Diagnostics.Select(d => d.Descriptor));
         Assert.Equal([IsoXmlDiagnostics.DuplicateId], normalized.Diagnostics.Select(d => d.Descriptor));
@@ -81,7 +81,7 @@ public sealed class ValidationTests
     {
         var (set, _) = await Load("""<AFE A="HANDBOOK.PDF" B="2" C="" D="1" F="5"/>""", ("HANDBOOK.PDF", [1, 2, 3]));
 
-        var result = set.Validate();
+        var result = (await set.ValidateAsync(cancellationToken: Ct));
 
         Assert.Equal(IsoXmlDiagnostics.FileLengthMismatch, Assert.Single(result.Diagnostics).Descriptor);
         Assert.Equal(5u, set.TaskData.AttachedFiles[0].FileLength);
@@ -92,7 +92,7 @@ public sealed class ValidationTests
     {
         var (set, _) = await Load("""<AFE A="HANDBOOK.PDF" B="2" C="" D="1" F="4294967295"/>""", ("HANDBOOK.PDF", [1, 2, 3]));
 
-        var validated = set.Validate();
+        var validated = (await set.ValidateAsync(cancellationToken: Ct));
         var saved = await set.SaveAsync(new MemoryTaskDataStore(), cancellationToken: Ct);
 
         Assert.Equal(["ISOX1010", "ISOX5014"], Codes(validated.Diagnostics));
@@ -107,7 +107,7 @@ public sealed class ValidationTests
             """<XFR A="CTR00001" B="1"/><XFR A="FRM00001" B="1"/>""",
             ("FRM00001.XML", Text("<XFC><FRM A=\"FRM1\" B=\"Farm\"></XFC>")));
 
-        var result = set.Validate();
+        var result = (await set.ValidateAsync(cancellationToken: Ct));
 
         var missing = Assert.Single(result.Diagnostics, d => d.Descriptor == IsoXmlDiagnostics.ExternalFileMissing);
         Assert.EndsWith("the reference is kept", missing.Message, System.StringComparison.Ordinal);
@@ -121,7 +121,7 @@ public sealed class ValidationTests
         var (set, _) = await Load("""<AFE A="LINKLIST.XML" B="2" C="" D="1"/>""", ("LINKLIST.XML", Text("<ISO11783LinkList")));
         var files = set.Files.Count;
 
-        var result = set.Validate();
+        var result = (await set.ValidateAsync(cancellationToken: Ct));
 
         var diagnostic = Assert.Single(result.Diagnostics, d => d.Descriptor == IsoXmlDiagnostics.LinkListUnreadable);
         Assert.EndsWith("the file is kept as it is", diagnostic.Message, System.StringComparison.Ordinal);
@@ -134,7 +134,7 @@ public sealed class ValidationTests
         var (set, _) = await Load("""<CTR A="CTR1" B="Miller"/>""");
         set.LinkList = new Model.IsoLinkList { ManagementSoftwareManufacturer = "FMIS", ManagementSoftwareVersion = "1.0" };
 
-        var result = set.Validate();
+        var result = (await set.ValidateAsync(cancellationToken: Ct));
         var saved = await set.SaveAsync(new MemoryTaskDataStore(), cancellationToken: Ct);
 
         // The new link list has no versions and software yet: both report its missing attributes, nothing else.
@@ -151,7 +151,7 @@ public sealed class ValidationTests
         set.LinkList = null;
         set.LinkList = new Model.IsoLinkList { ManagementSoftwareManufacturer = "FMIS", ManagementSoftwareVersion = "1.0" };
 
-        var result = set.Validate();
+        var result = (await set.ValidateAsync(cancellationToken: Ct));
         var target = new MemoryTaskDataStore();
         var saved = await set.SaveAsync(target, cancellationToken: Ct);
 

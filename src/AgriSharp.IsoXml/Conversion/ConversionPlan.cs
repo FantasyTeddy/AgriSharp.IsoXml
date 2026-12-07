@@ -135,11 +135,8 @@ internal sealed class ConversionPlan(IsoVersion target, string taskDataPath, IEl
             IsoXmlDiagnostics.RemovedByConversion,
             "attribute " + attribute,
             element,
-            [$"Attribute {attribute}{OfId(element)}", (int)Target],
+            [$"Attribute {attribute}{ElementLocation.OfId(element)}", (int)Target],
             (count, _) => [$"Attribute {attribute} of {count} elements", (int)Target]);
-
-    /// <summary>" of " and the element's ID, if it has one: the attribute's name already names the element.</summary>
-    private static string OfId(IsoElement element) => element.ReferenceId is { } id ? " of " + id : string.Empty;
 
     public void NewerValue(IsoElement element, string attribute, string value, string? restricted, Action restrict)
     {
@@ -149,17 +146,17 @@ internal sealed class ConversionPlan(IsoVersion target, string taskDataPath, IEl
                 IsoXmlDiagnostics.ValueChangedByConversion,
                 attribute + " " + value,
                 element,
-                [attribute + OfId(element), value, (int)Target, restricted],
+                [attribute + ElementLocation.OfId(element), value, (int)Target, restricted],
                 (count, _) => [$"{attribute} of {count} elements", value, (int)Target, restricted]);
             _actions.Add(restrict);
             return;
         }
 
-        Report(IsoXmlDiagnostics.ValueNotInTargetVersion, LocationOf(element), attribute + OfId(element), value, (int)Target);
+        Report(IsoXmlDiagnostics.ValueNotInTargetVersion, LocationOf(element), attribute + ElementLocation.OfId(element), value, (int)Target);
     }
 
     public void RemovedValue(IsoElement element, string attribute, string value) =>
-        Report(IsoXmlDiagnostics.ValueNotInTargetVersion, LocationOf(element), attribute + OfId(element), value, (int)Target);
+        Report(IsoXmlDiagnostics.ValueNotInTargetVersion, LocationOf(element), attribute + ElementLocation.OfId(element), value, (int)Target);
 
     public void StructureLabel(IsoElement element, string attribute, int length)
     {

@@ -101,7 +101,7 @@ public sealed partial class TaskDataSet
         foreach (var reference in FileReferencesOf(TaskData))
         {
             // A link list set in code gets its file only when the set is saved (a loaded one has its file, and a save
-            // prepares the file before it reports missing files), so only Validate meets a link list without one.
+            // prepares the file before it reports missing files), so only ValidateAsync meets a link list without one.
             if (FindReferencedFile(reference.FileName) is not null || (_linkList is not null && IsLinkListName(reference.FileName)))
             {
                 continue;

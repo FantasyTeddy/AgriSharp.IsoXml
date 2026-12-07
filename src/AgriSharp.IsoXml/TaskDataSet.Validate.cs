@@ -1,5 +1,8 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using AgriSharp.IsoXml.Diagnostics;
 using AgriSharp.IsoXml.Model;
 using AgriSharp.IsoXml.Serialization;
@@ -27,8 +30,7 @@ public sealed partial class TaskDataSet
     /// The set's files are reported as loading reports them: external files and a link list that are missing or cannot
     /// be read, files that are not available, files that references name but the set does not contain, stated file
     /// lengths that differ from the files, and text that was replaced while decoding. What a save does with them depends
-    /// on where it saves, so saving reports that. No file content is read; the lengths of files in a folder are taken
-    /// from the folder.
+    /// on where it saves, so saving reports that. The lengths of files in a folder are taken from the folder.
     /// </para>
     /// <para>
     /// Stated file lengths are checked as they are stated; a save first sets them to the actual lengths (see
@@ -45,15 +47,27 @@ public sealed partial class TaskDataSet
     /// diagnostics about those; a grid that passes can still be too large for <see cref="ReadGridCellsAsync"/> to read
     /// into memory.
     /// </para>
+    /// <para>
+    /// The rings of every polygon are read, with the points of binary point files, to check that each has at least three
+    /// different positions (<see cref="IsoXmlDiagnostics.RingTooFewPositions"/>) and that the areas partfields and
+    /// polygons state agree with them (<see cref="IsoXmlDiagnostics.StatedAreaDiffers"/>,
+    /// <see cref="IsoXmlDiagnostics.StatedAreaZero"/>). What reading the point files finds is reported as reading them
+    /// reports it (e.g. <see cref="IsoXmlDiagnostics.PointFileTruncated"/>); a point file that cannot be read from
+    /// storage is reported (<see cref="IsoXmlDiagnostics.PointFileNotRead"/>), and validation continues. No other file
+    /// content is read: neither grid cells nor TimeLog records.
+    /// </para>
     /// </remarks>
     /// <param name="options">The options, or <see langword="null"/> for the defaults.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>
     /// The diagnostics, in the order a save reports them, followed by those of the rules about meaning; nothing is
     /// changed.
     /// </returns>
+    /// <exception cref="InvalidOperationException">The set was loaded from a stream that is now closed.</exception>
     /// <seealso cref="ValidationOptions"/>
-    public ValidationResult Validate(ValidationOptions? options = null)
+    public async Task<ValidationResult> ValidateAsync(ValidationOptions? options = null, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         options ??= ValidationOptions.Default;
         var diagnostics = new List<Diagnostic>();
         var snapshot = _placement.Snapshot(string.Empty);
@@ -110,8 +124,16 @@ public sealed partial class TaskDataSet
                 IsoXmlDiagnostics.FileUnavailable, new DiagnosticLocation(file.RelativePath), file.RelativePath, file.UnavailableReason));
         }
 
-        SemanticRules.Check(new SemanticContext(
-            TaskData, options, name => FindReferencedFile(name) is { } file ? Describe(file) : null, TaskDataFileName, snapshot, diagnostics));
+        await SemanticRules.CheckAsync(
+            new SemanticContext(
+                TaskData,
+                options,
+                name => FindReferencedFile(name) is { } file ? Describe(file) : null,
+                (points, token, validation) => ReadPointsCoreAsync(points, token, validation),
+                TaskDataFileName,
+                snapshot,
+                diagnostics),
+            cancellationToken).ConfigureAwait(false);
 
         return new ValidationResult(diagnostics);
     }

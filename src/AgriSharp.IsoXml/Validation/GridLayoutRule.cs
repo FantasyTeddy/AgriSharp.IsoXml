@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using System.Numerics;
+using System.Threading;
+using System.Threading.Tasks;
 using AgriSharp.IsoXml.Diagnostics;
 using AgriSharp.IsoXml.Grids;
 using AgriSharp.IsoXml.Model;
@@ -22,7 +24,13 @@ namespace AgriSharp.IsoXml.Validation;
 /// </remarks>
 internal sealed class GridLayoutRule : ISemanticRule
 {
-    public void Check(SemanticContext context)
+    public Task CheckAsync(SemanticContext context, CancellationToken cancellationToken)
+    {
+        Check(context);
+        return Task.CompletedTask;
+    }
+
+    private static void Check(SemanticContext context)
     {
         foreach (var task in context.TaskData.Tasks)
         {

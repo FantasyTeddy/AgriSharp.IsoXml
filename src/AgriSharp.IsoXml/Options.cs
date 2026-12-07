@@ -98,7 +98,8 @@ public sealed record SaveOptions
     /// accept a known loss, save without this setting and check <see cref="IsoXmlResult.Diagnostics"/> yourself. A value
     /// outside the schema's restrictions (range, length, pattern, number of child elements) is an error too, and so is a
     /// reference that names no element, an element of another type or one outside the set, and an ID used twice; also
-    /// when they were loaded from a file. To see them without saving, call <see cref="TaskDataSet.Validate"/>.
+    /// when they were loaded from a file. To see them without saving, call <see cref="TaskDataSet.ValidateAsync"/>, which
+    /// also checks what the elements mean and the content of binary point files.
     /// </remarks>
     public bool Strict { get; init; }
 }
@@ -118,7 +119,7 @@ public sealed record ConversionOptions
     public bool Strict { get; init; }
 }
 
-/// <summary>Options for checking a task data set with <c>TaskDataSet.Validate</c>.</summary>
+/// <summary>Options for checking a task data set with <c>TaskDataSet.ValidateAsync</c>.</summary>
 public sealed record ValidationOptions
 {
     /// <summary>The default options.</summary>

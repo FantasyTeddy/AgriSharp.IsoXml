@@ -168,7 +168,12 @@ public sealed partial class TaskDataSet
         }
     }
 
-    private async Task<PointList> ReadPointsCoreAsync(IsoList<IsoPoint> holder, CancellationToken cancellationToken)
+    /// <summary>
+    /// Reads the points of a list. With <paramref name="validation"/>, as validation reads them: problems with point files
+    /// become diagnostics instead of exceptions, and <see cref="PointValidation.Complete"/> says whether every position
+    /// was read.
+    /// </summary>
+    private async Task<PointList> ReadPointsCoreAsync(IsoList<IsoPoint> holder, CancellationToken cancellationToken, PointValidation? validation = null)
     {
         var diagnostics = new List<Diagnostic>();
         var result = new List<PointRecord>();
@@ -179,7 +184,8 @@ public sealed partial class TaskDataSet
             if (point.IsPointFile && fields == PointFileFields.None)
             {
                 diagnostics.Add(Diagnostic.Create(
-                    IsoXmlDiagnostics.PointFileLayoutUnknown, ElementLocation.For(point), ElementLocation.Describe(point), point.FileName + ".BIN"));
+                    IsoXmlDiagnostics.PointFileLayoutUnknown, validation?.Locate(point) ?? ElementLocation.For(point), ElementLocation.Describe(point), point.FileName + ".BIN"));
+                validation?.Incomplete();
                 continue;
             }
 
@@ -188,7 +194,13 @@ public sealed partial class TaskDataSet
                 : null;
             if (missing is not null)
             {
-                diagnostics.Add(Diagnostic.Create(IsoXmlDiagnostics.PointWithoutPosition, ElementLocation.For(point), ElementLocation.Describe(point), missing));
+                // Validation reports the missing or invalid attribute itself, with the structure.
+                if (validation is null)
+                {
+                    diagnostics.Add(Diagnostic.Create(IsoXmlDiagnostics.PointWithoutPosition, ElementLocation.For(point), ElementLocation.Describe(point), missing));
+                }
+
+                validation?.Incomplete();
                 continue;
             }
 
@@ -202,7 +214,9 @@ public sealed partial class TaskDataSet
             };
             if (point.IsPointFile)
             {
-                var points = await DecodePointFileAsync(point, fields, template, result.Count, diagnostics, cancellationToken).ConfigureAwait(false);
+                var points = validation is null
+                    ? await DecodePointFileAsync(point, fields, template, result.Count, diagnostics, cancellationToken).ConfigureAwait(false)
+                    : await DecodeForValidationAsync(point, fields, template, result.Count, diagnostics, validation, cancellationToken).ConfigureAwait(false);
                 result.AddRange(points);
                 sources.AddRange(Enumerable.Repeat(point, points.Count));
             }
@@ -214,6 +228,49 @@ public sealed partial class TaskDataSet
         }
 
         return new PointList(result, sources, diagnostics.AsReadOnly());
+    }
+
+    /// <summary>
+    /// Reads a point's file for validation: a file the set lacks or cannot use is left to the diagnostics about the set's
+    /// files, one that cannot be read is reported (<see cref="IsoXmlDiagnostics.PointFileNotRead"/>); either gives no
+    /// points. A file that ends within a point or holds a position out of range leaves the positions incomplete.
+    /// </summary>
+    private async Task<List<PointRecord>> DecodeForValidationAsync(
+        IsoPoint point,
+        PointFileFields fields,
+        PointRecord template,
+        int offset,
+        List<Diagnostic> diagnostics,
+        PointValidation validation,
+        CancellationToken cancellationToken)
+    {
+        var name = point.FileName + ".BIN";
+        var reported = diagnostics.Count;
+        List<PointRecord> points;
+        try
+        {
+            points = await DecodePointFileAsync(point, fields, template, offset, diagnostics, cancellationToken).ConfigureAwait(false);
+        }
+        catch (IsoXmlFormatException)
+        {
+            validation.Incomplete();
+            return [];
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or IsoXmlLimitExceededException)
+        {
+            var path = FindReferencedFile(name)?.RelativePath ?? name;
+            diagnostics.Add(Diagnostic.Create(IsoXmlDiagnostics.PointFileNotRead, new DiagnosticLocation(path), path, e.Message.TrimEnd('.')));
+            validation.Incomplete();
+            return [];
+        }
+
+        if (diagnostics.Skip(reported).Any(d => d.Descriptor == IsoXmlDiagnostics.PointFileTruncated)
+            || points.Any(p => p.Latitude is < -90 or > 90 || p.Longitude is < -180 or > 180))
+        {
+            validation.Incomplete();
+        }
+
+        return points;
     }
 
     /// <summary>The fields a point's file holds; at least one, or what the file holds is unknown.</summary>
@@ -469,4 +526,15 @@ public sealed partial class TaskDataSet
     /// <summary>The name for a new point file (the schema's pattern is PNT and five digits), chosen as for TimeLogs.</summary>
     private string FreePointName() =>
         FreeNumberedName("PNT", PointsOf(TaskData).Where(p => p.IsPointFile).Select(p => p.FileName!), ".BIN");
+}
+
+/// <summary>How validation reads points: where it locates elements, and whether every position was read.</summary>
+internal sealed class PointValidation(Func<IsoElement, DiagnosticLocation> locate)
+{
+    /// <summary>Whether every position of the list was read, so that measures of it are reliable.</summary>
+    public bool Complete { get; private set; } = true;
+
+    public DiagnosticLocation Locate(IsoElement element) => locate(element);
+
+    public void Incomplete() => Complete = false;
 }

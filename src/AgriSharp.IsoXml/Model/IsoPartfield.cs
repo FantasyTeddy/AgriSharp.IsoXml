@@ -29,7 +29,8 @@ public sealed partial class IsoPartfield : IsoElement, IIsoIdentifiable
     /// <summary>
     /// The area, 0 to 4294967294; in square metres according to the implementations we know (the schema gives no unit).
     /// It is the area the file states; compute it with <see cref="TaskDataSet.ReadRegionAsync"/> and
-    /// <see cref="Geometry.GeoMeasure.Area(Geometry.GeoRegion)"/>. ISO: PFD.D <c>PartfieldArea</c>.
+    /// <see cref="Geometry.GeoMeasure.Area(Geometry.GeoRegion)"/>; <see cref="TaskDataSet.ValidateAsync"/> compares the
+    /// two. ISO: PFD.D <c>PartfieldArea</c>.
     /// </summary>
     [IsoAttr("D", Required = true, Min = 0, Max = 4294967294)]
     public partial uint Area { get; set; }

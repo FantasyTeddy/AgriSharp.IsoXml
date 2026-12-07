@@ -54,7 +54,7 @@ public sealed class ConversionTests
     private static async Task AssertFitsItsVersion(TaskDataSet set)
     {
         string[] versionCodes = ["ISOX1006", "ISOX1009", "ISOX1013"];
-        Assert.DoesNotContain(set.Validate().Diagnostics, d => versionCodes.Contains(d.Code));
+        Assert.DoesNotContain((await set.ValidateAsync(cancellationToken: Ct)).Diagnostics, d => versionCodes.Contains(d.Code));
         Assert.DoesNotContain((await Save(set)).Result.Diagnostics, d => versionCodes.Contains(d.Code));
     }
 

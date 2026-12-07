@@ -267,6 +267,19 @@ public abstract class IsoElement
     /// <summary>All known children, in canonical order (the order of the child properties).</summary>
     internal abstract IEnumerable<IsoElement> GetChildElements();
 
+    /// <summary>All known descendants, depth first, each before its children.</summary>
+    internal IEnumerable<IsoElement> GetDescendantElements()
+    {
+        foreach (var child in GetChildElements())
+        {
+            yield return child;
+            foreach (var descendant in child.GetDescendantElements())
+            {
+                yield return descendant;
+            }
+        }
+    }
+
     internal abstract void VisitReferences(IReferenceVisitor visitor);
 
     /// <summary>Reports values and child counts that the schema's restrictions do not allow.</summary>

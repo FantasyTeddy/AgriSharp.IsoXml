@@ -92,7 +92,7 @@ public sealed class ConversionResult : IsoXmlResult
     }
 }
 
-/// <summary>The result of checking a task data set with <c>TaskDataSet.Validate</c>.</summary>
+/// <summary>The result of checking a task data set with <c>TaskDataSet.ValidateAsync</c>.</summary>
 public sealed class ValidationResult : IsoXmlResult
 {
     internal ValidationResult(IReadOnlyList<Diagnostic> diagnostics)

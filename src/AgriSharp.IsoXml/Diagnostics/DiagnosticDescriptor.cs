@@ -27,7 +27,7 @@ public enum DiagnosticCategory
 
     /// <summary>
     /// Rules about meaning that the schema cannot express, such as a grid file's size matching the grid's layout. Checked
-    /// by <see cref="TaskDataSet.Validate"/>.
+    /// by <see cref="TaskDataSet.ValidateAsync"/>.
     /// </summary>
     Semantic,
 
