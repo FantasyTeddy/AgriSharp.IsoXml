@@ -112,7 +112,7 @@ public sealed class ValidationTests
         var missing = Assert.Single(result.Diagnostics, d => d.Descriptor == IsoXmlDiagnostics.ExternalFileMissing);
         Assert.EndsWith("the reference is kept", missing.Message, System.StringComparison.Ordinal);
         var unreadable = Assert.Single(result.Diagnostics, d => d.Descriptor == IsoXmlDiagnostics.ExternalFileUnreadable);
-        Assert.EndsWith("it is kept as it is", unreadable.Message, System.StringComparison.Ordinal);
+        Assert.EndsWith("it is kept", unreadable.Message, System.StringComparison.Ordinal);
     }
 
     [Fact]
@@ -124,7 +124,7 @@ public sealed class ValidationTests
         var result = (await set.ValidateAsync(cancellationToken: Ct));
 
         var diagnostic = Assert.Single(result.Diagnostics, d => d.Descriptor == IsoXmlDiagnostics.LinkListUnreadable);
-        Assert.EndsWith("the file is kept as it is", diagnostic.Message, System.StringComparison.Ordinal);
+        Assert.EndsWith("the file is kept", diagnostic.Message, System.StringComparison.Ordinal);
         Assert.Equal(files, set.Files.Count);
     }
 

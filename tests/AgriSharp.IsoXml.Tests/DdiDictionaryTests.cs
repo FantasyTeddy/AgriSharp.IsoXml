@@ -214,8 +214,8 @@ public sealed class DdiDictionaryTests
 
         Assert.Equal(
             [
-                "(6): warning ISOX6001: DD Entity 1: the device class 'Seeders' cannot be read; it is left empty",
-                "(6): warning ISOX6001: DD Entity 1: the resolution 'abc' cannot be read; it is left empty",
+                "(6): warning ISOX6001: DD Entity 1: the value 'Seeders' of the field 'Typically used by Device Classes' cannot be read; it is left empty",
+                "(6): warning ISOX6001: DD Entity 1: the value 'abc' of the field 'Resolution' cannot be read; it is left empty",
                 "(30): warning ISOX6002: The entry 'DD Entity: x Test Position' has no readable DDI number; it is skipped",
                 "(54): warning ISOX6003: DD Entity 1 appears more than once; the first entry is used",
             ],
@@ -251,7 +251,7 @@ public sealed class DdiDictionaryTests
     {
         var result = await Load(Lf.With("CANBus Range: 0x00000000 - 0xFFFFFFFF", "CANBus Range: " + range));
 
-        Assert.Equal("DD Entity 3: the CANBus range '" + range + "' cannot be read; it is left empty", Assert.Single(result.Diagnostics).Message);
+        Assert.Equal("DD Entity 3: the value '" + range + "' of the field 'CANBus Range' cannot be read; it is left empty", Assert.Single(result.Diagnostics).Message);
         var flags = result.Dictionary.Find(new IsoDdi(3))!;
         Assert.Null(flags.RawMinimum);
         Assert.Null(flags.RawMaximum);
@@ -262,7 +262,7 @@ public sealed class DdiDictionaryTests
     {
         var result = await Load(Lf.With("Resolution: 0,01", "Resolution: NaN"));
 
-        Assert.Equal("DD Entity 1: the resolution 'NaN' cannot be read; it is left empty", Assert.Single(result.Diagnostics).Message);
+        Assert.Equal("DD Entity 1: the value 'NaN' of the field 'Resolution' cannot be read; it is left empty", Assert.Single(result.Diagnostics).Message);
         Assert.Null(result.Dictionary.Find(new IsoDdi(1))!.Resolution);
     }
 

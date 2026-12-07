@@ -244,7 +244,7 @@ internal sealed class DeviceElementTreeBuilder
             }
             else
             {
-                Report(IsoXmlDiagnostics.ObjectTypeMismatch, reference, reference.AttributeName("A"), Text(id), _deviceName, target.ElementCode, "DPD or DPT");
+                Report(IsoXmlDiagnostics.ObjectTypeMismatch, reference, reference.AttributeName("A"), Text(id), _deviceName, target.ElementCode, "DPD/DPT");
             }
         }
     }

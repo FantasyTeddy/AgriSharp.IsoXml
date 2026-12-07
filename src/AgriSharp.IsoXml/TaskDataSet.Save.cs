@@ -470,7 +470,7 @@ public sealed partial class TaskDataSet
             var location = ElementLocation.For(file.References[0], TaskDataFileName);
             if (file.IsMissing)
             {
-                fileDiagnostics.Add(Diagnostic.Create(IsoXmlDiagnostics.ExternalFileMissing, location, file.FileName, merge ? "left out of this save" : "kept"));
+                fileDiagnostics.Add(Diagnostic.Create(IsoXmlDiagnostics.ExternalFileMissing, location, file.FileName, merge ? FileOutcome.LeftOut : FileOutcome.Kept));
                 if (!merge)
                 {
                     _ = kept.Add(file);
@@ -478,27 +478,27 @@ public sealed partial class TaskDataSet
             }
             else if (file.UnreadableReason is { } reason)
             {
-                var fate = "left out of this save, as is its reference";
+                var fate = FileOutcome.LeftOut;
                 if (!merge && keepsUnavailable)
                 {
-                    fate = "kept unchanged";
+                    fate = FileOutcome.KeptUnchanged;
                 }
                 else if (!merge && file.RawContent is { } raw)
                 {
                     plan.ExternalFiles.Add((file, new MemoryStream(raw.Array!, raw.Offset, raw.Count, writable: false, publiclyVisible: true)));
-                    fate = "saved unchanged";
+                    fate = FileOutcome.SavedUnchanged;
                 }
                 else if (!merge && file.SourcePath is not null && ReferenceEquals(_source, _origin))
                 {
                     plan.CopiedFromSource.Add(file);
-                    fate = "saved unchanged";
+                    fate = FileOutcome.SavedUnchanged;
                 }
                 else if (!merge)
                 {
-                    fate = "left out of this save with its reference, as it could not be read at all";
+                    fate = FileOutcome.LeftOutUnreadable;
                 }
 
-                if (fate is "kept unchanged" or "saved unchanged")
+                if (fate is FileOutcome.KeptUnchanged or FileOutcome.SavedUnchanged)
                 {
                     _ = kept.Add(file);
                 }

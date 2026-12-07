@@ -208,7 +208,7 @@ internal static class IsobusNetExportParser
             }
             else
             {
-                diagnostics.Add(Diagnostic.Create(IsoXmlDiagnostics.DdiExportFieldUnreadable, Line(line), number, "device class", item));
+                diagnostics.Add(Diagnostic.Create(IsoXmlDiagnostics.DdiExportFieldUnreadable, Line(line), number, "Typically used by Device Classes", item));
             }
         }
 
@@ -228,7 +228,7 @@ internal static class IsobusNetExportParser
             return value;
         }
 
-        diagnostics.Add(Diagnostic.Create(IsoXmlDiagnostics.DdiExportFieldUnreadable, Line(line), number, "resolution", text));
+        diagnostics.Add(Diagnostic.Create(IsoXmlDiagnostics.DdiExportFieldUnreadable, Line(line), number, "Resolution", text));
         return null;
     }
 
@@ -251,7 +251,7 @@ internal static class IsobusNetExportParser
             return min;
         }
 
-        diagnostics.Add(Diagnostic.Create(IsoXmlDiagnostics.DdiExportFieldUnreadable, Line(line), number, "CANBus range", text));
+        diagnostics.Add(Diagnostic.Create(IsoXmlDiagnostics.DdiExportFieldUnreadable, Line(line), number, "CANBus Range", text));
         return null;
     }
 

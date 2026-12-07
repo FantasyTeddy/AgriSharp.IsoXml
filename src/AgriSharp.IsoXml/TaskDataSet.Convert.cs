@@ -124,7 +124,7 @@ public sealed partial class TaskDataSet
     {
         foreach (var file in _placement.Files.Where(f => !f.IsReadable))
         {
-            plan.Refuse(new DiagnosticLocation(file.FileName), $"The external file '{file.FileName}'", "it cannot be read, so its elements cannot be converted");
+            plan.Refuse(new DiagnosticLocation(file.FileName), $"The external file '{file.FileName}'", ConversionRefusal.ExternalFileUnreadable);
         }
 
         var removesLinkList = plan.Target < IsoVersion.V4 && (_linkList is not null || _linkListUnreadable is not null);
@@ -215,7 +215,7 @@ public sealed partial class TaskDataSet
             // The list could not be read: reported once, with its first point file.
             if (points.Failure is { } failure)
             {
-                plan.Refuse(failure.Location ?? plan.LocationOf(point), ElementLocation.Describe(point), failure.Reason);
+                plan.Refuse(failure.Location ?? plan.LocationOf(point), ElementLocation.Describe(point), ConversionRefusal.PointFileUnreadable, failure.Reason);
             }
 
             return;
@@ -231,14 +231,12 @@ public sealed partial class TaskDataSet
         if (newerTypes.Count > 0)
         {
             var types = string.Join(", ", newerTypes.Select(t => $"{t} ({IsoPointTypeConverter.Format(t)})"));
-            plan.Refuse(
-                point,
-                $"its point file '{fileName}' holds points of type {types}, which version {(int)plan.Target} does not define; replace it with points of a type it defines, or remove it");
+            plan.Refuse(point, ConversionRefusal.PointTypesNotInTarget, fileName, types);
         }
 
         if (points.Points.Any(p => p.Type is null))
         {
-            plan.Refuse(plan.LocationOf(point), $"A point of the point file '{fileName}'", "it has no type, which version 3 requires");
+            plan.Refuse(plan.LocationOf(point), $"A point of the point file '{fileName}'", ConversionRefusal.PointWithoutType);
         }
 
         // What the point that names the file holds besides its points: they replace it.

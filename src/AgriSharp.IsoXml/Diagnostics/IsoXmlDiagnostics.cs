@@ -8,6 +8,7 @@ namespace AgriSharp.IsoXml.Diagnostics;
 public static class IsoXmlDiagnostics
 {
     /// <summary>ISOX1001: an attribute value cannot be parsed as its type. The raw text is kept.</summary>
+    /// <remarks>Arguments: {0} the value as written, {1} the attribute, e.g. <c>IsoTask.Status (TSK.G)</c>, {2} the type expected, as text (a schema type name such as <c>unsignedShort</c>, or a description of the value).</remarks>
     public static DiagnosticDescriptor InvalidAttributeValue { get; } = new(
         "ISOX1001",
         "Invalid attribute value",
@@ -19,6 +20,7 @@ public static class IsoXmlDiagnostics
     /// ISOX1002: an enumeration value that the standard does not define. Reported where it is read, on every save and
     /// by <see cref="TaskDataSet.ValidateAsync"/>, also for a value set in code. The value is kept.
     /// </summary>
+    /// <remarks>Arguments: {0} the value as written, {1} the attribute, e.g. <c>IsoTask.Status (TSK.G)</c>.</remarks>
     public static DiagnosticDescriptor UndefinedEnumValue { get; } = new(
         "ISOX1002",
         "Undefined enumeration value",
@@ -27,6 +29,7 @@ public static class IsoXmlDiagnostics
         DiagnosticCategory.Structure);
 
     /// <summary>ISOX1003: an attribute that the standard does not define, e.g. proprietary data. It is preserved.</summary>
+    /// <remarks>Arguments: {0} the attribute's name as written, {1} the element code.</remarks>
     public static DiagnosticDescriptor UnknownAttribute { get; } = new(
         "ISOX1003",
         "Unknown attribute",
@@ -35,6 +38,7 @@ public static class IsoXmlDiagnostics
         DiagnosticCategory.Structure);
 
     /// <summary>ISOX1004: an element that the standard does not define here, e.g. proprietary data. It is preserved.</summary>
+    /// <remarks>Arguments: {0} the element's name as written, {1} the code of the element it is in.</remarks>
     public static DiagnosticDescriptor UnknownElement { get; } = new(
         "ISOX1004",
         "Unknown element",
@@ -43,6 +47,7 @@ public static class IsoXmlDiagnostics
         DiagnosticCategory.Structure);
 
     /// <summary>ISOX1005: a required attribute has no value.</summary>
+    /// <remarks>Arguments: {0} the attribute, e.g. <c>IsoTask.Status (TSK.G)</c>.</remarks>
     public static DiagnosticDescriptor MissingRequiredAttribute { get; } = new(
         "ISOX1005",
         "Missing required attribute",
@@ -51,6 +56,7 @@ public static class IsoXmlDiagnostics
         DiagnosticCategory.Structure);
 
     /// <summary>ISOX1006: an element, attribute or value does not exist in the target version.</summary>
+    /// <remarks>Arguments: {0} what is not defined (an element, attribute or value, as text), {1} the version, {2} the version that introduced it.</remarks>
     public static DiagnosticDescriptor NotDefinedInVersion { get; } = new(
         "ISOX1006",
         "Not defined in this version",
@@ -63,6 +69,7 @@ public static class IsoXmlDiagnostics
     /// binary point file that holds it. Reported by
     /// <see cref="TaskDataSet.ReadPointsAsync"/>, which leaves the point out.
     /// </summary>
+    /// <remarks>Arguments: {0} the point (code and ID), {1} the value it lacks: <see cref="Model.PointFileFields.Latitude"/> or <see cref="Model.PointFileFields.Longitude"/>.</remarks>
     public static DiagnosticDescriptor PointWithoutPosition { get; } = new(
         "ISOX1007",
         "Point without position",
@@ -75,6 +82,7 @@ public static class IsoXmlDiagnostics
     /// Reported by <see cref="TaskDataSet.ReadPointsAsync"/>, which leaves the point and the points of its file out, and by
     /// <see cref="TaskDataSet.ValidateAsync"/> for the rings of polygons.
     /// </summary>
+    /// <remarks>Arguments: {0} the point (code and ID), {1} the name of the point file.</remarks>
     public static DiagnosticDescriptor PointFileLayoutUnknown { get; } = new(
         "ISOX1008",
         "Point file layout unknown",
@@ -83,6 +91,7 @@ public static class IsoXmlDiagnostics
         DiagnosticCategory.Structure);
 
     /// <summary>ISOX1009: a value does not exist any more in the target version.</summary>
+    /// <remarks>Arguments: {0} what is not defined (an element, attribute or value, as text), {1} the version, {2} the last version that defines it.</remarks>
     public static DiagnosticDescriptor RemovedInVersion { get; } = new(
         "ISOX1009",
         "Removed in this version",
@@ -98,6 +107,7 @@ public static class IsoXmlDiagnostics
     /// as not defined in the version on save. Reported when loading, on every save and by
     /// <see cref="TaskDataSet.ValidateAsync"/>; the value is kept and written.
     /// </summary>
+    /// <remarks>Arguments: {0} the attribute, e.g. <c>IsoTask.Status (TSK.G)</c>, {1} the value, {2} and {3} the smallest and largest value allowed, {4} the unit in parentheses after a space, or empty.</remarks>
     public static DiagnosticDescriptor ValueOutOfRange { get; } = new(
         "ISOX1010",
         "Value out of range",
@@ -109,6 +119,7 @@ public static class IsoXmlDiagnostics
     /// ISOX1011: a text is longer than the schema allows, counted in characters. Reported when loading, on every save
     /// and by <see cref="TaskDataSet.ValidateAsync"/>; the text is kept and written.
     /// </summary>
+    /// <remarks>Arguments: {0} the attribute, e.g. <c>IsoTask.Status (TSK.G)</c>, {1} the number of characters, {2} the most allowed.</remarks>
     public static DiagnosticDescriptor TextTooLong { get; } = new(
         "ISOX1011",
         "Text too long",
@@ -122,6 +133,7 @@ public static class IsoXmlDiagnostics
     /// the schema does. Reported when loading, on every save and by <see cref="TaskDataSet.ValidateAsync"/>; the value is
     /// kept and written.
     /// </summary>
+    /// <remarks>Arguments: {0} the attribute, e.g. <c>IsoTask.Status (TSK.G)</c>, {1} the value, {2} the schema's pattern.</remarks>
     public static DiagnosticDescriptor PatternMismatch { get; } = new(
         "ISOX1012",
         "Value does not match pattern",
@@ -134,6 +146,7 @@ public static class IsoXmlDiagnostics
     /// string without points (version 3 needs two). Reported when loading, on every save and by
     /// <see cref="TaskDataSet.ValidateAsync"/>; the children are kept and written.
     /// </summary>
+    /// <remarks>Arguments: {0} the element code, {1} the number of children, {2} their code, {3} the limit broken (<see cref="ChildCountLimit"/>), {4} the version, {5} the limit.</remarks>
     public static DiagnosticDescriptor ChildCount { get; } = new(
         "ISOX1013",
         "Child element count",
@@ -146,6 +159,7 @@ public static class IsoXmlDiagnostics
     /// on every save, also for references into an external file that is missing or cannot be read: its elements are not
     /// part of the set, even where the file itself is kept.
     /// </summary>
+    /// <remarks>Arguments: {0} the attribute, e.g. <c>IsoTask.Status (TSK.G)</c>, {1} the ID referenced.</remarks>
     public static DiagnosticDescriptor UnresolvedReference { get; } = new(
         "ISOX2001",
         "Unresolved reference",
@@ -159,6 +173,7 @@ public static class IsoXmlDiagnostics
     /// <see cref="SaveOptions.Normalize"/>, <c>CTR1</c> and <c>CTR01</c> are the same ID, and a reference to the later
     /// element is read back as one to the first.
     /// </summary>
+    /// <remarks>Arguments: {0} the ID.</remarks>
     public static DiagnosticDescriptor DuplicateId { get; } = new(
         "ISOX2002",
         "Duplicate ID",
@@ -170,6 +185,7 @@ public static class IsoXmlDiagnostics
     /// ISOX2003: a reference points to an element of the wrong type. Reported when loading, on every save and by
     /// <see cref="TaskDataSet.ValidateAsync"/>.
     /// </summary>
+    /// <remarks>Arguments: {0} the attribute, e.g. <c>IsoTask.Status (TSK.G)</c>, {1} the ID referenced, {2} the code of the element that has it, {3} the code expected.</remarks>
     public static DiagnosticDescriptor ReferenceTypeMismatch { get; } = new(
         "ISOX2003",
         "Reference to wrong element type",
@@ -181,6 +197,7 @@ public static class IsoXmlDiagnostics
     /// ISOX2004: a reference points to an element that has no ID yet. Reported on save and by
     /// <see cref="TaskDataSet.ValidateAsync"/>; nothing is written for it.
     /// </summary>
+    /// <remarks>Arguments: {0} the attribute, e.g. <c>IsoTask.Status (TSK.G)</c>.</remarks>
     public static DiagnosticDescriptor ReferenceTargetWithoutId { get; } = new(
         "ISOX2004",
         "Referenced element has no ID",
@@ -193,6 +210,7 @@ public static class IsoXmlDiagnostics
     /// when loading, by <see cref="TaskDataSet.ValidateAsync"/> and on every save without
     /// <see cref="SaveOptions.Normalize"/> (which makes them one ID, ISOX2002).
     /// </summary>
+    /// <remarks>Arguments: {0} and {1} the two IDs; references resolve to {1}.</remarks>
     public static DiagnosticDescriptor IdsDifferOnlyInSpelling { get; } = new(
         "ISOX2005",
         "IDs differ only in spelling",
@@ -206,6 +224,7 @@ public static class IsoXmlDiagnostics
     /// <see cref="TaskDataSet.ValidateAsync"/> and on every save without <see cref="SaveOptions.Normalize"/>, which writes
     /// the target's spelling.
     /// </summary>
+    /// <remarks>Arguments: {0} the attribute, e.g. <c>IsoTask.Status (TSK.G)</c>, {1} the ID as written, {2} the ID it matches.</remarks>
     public static DiagnosticDescriptor ReferenceMatchedNumerically { get; } = new(
         "ISOX2006",
         "Reference matches only numerically",
@@ -217,6 +236,7 @@ public static class IsoXmlDiagnostics
     /// ISOX2007: a reference by object ID within a device points to an object that does not exist. Reported by
     /// <see cref="Model.IsoDevice.GetElementTree"/>.
     /// </summary>
+    /// <remarks>Arguments: {0} the attribute, e.g. <c>IsoTask.Status (TSK.G)</c>, {1} the object ID, {2} the device (code and ID).</remarks>
     public static DiagnosticDescriptor UnresolvedObjectId { get; } = new(
         "ISOX2007",
         "Unresolved object ID",
@@ -228,6 +248,7 @@ public static class IsoXmlDiagnostics
     /// ISOX2008: a reference by object ID within a device points to an object of the wrong type. Reported by
     /// <see cref="Model.IsoDevice.GetElementTree"/>.
     /// </summary>
+    /// <remarks>Arguments: {0} the attribute, e.g. <c>IsoTask.Status (TSK.G)</c>, {1} the object ID, {2} the device (code and ID), {3} the code of the object found, {4} the code expected (several separated by <c>/</c>).</remarks>
     public static DiagnosticDescriptor ObjectTypeMismatch { get; } = new(
         "ISOX2008",
         "Reference to wrong object type",
@@ -240,6 +261,7 @@ public static class IsoXmlDiagnostics
     /// order device elements, properties, process data, value presentations. Reported by
     /// <see cref="Model.IsoDevice.GetElementTree"/>.
     /// </summary>
+    /// <remarks>Arguments: {0} the object ID, {1} the device (code and ID).</remarks>
     public static DiagnosticDescriptor DuplicateObjectId { get; } = new(
         "ISOX2009",
         "Duplicate object ID",
@@ -251,6 +273,7 @@ public static class IsoXmlDiagnostics
     /// ISOX2010: device elements whose parents form a cycle; reported once per cycle, at the element where the tree
     /// cuts it. Reported by <see cref="Model.IsoDevice.GetElementTree"/>.
     /// </summary>
+    /// <remarks>Arguments: {0} the device element (code and ID), {1} the device (code and ID).</remarks>
     public static DiagnosticDescriptor DeviceElementCycle { get; } = new(
         "ISOX2010",
         "Device element cycle",
@@ -262,6 +285,7 @@ public static class IsoXmlDiagnostics
     /// ISOX2011: cells of a grid of type 1 name a treatment zone code that no zone of the task has; reported once per
     /// code. Reported by <see cref="TaskDataSet.ReadGridCellsAsync"/>.
     /// </summary>
+    /// <remarks>Arguments: {0} the number of cells, {1} the zone code, {2} the task (code and ID), {3} and {4} the row and column of the first cell.</remarks>
     public static DiagnosticDescriptor GridCellZoneMissing { get; } = new(
         "ISOX2011",
         "Grid cell names a missing treatment zone",
@@ -275,6 +299,7 @@ public static class IsoXmlDiagnostics
     /// <see cref="TaskDataSet.ReadGridCellsAsync"/>, and by <see cref="TaskDataSet.ValidateAsync"/> for tasks with grids; saving
     /// does not report it.
     /// </summary>
+    /// <remarks>Arguments: {0} the zone code, {1} the task (code and ID).</remarks>
     public static DiagnosticDescriptor DuplicateTreatmentZoneCode { get; } = new(
         "ISOX2012",
         "Duplicate treatment zone code",
@@ -288,6 +313,7 @@ public static class IsoXmlDiagnostics
     /// with the same ID. Reported on save and by <see cref="TaskDataSet.ValidateAsync"/>; add the element to the set or
     /// change the reference.
     /// </summary>
+    /// <remarks>Arguments: {0} the attribute, e.g. <c>IsoTask.Status (TSK.G)</c>, {1} the code of the element referenced, {2} the ID written.</remarks>
     public static DiagnosticDescriptor ReferenceOutsideSet { get; } = new(
         "ISOX2013",
         "Reference to an element outside the set",
@@ -301,6 +327,7 @@ public static class IsoXmlDiagnostics
     /// after them are not read. Reported by <see cref="TaskDataSet.ValidateAsync"/>, at the grid; reading the cells refuses a
     /// file that is too short and reports one that is too long (<see cref="GridFileTooLong"/>, at the file).
     /// </summary>
+    /// <remarks>Arguments: {0} the grid file, {1} its length in bytes, {2} the rows, {3} the columns, {4} the bytes of a cell, {5} the length they need.</remarks>
     public static DiagnosticDescriptor GridFileSizeMismatch { get; } = new(
         "ISOX3001",
         "Grid file size differs from layout",
@@ -315,7 +342,7 @@ public static class IsoXmlDiagnostics
     /// cells refuses a grid of type 2 and reports the zones a grid of type 1 names (<see cref="GridCellZoneMissing"/>). A
     /// zone code that several zones have is <see cref="DuplicateTreatmentZoneCode"/>.
     /// </summary>
-    /// <remarks>Arguments: {0} the grid and its task, {1} the grid type, {2} what is missing.</remarks>
+    /// <remarks>Arguments: {0} the grid and its task (codes and ID), {1} the grid type, {2} the problem (<see cref="GridZoneProblem"/>), {3} the zone code, or <see langword="null"/> if the grid names none.</remarks>
     public static DiagnosticDescriptor GridZoneUnusable { get; } = new(
         "ISOX3002",
         "Grid zone unusable",
@@ -329,6 +356,7 @@ public static class IsoXmlDiagnostics
     /// encloses no area. Reported by <see cref="TaskDataSet.ReadRegionAsync"/>, which keeps the ring, and by
     /// <see cref="TaskDataSet.ValidateAsync"/> for the rings of every polygon.
     /// </summary>
+    /// <remarks>Arguments: {0} the line string (code and ID), {1} the number of different positions.</remarks>
     public static DiagnosticDescriptor RingTooFewPositions { get; } = new(
         "ISOX3003",
         "Ring of too few positions",
@@ -377,6 +405,7 @@ public static class IsoXmlDiagnostics
     /// ISOX5001: an XML file is not encoded as UTF-8, which the standard requires. It is read with the
     /// encoding it declares (or with <see cref="LoadOptions.Encoding"/>) and written as UTF-8.
     /// </summary>
+    /// <remarks>Arguments: {0} the name of the encoding.</remarks>
     public static DiagnosticDescriptor NonUtf8Encoding { get; } = new(
         "ISOX5001",
         "Not encoded as UTF-8",
@@ -385,6 +414,7 @@ public static class IsoXmlDiagnostics
         DiagnosticCategory.Files);
 
     /// <summary>ISOX5002: the source contains more than one <c>TASKDATA.XML</c>; the one closest to the root is used.</summary>
+    /// <remarks>Arguments: {0} the number of files, {1} the path of the one used.</remarks>
     public static DiagnosticDescriptor MultipleTaskDataFiles { get; } = new(
         "ISOX5002",
         "More than one TASKDATA.XML",
@@ -396,6 +426,7 @@ public static class IsoXmlDiagnostics
     /// ISOX5003: a folder next to <c>TASKDATA.XML</c>. Files the standard references are always next to
     /// <c>TASKDATA.XML</c>, so subfolders are not part of the set and are not saved with it.
     /// </summary>
+    /// <remarks>Arguments: {0} the folder's path.</remarks>
     public static DiagnosticDescriptor SubfolderNotPartOfSet { get; } = new(
         "ISOX5003",
         "Subfolder is not part of the set",
@@ -409,6 +440,7 @@ public static class IsoXmlDiagnostics
     /// (<see cref="UnavailableFileKept"/>). Give it new content or remove it with <see cref="TaskDataSet.Files"/> to
     /// resolve this. Reported when loading, on every save and by <see cref="TaskDataSet.ValidateAsync"/>.
     /// </summary>
+    /// <remarks>Arguments: {0} the file's path, {1} why, as text (<see cref="TaskDataSetFile.UnavailableReason"/>).</remarks>
     public static DiagnosticDescriptor FileUnavailable { get; } = new(
         "ISOX5004",
         "File not available",
@@ -420,6 +452,7 @@ public static class IsoXmlDiagnostics
     /// ISOX5005: two files next to <c>TASKDATA.XML</c> have names that differ only in case. File names in task
     /// data are matched ignoring case, so only the first is part of the set.
     /// </summary>
+    /// <remarks>Arguments: {0} the file's path, {1} the path of the file that is part of the set.</remarks>
     public static DiagnosticDescriptor FileNamesDifferOnlyInCase { get; } = new(
         "ISOX5005",
         "File names differ only in case",
@@ -432,6 +465,7 @@ public static class IsoXmlDiagnostics
     /// guessed: each invalid place is replaced by U+FFFD, which a save writes permanently, so every save of the
     /// set reports this again. Set <see cref="LoadOptions.Encoding"/> if the file's real encoding is known.
     /// </summary>
+    /// <remarks>Arguments: {0} the file's path, {1} the number of places, {2} the byte offset of the first.</remarks>
     public static DiagnosticDescriptor InvalidUtf8 { get; } = new(
         "ISOX5006",
         "Not valid UTF-8",
@@ -445,6 +479,7 @@ public static class IsoXmlDiagnostics
     /// sequences, which text in an 8-bit encoding practically never does. It is most likely damaged UTF-8, and
     /// its accented letters may now be garbled.
     /// </summary>
+    /// <remarks>Arguments: {0} the file's path, {1} the byte offset of the first invalid byte, {2} the name of the encoding used.</remarks>
     public static DiagnosticDescriptor DamagedUtf8ReadWithEncoding { get; } = new(
         "ISOX5007",
         "Damaged UTF-8 read with the given encoding",
@@ -457,6 +492,7 @@ public static class IsoXmlDiagnostics
     /// it does not reference. They are not part of the set (only the files of its TimeLogs, grids and attached files
     /// are), so saving the set elsewhere leaves them behind. Load the folder to include them.
     /// </summary>
+    /// <remarks>Arguments: {0} the number of files, {1} the path of the XML file.</remarks>
     public static DiagnosticDescriptor FilesNextToSingleTaskData { get; } = new(
         "ISOX5008",
         "Files next to a single TASKDATA.XML are not part of the set",
@@ -468,6 +504,7 @@ public static class IsoXmlDiagnostics
     /// ISOX5010: the set is saved as a single XML file, but it has other files, e.g. binary log data or the link list.
     /// They are not written, so the saved set is incomplete. Save as a folder or zip file to keep them.
     /// </summary>
+    /// <remarks>Arguments: {0} the number of files.</remarks>
     public static DiagnosticDescriptor FilesNotSavedWithXml { get; } = new(
         "ISOX5010",
         "Files not saved with a single XML file",
@@ -480,6 +517,7 @@ public static class IsoXmlDiagnostics
     /// the set is saved over the folder or zip file it was loaded from. Nothing is lost, but the file is still not part
     /// of the set. Remove it with <see cref="TaskDataSetFiles.Remove"/> to delete it there.
     /// </summary>
+    /// <remarks>Arguments: {0} the file's path, {1} why, as text (<see cref="TaskDataSetFile.UnavailableReason"/>).</remarks>
     public static DiagnosticDescriptor UnavailableFileKept { get; } = new(
         "ISOX5011",
         "Unavailable file kept unchanged",
@@ -492,6 +530,7 @@ public static class IsoXmlDiagnostics
     /// the new set does not contain, or a file removed from the set with <see cref="TaskDataSetFiles.Remove"/>. The set
     /// is saved; the leftover file will be read as part of it when the folder is loaded, so remove it.
     /// </summary>
+    /// <remarks>Arguments: {0} the file's name, {1} why, as the system gives it.</remarks>
     public static DiagnosticDescriptor LeftoverFileNotRemoved { get; } = new(
         "ISOX5012",
         "Leftover file not removed",
@@ -504,6 +543,7 @@ public static class IsoXmlDiagnostics
     /// missing. Reported when loading, on every save and by <see cref="TaskDataSet.ValidateAsync"/>, since the saved set is
     /// incomplete. Add the file with <see cref="TaskDataSetFiles.Set(string, byte[])"/>, or remove the element.
     /// </summary>
+    /// <remarks>Arguments: {0} the element (code and ID), {1} the file name, {2} what to do (<see cref="MissingFileRemedy"/>), {3} why the name cannot be used, as text, or <see langword="null"/>.</remarks>
     public static DiagnosticDescriptor ReferencedFileMissing { get; } = new(
         "ISOX5013",
         "Referenced file missing",
@@ -516,6 +556,7 @@ public static class IsoXmlDiagnostics
     /// replaced. Reported when loading and by <see cref="TaskDataSet.ValidateAsync"/>. Saving sets the stated length to the
     /// actual one, unless it is longer than an attribute can state.
     /// </summary>
+    /// <remarks>Arguments: {0} the element (code and ID), {1} the length it states, {2} the file's path, {3} the file's length.</remarks>
     public static DiagnosticDescriptor FileLengthMismatch { get; } = new(
         "ISOX5014",
         "Stated file length differs",
@@ -530,6 +571,7 @@ public static class IsoXmlDiagnostics
     /// (<see cref="ExternalFilesMode.Merge"/>, or a single XML file). Remove the reference with
     /// <see cref="TaskDataSet.RemoveExternalFile"/>.
     /// </summary>
+    /// <remarks>Arguments: {0} the file name, {1} what happens to the reference (<see cref="FileOutcome"/>).</remarks>
     public static DiagnosticDescriptor ExternalFileMissing { get; } = new(
         "ISOX5015",
         "External file missing",
@@ -545,6 +587,7 @@ public static class IsoXmlDiagnostics
     /// save that merges the set into <c>TASKDATA.XML</c> leaves out the file and its reference. Remove it with
     /// <see cref="TaskDataSet.RemoveExternalFile"/>.
     /// </summary>
+    /// <remarks>Arguments: {0} the file name, {1} why, as the system or the reader gives it, {2} what happens to the file (<see cref="FileOutcome"/>); a reference to a file left out of a save is left out too.</remarks>
     public static DiagnosticDescriptor ExternalFileUnreadable { get; } = new(
         "ISOX5016",
         "External file unreadable",
@@ -556,6 +599,7 @@ public static class IsoXmlDiagnostics
     /// ISOX5018: an external file reference (<c>XFR</c>) gives a name that is not an external file name (a type code
     /// such as <c>TSK</c> and five digits). No file is read for it, and the reference is kept as it is.
     /// </summary>
+    /// <remarks>Arguments: {0} the name as written.</remarks>
     public static DiagnosticDescriptor InvalidExternalFileName { get; } = new(
         "ISOX5018",
         "Invalid external file name",
@@ -564,6 +608,7 @@ public static class IsoXmlDiagnostics
         DiagnosticCategory.Files);
 
     /// <summary>ISOX5017: <c>TASKDATA.XML</c> references the same external file more than once; it is read once.</summary>
+    /// <remarks>Arguments: {0} the file name.</remarks>
     public static DiagnosticDescriptor DuplicateExternalFileReference { get; } = new(
         "ISOX5017",
         "External file referenced again",
@@ -576,6 +621,7 @@ public static class IsoXmlDiagnostics
     /// a second PTN. It is ignored; the records are read without it. The schema allows two PTN elements without saying
     /// how a second one applies; as isoxml-go and ADAPT's ISOv4Plugin do, only the first is used.
     /// </summary>
+    /// <remarks>Arguments: {0} the header file, {1} what is ignored, as text (an attribute or element with its value as written, the path of a further PTN, or the DLVs from the first a record cannot refer to), {2} why (<see cref="TimeLogHeaderIssue"/>), {3} the number of values a record can refer to, for <see cref="TimeLogHeaderIssue.BeyondMaximumValues"/>, else <see langword="null"/>.</remarks>
     public static DiagnosticDescriptor TimeLogHeaderValueIgnored { get; } = new(
         "ISOX5019",
         "TimeLog header value ignored",
@@ -588,6 +634,7 @@ public static class IsoXmlDiagnostics
     /// hexadecimal digits. The DLV keeps its index, so the other values are read correctly; this value lacks the
     /// attribute.
     /// </summary>
+    /// <remarks>Arguments: {0} the header file, {1} the index of the DLV, {2} the attribute, {3} the value as written.</remarks>
     public static DiagnosticDescriptor InvalidTimeLogValueDefinition { get; } = new(
         "ISOX5020",
         "Invalid TimeLog value definition",
@@ -599,6 +646,7 @@ public static class IsoXmlDiagnostics
     /// ISOX5021: in a TimeLog's binary file, damaged bytes were skipped before records (see
     /// <see cref="TimeLogs.TimeLogIssue.SkippedBytes"/>). Reported once per reading, for all such records.
     /// </summary>
+    /// <remarks>Arguments: {0} the TimeLog, {1} the number of records, {2} the number of bytes skipped, {3} the byte offset of the first record.</remarks>
     public static DiagnosticDescriptor TimeLogBytesSkipped { get; } = new(
         "ISOX5021",
         "TimeLog bytes skipped",
@@ -610,6 +658,7 @@ public static class IsoXmlDiagnostics
     /// ISOX5022: in a TimeLog's binary file, records have the same time as the record before them (see
     /// <see cref="TimeLogs.TimeLogIssue.SameTime"/>). Reported once per reading, for all such records.
     /// </summary>
+    /// <remarks>Arguments: {0} the TimeLog, {1} the number of records, {2} the byte offset of the first.</remarks>
     public static DiagnosticDescriptor TimeLogSameTime { get; } = new(
         "ISOX5022",
         "TimeLog records with the same time",
@@ -621,6 +670,7 @@ public static class IsoXmlDiagnostics
     /// ISOX5023: in a TimeLog's binary file, records have an earlier time than the record before them, on the same day
     /// (see <see cref="TimeLogs.TimeLogIssue.EarlierTime"/>). Reported once per reading, for all such records.
     /// </summary>
+    /// <remarks>Arguments: {0} the TimeLog, {1} the number of records, {2} the byte offset of the first.</remarks>
     public static DiagnosticDescriptor TimeLogEarlierTime { get; } = new(
         "ISOX5023",
         "TimeLog records with an earlier time",
@@ -631,6 +681,7 @@ public static class IsoXmlDiagnostics
     /// <summary>
     /// ISOX5024: a TimeLog's binary file ends inside a record (see <see cref="TimeLogs.TimeLogIssue.Truncated"/>).
     /// </summary>
+    /// <remarks>Arguments: {0} the TimeLog, {1} the byte offset of the record.</remarks>
     public static DiagnosticDescriptor TimeLogTruncated { get; } = new(
         "ISOX5024",
         "TimeLog truncated",
@@ -642,6 +693,7 @@ public static class IsoXmlDiagnostics
     /// ISOX5025: in a TimeLog's binary file, records refer to values the header does not define (see
     /// <see cref="TimeLogs.TimeLogIssue.InvalidValueIndex"/>). Reported once per reading, for all such records.
     /// </summary>
+    /// <remarks>Arguments: {0} the TimeLog, {1} the number of records, {2} the byte offset of the first.</remarks>
     public static DiagnosticDescriptor TimeLogInvalidValueIndex { get; } = new(
         "ISOX5025",
         "TimeLog value index not in the header",
@@ -653,6 +705,7 @@ public static class IsoXmlDiagnostics
     /// ISOX5026: the end of a TimeLog's binary file holds no readable record (see
     /// <see cref="TimeLogs.TimeLogReader.UnreadBytes"/>).
     /// </summary>
+    /// <remarks>Arguments: {0} the TimeLog, {1} the number of bytes.</remarks>
     public static DiagnosticDescriptor TimeLogUnreadBytes { get; } = new(
         "ISOX5026",
         "TimeLog end not read",
@@ -664,6 +717,7 @@ public static class IsoXmlDiagnostics
     /// ISOX5027: a grid's binary file is longer than its rows × columns × cell size; the cells are read, the bytes
     /// after them are not. Reported by <see cref="TaskDataSet.ReadGridCellsAsync"/>.
     /// </summary>
+    /// <remarks>Arguments: {0} the grid file, {1} its length in bytes, {2} the rows, {3} the columns, {4} the bytes of a cell, {5} the length they need, {6} the bytes not read.</remarks>
     public static DiagnosticDescriptor GridFileTooLong { get; } = new(
         "ISOX5027",
         "Grid file too long",
@@ -676,6 +730,7 @@ public static class IsoXmlDiagnostics
     /// Reported by <see cref="TaskDataSet.ReadPointsAsync"/> and <see cref="TaskDataSet.ReadPointFileAsync"/>, and by
     /// <see cref="TaskDataSet.ValidateAsync"/> for the rings of polygons.
     /// </summary>
+    /// <remarks>Arguments: {0} the point file, {1} its length in bytes, {2} the bytes of a point, {3} the bytes not read.</remarks>
     public static DiagnosticDescriptor PointFileTruncated { get; } = new(
         "ISOX5028",
         "Point file ends within a point",
@@ -690,10 +745,11 @@ public static class IsoXmlDiagnostics
     /// <see cref="TaskDataSet.ReadPointsAsync"/> and <see cref="TaskDataSet.ReadPointFileAsync"/>, and by
     /// <see cref="TaskDataSet.ValidateAsync"/> for the rings of polygons.
     /// </summary>
+    /// <remarks>Arguments: {0} the point file, {1} the number of points, {2} the value (<see cref="Model.PointFileFields"/>), {3} the index of the first point, {4} and {5} the smallest and largest value allowed.</remarks>
     public static DiagnosticDescriptor PointFileValueOutOfRange { get; } = new(
         "ISOX5029",
         "Point file value out of range",
-        "In the point file '{0}', {1} points hold a value outside the schema's range (the {2}); the values are kept as read; the first is the point at index {3} of the points read",
+        "In the point file '{0}', {1} points hold a value outside the schema's range (the {2} must be from {4} to {5}); the values are kept as read; the first is the point at index {3} of the points read",
         DiagnosticSeverity.Warning,
         DiagnosticCategory.Files);
 
@@ -705,6 +761,7 @@ public static class IsoXmlDiagnostics
     /// it out, until <see cref="TaskDataSet.LinkList"/> is set: to a new link list, which replaces it, or to
     /// <see langword="null"/>, which removes it.
     /// </summary>
+    /// <remarks>Arguments: {0} the link list's path, {1} why, as the system or the reader gives it, {2} what happens to the file (<see cref="FileOutcome"/>).</remarks>
     public static DiagnosticDescriptor LinkListUnreadable { get; } = new(
         "ISOX5030",
         "Link list unreadable",
@@ -731,10 +788,11 @@ public static class IsoXmlDiagnostics
     /// ISOX6001: a field of a DDI export entry cannot be read; it is left empty. Reported by
     /// <see cref="DataDictionary.DdiDictionary.LoadIsobusNetExportAsync"/>.
     /// </summary>
+    /// <remarks>Arguments: {0} the DDI, {1} the field as the export names it, {2} the text.</remarks>
     public static DiagnosticDescriptor DdiExportFieldUnreadable { get; } = new(
         "ISOX6001",
         "DDI export field unreadable",
-        "DD Entity {0}: the {1} '{2}' cannot be read; it is left empty",
+        "DD Entity {0}: the value '{2}' of the field '{1}' cannot be read; it is left empty",
         DiagnosticSeverity.Warning,
         DiagnosticCategory.DataDictionary);
 
@@ -742,6 +800,7 @@ public static class IsoXmlDiagnostics
     /// ISOX6002: an entry of a DDI export has no readable DDI number; it is skipped. Reported by
     /// <see cref="DataDictionary.DdiDictionary.LoadIsobusNetExportAsync"/>.
     /// </summary>
+    /// <remarks>Arguments: {0} the entry's first line.</remarks>
     public static DiagnosticDescriptor DdiExportEntryUnreadable { get; } = new(
         "ISOX6002",
         "DDI export entry unreadable",
@@ -753,6 +812,7 @@ public static class IsoXmlDiagnostics
     /// ISOX6003: a DDI appears more than once in a DDI export; the first entry is used. Reported by
     /// <see cref="DataDictionary.DdiDictionary.LoadIsobusNetExportAsync"/>.
     /// </summary>
+    /// <remarks>Arguments: {0} the DDI.</remarks>
     public static DiagnosticDescriptor DdiExportDuplicateEntry { get; } = new(
         "ISOX6003",
         "Duplicate DDI export entry",
@@ -765,6 +825,7 @@ public static class IsoXmlDiagnostics
     /// it on are left empty, since their text cannot be told apart. Reported by
     /// <see cref="DataDictionary.DdiDictionary.LoadIsobusNetExportAsync"/>.
     /// </summary>
+    /// <remarks>Arguments: {0} the DDI, {1} the field missing, {2} the first field left empty.</remarks>
     public static DiagnosticDescriptor DdiExportFieldMissing { get; } = new(
         "ISOX6004",
         "DDI export field missing",
@@ -778,6 +839,7 @@ public static class IsoXmlDiagnostics
     /// <see cref="TaskDataSet.ConvertAsync"/> once per kind, at the first element, with their number; with
     /// <see cref="ConversionOptions.Strict"/> the conversion is refused instead.
     /// </summary>
+    /// <remarks>Arguments: {0} what is removed, as text (an element, attribute or file, with an ID, or a count when it is removed from several), {1} the target version.</remarks>
     public static DiagnosticDescriptor RemovedByConversion { get; } = new(
         "ISOX7001",
         "Removed by conversion",
@@ -791,6 +853,7 @@ public static class IsoXmlDiagnostics
     /// <see cref="TaskDataSet.ConvertAsync"/> once per attribute and value, at the first element, with their number;
     /// with <see cref="ConversionOptions.Strict"/> the conversion is refused instead.
     /// </summary>
+    /// <remarks>Arguments: {0} the attribute (with the element's ID, or a count), {1} the value, {2} the target version, {3} the value it becomes.</remarks>
     public static DiagnosticDescriptor ValueChangedByConversion { get; } = new(
         "ISOX7002",
         "Value changed by conversion",
@@ -803,6 +866,7 @@ public static class IsoXmlDiagnostics
     /// conversion does not choose another value: it is refused, and nothing changes. Set a value the target version
     /// defines, or remove the element, and convert again. Reported by <see cref="TaskDataSet.ConvertAsync"/>.
     /// </summary>
+    /// <remarks>Arguments: {0} the attribute and the element's ID, {1} the value, {2} the target version.</remarks>
     public static DiagnosticDescriptor ValueNotInTargetVersion { get; } = new(
         "ISOX7003",
         "Value not defined in the target version",
@@ -815,6 +879,7 @@ public static class IsoXmlDiagnostics
     /// allocation stamp with two positions, a structure label longer than version 3 allows, a point file holding points
     /// of a type version 3 does not define, or an external file that cannot be read. The conversion is refused, and nothing changes. Reported by <see cref="TaskDataSet.ConvertAsync"/>.
     /// </summary>
+    /// <remarks>Arguments: {0} what cannot be converted, as text, {1} the target version, {2} why (<see cref="ConversionRefusal"/>), {3} to {6} the values it names, <see langword="null"/> where it names fewer.</remarks>
     public static DiagnosticDescriptor CannotBeConverted { get; } = new(
         "ISOX7004",
         "Cannot be converted",
@@ -827,6 +892,7 @@ public static class IsoXmlDiagnostics
     /// task data and removes the files. Reported by <see cref="TaskDataSet.ConvertAsync"/> once, at the first point
     /// file, with the number of points of all point files.
     /// </summary>
+    /// <remarks>Arguments: {0} the points and files, as text.</remarks>
     public static DiagnosticDescriptor PointFileInlined { get; } = new(
         "ISOX7005",
         "Point file written inline",
@@ -840,6 +906,7 @@ public static class IsoXmlDiagnostics
     /// <see cref="ConversionOptions.Strict"/> allows it. Reported by <see cref="TaskDataSet.ConvertAsync"/> once, at the
     /// task data file, with the number of coordinates in all files of the set.
     /// </summary>
+    /// <remarks>Arguments: {0} the number of coordinates.</remarks>
     public static DiagnosticDescriptor CoordinatesRounded { get; } = new(
         "ISOX7006",
         "Coordinates rounded",

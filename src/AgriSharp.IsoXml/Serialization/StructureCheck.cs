@@ -69,11 +69,11 @@ internal static class StructureCheck
     {
         if (count < min)
         {
-            report.Report(e, IsoXmlDiagnostics.ChildCount, e.ElementCode, count, childCode, "at least " + min.ToString(CultureInfo.InvariantCulture), (int)report.Version);
+            report.Report(e, IsoXmlDiagnostics.ChildCount, e.ElementCode, count, childCode, ChildCountLimit.AtLeast, (int)report.Version, min);
         }
         else if (max >= 0 && count > max)
         {
-            report.Report(e, IsoXmlDiagnostics.ChildCount, e.ElementCode, count, childCode, "at most " + max.ToString(CultureInfo.InvariantCulture), (int)report.Version);
+            report.Report(e, IsoXmlDiagnostics.ChildCount, e.ElementCode, count, childCode, ChildCountLimit.AtMost, (int)report.Version, max);
         }
     }
 

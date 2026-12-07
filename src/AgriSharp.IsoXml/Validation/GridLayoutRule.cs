@@ -67,7 +67,7 @@ internal sealed class GridLayoutRule : ISemanticRule
         {
             if (task.TreatmentZones.Count == 0)
             {
-                context.Report(IsoXmlDiagnostics.GridZoneUnusable, grid, described, 1, "its task has no treatment zones");
+                context.Report(IsoXmlDiagnostics.GridZoneUnusable, grid, described, 1, GridZoneProblem.NoTreatmentZones, null);
             }
 
             // The file size does not depend on the zones.
@@ -76,7 +76,7 @@ internal sealed class GridLayoutRule : ISemanticRule
 
         if (grid.TreatmentZoneCode is not { } code)
         {
-            context.Report(IsoXmlDiagnostics.GridZoneUnusable, grid, described, 2, "it names no treatment zone");
+            context.Report(IsoXmlDiagnostics.GridZoneUnusable, grid, described, 2, GridZoneProblem.NoZoneCode, null);
             return null;
         }
 
@@ -88,13 +88,13 @@ internal sealed class GridLayoutRule : ISemanticRule
 
         if (!zones.TryGetValue(code, out var zone))
         {
-            context.Report(IsoXmlDiagnostics.GridZoneUnusable, grid, described, 2, $"its task has no treatment zone {code}");
+            context.Report(IsoXmlDiagnostics.GridZoneUnusable, grid, described, 2, GridZoneProblem.ZoneMissing, code);
             return null;
         }
 
         if (zone.ProcessDataVariables.Count == 0)
         {
-            context.Report(IsoXmlDiagnostics.GridZoneUnusable, grid, described, 2, $"its treatment zone {code} has no process data variables");
+            context.Report(IsoXmlDiagnostics.GridZoneUnusable, grid, described, 2, GridZoneProblem.ZoneWithoutVariables, code);
             return null;
         }
 

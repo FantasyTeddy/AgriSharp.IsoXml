@@ -105,7 +105,7 @@ public sealed class DeviceElementTreeTests
             tree.Diagnostics.Select(Summary));
         Assert.Equal("IsoDeviceProcessData.ValuePresentationObjectId (DPD.F) references object ID 20, which in DVC DVC1 is a DPT, not a DVP", tree.Diagnostics[1].Message);
         Assert.Equal("IsoDeviceObjectReference.ObjectId (DOR.A) references object ID 40, which does not exist in DVC DVC1", tree.Diagnostics[2].Message);
-        Assert.Equal("IsoDeviceObjectReference.ObjectId (DOR.A) references object ID 2, which in DVC DVC1 is a DET, not a DPD or DPT", tree.Diagnostics[3].Message);
+        Assert.Equal("IsoDeviceObjectReference.ObjectId (DOR.A) references object ID 2, which in DVC DVC1 is a DET, not a DPD/DPT", tree.Diagnostics[3].Message);
         Assert.Single(tree.Roots[0].ProcessData);
         Assert.Null(tree.Roots[0].ProcessData[0].ValuePresentation);
         Assert.Null(tree.Roots[0].Properties[0].ValuePresentation);

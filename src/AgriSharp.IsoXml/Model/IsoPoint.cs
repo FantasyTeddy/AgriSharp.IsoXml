@@ -182,6 +182,10 @@ public enum IsoPointType : byte
 }
 
 /// <summary>The values a binary point file holds for each point (<see cref="IsoPoint.FileFields"/>).</summary>
+/// <remarks>
+/// As an argument of a diagnostic (ISOX1007, ISOX5029), a single value is worded in English as its name in lower case,
+/// words separated by spaces, e.g. "horizontal accuracy".
+/// </remarks>
 [Flags]
 public enum PointFileFields
 {

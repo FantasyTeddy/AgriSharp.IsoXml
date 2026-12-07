@@ -49,7 +49,7 @@ internal static class TimeLogHeaderParser
         if (root.Attribute("A") is { Value.Length: > 0 } start)
         {
             diagnostics.Add(Diagnostic.Create(
-                IsoXmlDiagnostics.TimeLogHeaderValueIgnored, Location(fileName, root, "TIM"), fileName, $"TIM.A '{start.Value}'", "every record holds its own time"));
+                IsoXmlDiagnostics.TimeLogHeaderValueIgnored, Location(fileName, root, "TIM"), fileName, $"TIM.A '{start.Value}'", TimeLogHeaderIssue.TimeStated, null));
         }
 
         var positions = root.Elements("PTN").ToList();
@@ -60,7 +60,7 @@ internal static class TimeLogHeaderParser
         {
             var path = "TIM/PTN[" + i.ToString(CultureInfo.InvariantCulture) + "]";
             diagnostics.Add(Diagnostic.Create(
-                IsoXmlDiagnostics.TimeLogHeaderValueIgnored, Location(fileName, positions[i], path), fileName, path, "only the first PTN is used, as in other implementations"));
+                IsoXmlDiagnostics.TimeLogHeaderValueIgnored, Location(fileName, positions[i], path), fileName, path, TimeLogHeaderIssue.SecondPosition, null));
         }
 
         var values = new List<TimeLogValueDefinition>();
@@ -76,7 +76,8 @@ internal static class TimeLogHeaderParser
                 Location(fileName, root.Elements("DLV").ElementAt(TimeLogFormat.MaxValues), "TIM/DLV[" + TimeLogFormat.MaxValues.ToString(CultureInfo.InvariantCulture) + "]"),
                 fileName,
                 "DLV " + TimeLogFormat.MaxValues.ToString(CultureInfo.InvariantCulture) + " and later",
-                "they are never used, as a record can refer to the first 256 values only"));
+                TimeLogHeaderIssue.BeyondMaximumValues,
+                TimeLogFormat.MaxValues));
         }
 
         return (new TimeLogHeader(logged, fixedFields, fixedValues, values), diagnostics);
@@ -106,7 +107,8 @@ internal static class TimeLogHeaderParser
                     Location(fileName, ptn, "TIM/PTN[0]"),
                     fileName,
                     $"PTN.{name} '{attribute.Value}'",
-                    "the standard defines no such position field"));
+                    TimeLogHeaderIssue.UnknownPositionField,
+                    null));
                 continue;
             }
 
@@ -121,7 +123,7 @@ internal static class TimeLogHeaderParser
             else
             {
                 diagnostics.Add(Diagnostic.Create(
-                    IsoXmlDiagnostics.TimeLogHeaderValueIgnored, Location(fileName, ptn, "TIM/PTN[0]"), fileName, $"PTN.{name} '{attribute.Value}'", "it is not a valid value"));
+                    IsoXmlDiagnostics.TimeLogHeaderValueIgnored, Location(fileName, ptn, "TIM/PTN[0]"), fileName, $"PTN.{name} '{attribute.Value}'", TimeLogHeaderIssue.InvalidPositionValue, null));
             }
         }
 
@@ -190,7 +192,7 @@ internal static class TimeLogHeaderParser
         if (dlv.Attribute("B") is { Value.Length: > 0 } fixedValue)
         {
             diagnostics.Add(Diagnostic.Create(
-                IsoXmlDiagnostics.TimeLogHeaderValueIgnored, location, fileName, $"DLV {index.ToString(CultureInfo.InvariantCulture)} B '{fixedValue.Value}'", "the records hold the values"));
+                IsoXmlDiagnostics.TimeLogHeaderValueIgnored, location, fileName, $"DLV {index.ToString(CultureInfo.InvariantCulture)} B '{fixedValue.Value}'", TimeLogHeaderIssue.FixedValue, null));
         }
 
         IsoId? deviceElement = null;

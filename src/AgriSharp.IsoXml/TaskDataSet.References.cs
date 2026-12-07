@@ -108,11 +108,14 @@ public sealed partial class TaskDataSet
             }
 
             var element = ElementLocation.Describe(reference.Element);
-            var remedy = UnusableReason(reference.FileName) is { } reason
-                ? $"'{reference.FileName}' cannot be the name of a file of the set: {reason.TrimEnd('.')}"
-                : $"add the file with TaskDataSet.Files.Set, or remove the {element}";
+            var reason = UnusableReason(reference.FileName)?.TrimEnd('.');
             diagnostics.Add(Diagnostic.Create(
-                IsoXmlDiagnostics.ReferencedFileMissing, ElementLocation.For(reference.Element, taskDataPath, placement), element, reference.FileName, remedy));
+                IsoXmlDiagnostics.ReferencedFileMissing,
+                ElementLocation.For(reference.Element, taskDataPath, placement),
+                element,
+                reference.FileName,
+                reason is null ? MissingFileRemedy.AddOrRemove : MissingFileRemedy.InvalidName,
+                reason));
         }
     }
 

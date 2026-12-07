@@ -162,12 +162,12 @@ internal sealed class ConversionPlan(IsoVersion target, string taskDataPath, IEl
     {
         if (Target < IsoVersion.V4 && length != Version3LabelLength)
         {
-            Refuse(element, $"{attribute} has {length} bytes; version 3 allows exactly {Version3LabelLength}");
+            Refuse(element, ConversionRefusal.LabelLength, attribute, length, Version3LabelLength);
         }
     }
 
     public void EmptyValue(IsoElement element, string attribute, IsoVersion since) =>
-        Refuse(element, $"{attribute} is empty, which version {(int)since} allows only for a value held in a binary point file");
+        Refuse(element, ConversionRefusal.EmptyValue, attribute, (int)since);
 
     public void FractionDigits(IsoElement element, string attribute, string raw, int fractionDigits)
     {
@@ -187,16 +187,30 @@ internal sealed class ConversionPlan(IsoVersion target, string taskDataPath, IEl
         var count = children.Sum(c => c is IsoPoint { IsPointFile: true } point ? pointsOf(point) : 1);
         if (count < min || (max >= 0 && count > max))
         {
-            var allowed = max < 0 ? $"at least {min}" : min == max ? $"exactly {min}" : $"{min} to {max}";
-            Refuse(element, $"it has {count} {code} elements; version {(int)Target} allows {allowed}");
+            if (max < 0)
+            {
+                Refuse(element, ConversionRefusal.ChildCountBelowMinimum, count, code, min);
+            }
+            else if (min == max)
+            {
+                Refuse(element, ConversionRefusal.ChildCountNotExact, count, code, min);
+            }
+            else
+            {
+                Refuse(element, ConversionRefusal.ChildCountOutOfRange, count, code, min, max);
+            }
         }
     }
 
-    /// <summary>Refuses the conversion for something that cannot be converted, with the reason.</summary>
-    public void Refuse(IsoElement element, string reason) => Refuse(LocationOf(element), ElementLocation.Describe(element), reason);
+    // The values a refusal names after its reason: {3} to {6}, null where a reason names fewer.
+    private const int RefusalDetails = 4;
 
-    public void Refuse(DiagnosticLocation location, string what, string reason) =>
-        Report(IsoXmlDiagnostics.CannotBeConverted, location, what, (int)Target, reason);
+    /// <summary>Refuses the conversion for something that cannot be converted, with the reason and what it names.</summary>
+    public void Refuse(IsoElement element, ConversionRefusal reason, params object?[] details) =>
+        Refuse(LocationOf(element), ElementLocation.Describe(element), reason, details);
+
+    public void Refuse(DiagnosticLocation location, string what, ConversionRefusal reason, params object?[] details) =>
+        Report(IsoXmlDiagnostics.CannotBeConverted, location, [what, (int)Target, reason, .. details, .. new object?[RefusalDetails - details.Length]]);
 
     private sealed class Group(DiagnosticDescriptor descriptor, DiagnosticLocation location, object?[] single, Func<int, int, object?[]> plural)
     {

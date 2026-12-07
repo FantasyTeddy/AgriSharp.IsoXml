@@ -154,7 +154,7 @@ public sealed partial class TaskDataSet
         catch (Exception ex) when (ex is IsoXmlFormatException or IsoXmlLimitExceededException or IOException or UnauthorizedAccessException or InvalidDataException)
         {
             diagnostics.Add(Diagnostic.Create(
-                IsoXmlDiagnostics.LinkListUnreadable, new DiagnosticLocation(file.SourcePath), file.RelativePath, ex.Message.TrimEnd('.'), "kept as it is"));
+                IsoXmlDiagnostics.LinkListUnreadable, new DiagnosticLocation(file.SourcePath), file.RelativePath, ex.Message.TrimEnd('.'), FileOutcome.Kept));
             return (null, ex.Message, bytes);
         }
     }
@@ -175,7 +175,7 @@ public sealed partial class TaskDataSet
                 new DiagnosticLocation(kept?.RelativePath ?? LinkListFileName),
                 kept?.RelativePath ?? LinkListFileName,
                 reason.TrimEnd('.'),
-                xmlOnly ? "left out of this save" : keepsUnavailable ? "kept unchanged" : "saved unchanged"));
+                xmlOnly ? FileOutcome.LeftOut : keepsUnavailable ? FileOutcome.KeptUnchanged : FileOutcome.SavedUnchanged));
             return diagnostics;
         }
 

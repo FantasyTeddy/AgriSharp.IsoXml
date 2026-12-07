@@ -317,7 +317,7 @@ public sealed partial class TaskDataSet
             if (find(fileName) is not { } found)
             {
                 file.IsMissing = true;
-                diagnostics.Add(Diagnostic.Create(IsoXmlDiagnostics.ExternalFileMissing, ElementLocation.For(reference, taskDataPath), fileName, "kept"));
+                diagnostics.Add(Diagnostic.Create(IsoXmlDiagnostics.ExternalFileMissing, ElementLocation.For(reference, taskDataPath), fileName, FileOutcome.Kept));
                 continue;
             }
 
@@ -343,7 +343,7 @@ public sealed partial class TaskDataSet
                 file.UnreadableReason = ex.Message;
                 file.RawContent = bytes;
                 diagnostics.Add(Diagnostic.Create(
-                    IsoXmlDiagnostics.ExternalFileUnreadable, new DiagnosticLocation(found.Path), file.FileName, ex.Message.TrimEnd('.'), "kept as it is"));
+                    IsoXmlDiagnostics.ExternalFileUnreadable, new DiagnosticLocation(found.Path), file.FileName, ex.Message.TrimEnd('.'), FileOutcome.Kept));
             }
         }
 

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
@@ -189,8 +190,8 @@ public sealed partial class TaskDataSet
                 continue;
             }
 
-            var missing = (fields & PointFileFields.Latitude) == 0 && point.Latitude is null ? "latitude"
-                : (fields & PointFileFields.Longitude) == 0 && point.Longitude is null ? "longitude"
+            PointFileFields? missing = (fields & PointFileFields.Latitude) == 0 && point.Latitude is null ? PointFileFields.Latitude
+                : (fields & PointFileFields.Longitude) == 0 && point.Longitude is null ? PointFileFields.Longitude
                 : null;
             if (missing is not null)
             {
@@ -412,7 +413,8 @@ public sealed partial class TaskDataSet
         {
             if (IsStated(point, field) && !IsInRange(point, field))
             {
-                return $"the {RangeOf(field)}.";
+                var (minimum, maximum) = RangeOf(field);
+                return string.Format(CultureInfo.InvariantCulture, "the {0} must be from {1} to {2}.", DiagnosticPhrases.InWords([field])[0], minimum, maximum);
             }
         }
 
@@ -431,16 +433,15 @@ public sealed partial class TaskDataSet
         _ => point.VerticalAccuracy is { } v && ValueFormat.IsFinite(v) && v is >= 0 and <= 65,
     };
 
-    /// <summary>The schema's range of a value, as text.</summary>
-    private static string RangeOf(PointFileFields field) => field switch
+    /// <summary>The schema's range of a value.</summary>
+    private static (long Minimum, long Maximum) RangeOf(PointFileFields field) => field switch
     {
-        PointFileFields.Type => "type must be one the schema defines (1 to 11)",
-        PointFileFields.Latitude => "latitude must be from −90 to 90",
-        PointFileFields.Longitude => "longitude must be from −180 to 180",
-        PointFileFields.Height => "height must be from −2147483647 to 2147483647",
-        PointFileFields.Colour => "colour must be from 0 to 254",
-        PointFileFields.HorizontalAccuracy => "horizontal accuracy must be from 0 to 65",
-        _ => "vertical accuracy must be from 0 to 65",
+        PointFileFields.Type => (1, 11),
+        PointFileFields.Latitude => (-90, 90),
+        PointFileFields.Longitude => (-180, 180),
+        PointFileFields.Height => (-2147483647, 2147483647),
+        PointFileFields.Colour => (0, 254),
+        _ => (0, 65),
     };
 
     /// <summary>Reports, once per value, the points of a file whose value is outside the schema's range.</summary>
@@ -457,7 +458,14 @@ public sealed partial class TaskDataSet
             if (outside.Count > 0)
             {
                 diagnostics.Add(Diagnostic.Create(
-                    IsoXmlDiagnostics.PointFileValueOutOfRange, new DiagnosticLocation(path), path, outside.Count, RangeOf(field), offset + outside[0].Index));
+                    IsoXmlDiagnostics.PointFileValueOutOfRange,
+                    new DiagnosticLocation(path),
+                    path,
+                    outside.Count,
+                    field,
+                    offset + outside[0].Index,
+                    RangeOf(field).Minimum,
+                    RangeOf(field).Maximum));
             }
         }
     }

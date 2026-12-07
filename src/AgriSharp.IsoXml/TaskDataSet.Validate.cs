@@ -99,7 +99,7 @@ public sealed partial class TaskDataSet
         if (_linkListUnreadable is { } unreadable)
         {
             diagnostics.Add(Diagnostic.Create(
-                IsoXmlDiagnostics.LinkListUnreadable, new DiagnosticLocation(linkListPath), linkListPath, unreadable.TrimEnd('.'), "kept as it is"));
+                IsoXmlDiagnostics.LinkListUnreadable, new DiagnosticLocation(linkListPath), linkListPath, unreadable.TrimEnd('.'), FileOutcome.Kept));
         }
         else if (_linkList is not null)
         {
@@ -146,12 +146,12 @@ public sealed partial class TaskDataSet
             if (file.IsMissing)
             {
                 diagnostics.Add(Diagnostic.Create(
-                    IsoXmlDiagnostics.ExternalFileMissing, ElementLocation.For(file.References[0], TaskDataFileName), file.FileName, "kept"));
+                    IsoXmlDiagnostics.ExternalFileMissing, ElementLocation.For(file.References[0], TaskDataFileName), file.FileName, FileOutcome.Kept));
             }
             else if (file.UnreadableReason is { } reason)
             {
                 diagnostics.Add(Diagnostic.Create(
-                    IsoXmlDiagnostics.ExternalFileUnreadable, new DiagnosticLocation(file.FileName), file.FileName, reason.TrimEnd('.'), "kept as it is"));
+                    IsoXmlDiagnostics.ExternalFileUnreadable, new DiagnosticLocation(file.FileName), file.FileName, reason.TrimEnd('.'), FileOutcome.Kept));
             }
         }
     }
