@@ -77,11 +77,11 @@ public sealed class ConversionTests
         Assert.All(result.Diagnostics, d => Assert.Equal(IsoXmlDiagnostics.RemovedByConversion, d.Descriptor));
         Assert.Equal(
             [
-                "Attribute CTP.C of CTP CTP1 is not defined in ISOXML version 3 and is removed",
-                "Attribute LSG.F of LSG LSG1 is not defined in ISOXML version 3 and is removed",
-                "Attribute PDT.F of PDT PDT1 is not defined in ISOXML version 3 and is removed",
-                "Attribute PLN.E of PLN PLN1 is not defined in ISOXML version 3 and is removed",
-                "Attribute PNT.G of PNT PNT1 is not defined in ISOXML version 3 and is removed",
+                "Attribute IsoCropType.ProductGroup (CTP.C) of CTP1 is not defined in ISOXML version 3 and is removed",
+                "Attribute IsoLineString.Id (LSG.F) of LSG1 is not defined in ISOXML version 3 and is removed",
+                "Attribute IsoPoint.Id (PNT.G) of PNT1 is not defined in ISOXML version 3 and is removed",
+                "Attribute IsoPolygon.Id (PLN.E) of PLN1 is not defined in ISOXML version 3 and is removed",
+                "Attribute IsoProduct.Type (PDT.F) of PDT1 is not defined in ISOXML version 3 and is removed",
                 "Element BSN BSN1 is not defined in ISOXML version 3 and is removed",
                 "Element GGP GGP1 is not defined in ISOXML version 3 and is removed",
             ],
@@ -111,7 +111,7 @@ public sealed class ConversionTests
         var changed = Assert.Single(result.Diagnostics);
         Assert.Equal(IsoXmlDiagnostics.ValueChangedByConversion, changed.Descriptor);
         Assert.Equal(
-            "DPD.C of DPD is DefaultSet, ControlSource (5), which ISOXML version 3 does not fully define; it becomes DefaultSet (1)",
+            "IsoDeviceProcessData.Properties (DPD.C) is DefaultSet, ControlSource (5), which ISOXML version 3 does not fully define; it becomes DefaultSet (1)",
             changed.Message);
         Assert.Equal(IsoProcessDataProperties.DefaultSet, set.TaskData.Devices[0].ProcessData[0].Properties);
         Assert.Contains("""<DPD A="10" B="0074" C="1" D="16" />""", await SavedXml(set), StringComparison.Ordinal);
@@ -129,8 +129,8 @@ public sealed class ConversionTests
         Assert.True(result.HasErrors);
         Assert.Equal(
             [
-                "TSK.G of TSK TSK1 is Template (5), which ISOXML version 3 does not define; set a value it defines, then convert",
-                "TIM.D of TIM is PoweredDown (8), which ISOXML version 3 does not define; set a value it defines, then convert",
+                "IsoTask.Status (TSK.G) of TSK1 is Template (5), which ISOXML version 3 does not define; set a value it defines, then convert",
+                "IsoTime.Type (TIM.D) is PoweredDown (8), which ISOXML version 3 does not define; set a value it defines, then convert",
             ],
             result.Diagnostics.Where(d => d.Descriptor == IsoXmlDiagnostics.ValueNotInTargetVersion).Select(d => d.Message));
         Assert.Contains(result.Diagnostics, d => d.Descriptor == IsoXmlDiagnostics.RemovedByConversion);
@@ -284,7 +284,7 @@ public sealed class ConversionTests
 
         Assert.Equal(
             [
-                "DVC DVC1 cannot be converted to ISOXML version 3: its structure label (DVC.F) has 8 bytes; version 3 allows exactly 7",
+                "DVC DVC1 cannot be converted to ISOXML version 3: IsoDevice.StructureLabel (DVC.F) has 8 bytes; version 3 allows exactly 7",
                 "ASP cannot be converted to ISOXML version 3: it has 2 PTN elements; version 3 allows 0 to 1",
             ],
             result.Diagnostics.Where(d => d.Descriptor == IsoXmlDiagnostics.CannotBeConverted).Select(d => d.Message));
@@ -334,7 +334,7 @@ public sealed class ConversionTests
 
         Assert.Equal(
             [
-                "Attribute PNT.G of PNT PNT7 is not defined in ISOXML version 3 and is removed",
+                "Attribute IsoPoint.Id (PNT.G) of PNT7 is not defined in ISOXML version 3 and is removed",
                 "Unknown content of PNT PNT7 is not defined in ISOXML version 3 and is removed",
                 "The point of the point file 'PNT00001.BIN' are written into the task data, as ISOXML version 3 has no point files",
             ],
@@ -405,7 +405,7 @@ public sealed class ConversionTests
         var result = await set.ConvertAsync(IsoVersion.V3, cancellationToken: Ct);
 
         var removed = Assert.Single(result.Diagnostics, d => d.Descriptor == IsoXmlDiagnostics.RemovedByConversion);
-        Assert.Equal("Attribute PNT.G of 4 PNT elements is not defined in ISOXML version 3 and is removed", removed.Message);
+        Assert.Equal("Attribute IsoPoint.Id (PNT.G) of 4 elements is not defined in ISOXML version 3 and is removed", removed.Message);
         Assert.Equal("ISO11783_TaskData/PFD[0]/PNT[0]", removed.Location.ElementPath);
         Assert.Equal(2, result.Diagnostics.Count(d => d.Descriptor == IsoXmlDiagnostics.ValueNotInTargetVersion));
     }
@@ -449,8 +449,8 @@ public sealed class ConversionTests
 
         Assert.Equal(
             [
-                "DPD.C of 2 DPD elements is DefaultSet, ControlSource (5), which ISOXML version 3 does not fully define; it becomes DefaultSet (1)",
-                "DPD.C of DPD is Settable, ControlSource (6), which ISOXML version 3 does not fully define; it becomes Settable (2)",
+                "IsoDeviceProcessData.Properties (DPD.C) of 2 elements is DefaultSet, ControlSource (5), which ISOXML version 3 does not fully define; it becomes DefaultSet (1)",
+                "IsoDeviceProcessData.Properties (DPD.C) is Settable, ControlSource (6), which ISOXML version 3 does not fully define; it becomes Settable (2)",
             ],
             result.Diagnostics.Select(d => d.Message));
     }
@@ -463,7 +463,7 @@ public sealed class ConversionTests
         var thrown = await Assert.ThrowsAsync<IsoXmlDiagnosticsException>(
             () => set.ConvertAsync(IsoVersion.V3, new ConversionOptions { Strict = true }, Ct));
 
-        Assert.Equal(["Attribute PNT.G of 2 PNT elements is not defined in ISOXML version 3 and is removed"], thrown.Diagnostics.Select(d => d.Message));
+        Assert.Equal(["Attribute IsoPoint.Id (PNT.G) of 2 elements is not defined in ISOXML version 3 and is removed"], thrown.Diagnostics.Select(d => d.Message));
     }
 
     [Fact]

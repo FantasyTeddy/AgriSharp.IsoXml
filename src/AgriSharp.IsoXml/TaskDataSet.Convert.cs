@@ -230,7 +230,7 @@ public sealed partial class TaskDataSet
         var target = (int)plan.Target;
         if (point.Id is not null)
         {
-            plan.ReportRemovedAttribute(point, "PNT.G");
+            plan.ReportRemovedAttribute(point, point.AttributeName("G"));
         }
 
         if (point.GetUnknownAttributes().Count > 0 || point.GetUnknownElements().Count > 0)
@@ -249,8 +249,8 @@ public sealed partial class TaskDataSet
                 IsoXmlDiagnostics.RemovedByConversion,
                 "point file accuracies",
                 point,
-                [$"The accuracies (PNT.H, PNT.I) of the points of the point file '{fileName}'", target],
-                (count, _) => [$"The accuracies (PNT.H, PNT.I) of the points of {count} point files", target]);
+                [$"{Accuracies(point)} of the points of the point file '{fileName}'", target],
+                (count, _) => [$"{Accuracies(point)} of the points of {count} point files", target]);
         }
 
         plan.Repeated(
@@ -262,6 +262,8 @@ public sealed partial class TaskDataSet
             points.Points.Count);
 
         static string Points(int count) => count == 1 ? "The point" : $"The {count} points";
+
+        static string Accuracies(IsoPoint point) => $"The accuracies {point.AttributeName("H")} and {point.AttributeName("I")}";
         var list = points.List;
         plan.Add(() =>
         {

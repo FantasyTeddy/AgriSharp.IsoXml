@@ -56,12 +56,12 @@ internal sealed class DeviceElementTreeBuilder
         // Every process data and property names its presentation, whether or not an element references it.
         foreach (var property in _device.Properties)
         {
-            _presentations[property] = Presentation(property, "DPT", "E", property.ValuePresentationObjectId);
+            _presentations[property] = Presentation(property, "E", property.ValuePresentationObjectId);
         }
 
         foreach (var data in _device.ProcessData)
         {
-            _presentations[data] = Presentation(data, "DPD", "F", data.ValuePresentationObjectId);
+            _presentations[data] = Presentation(data, "F", data.ValuePresentationObjectId);
         }
 
         var nodes = new List<DeviceElementNode>(_device.Elements.Count);
@@ -132,12 +132,12 @@ internal sealed class DeviceElementTreeBuilder
             }
             else if (!_objects.TryGetValue(parentId, out var parent))
             {
-                Report(IsoXmlDiagnostics.UnresolvedObjectId, element, "DET", "F", Text(parentId), _deviceName);
+                Report(IsoXmlDiagnostics.UnresolvedObjectId, element, element.AttributeName("F"), Text(parentId), _deviceName);
                 orphans.Add(node);
             }
             else if (parent is not IsoDeviceElement parentElement)
             {
-                Report(IsoXmlDiagnostics.ObjectTypeMismatch, element, "DET", "F", Text(parentId), _deviceName, parent.ElementCode, "DET");
+                Report(IsoXmlDiagnostics.ObjectTypeMismatch, element, element.AttributeName("F"), Text(parentId), _deviceName, parent.ElementCode, "DET");
                 orphans.Add(node);
             }
             else
@@ -232,7 +232,7 @@ internal sealed class DeviceElementTreeBuilder
             var id = reference.ObjectId;
             if (!_objects.TryGetValue(id, out var target))
             {
-                Report(IsoXmlDiagnostics.UnresolvedObjectId, reference, "DOR", "A", Text(id), _deviceName);
+                Report(IsoXmlDiagnostics.UnresolvedObjectId, reference, reference.AttributeName("A"), Text(id), _deviceName);
             }
             else if (target is IsoDeviceProcessData data)
             {
@@ -244,12 +244,12 @@ internal sealed class DeviceElementTreeBuilder
             }
             else
             {
-                Report(IsoXmlDiagnostics.ObjectTypeMismatch, reference, "DOR", "A", Text(id), _deviceName, target.ElementCode, "DPD or DPT");
+                Report(IsoXmlDiagnostics.ObjectTypeMismatch, reference, reference.AttributeName("A"), Text(id), _deviceName, target.ElementCode, "DPD or DPT");
             }
         }
     }
 
-    private IsoDeviceValuePresentation? Presentation(IsoElement owner, string code, string attribute, ushort? objectId)
+    private IsoDeviceValuePresentation? Presentation(IsoElement owner, string attribute, ushort? objectId)
     {
         if (objectId is not { } id)
         {
@@ -258,13 +258,13 @@ internal sealed class DeviceElementTreeBuilder
 
         if (!_objects.TryGetValue(id, out var target))
         {
-            Report(IsoXmlDiagnostics.UnresolvedObjectId, owner, code, attribute, Text(id), _deviceName);
+            Report(IsoXmlDiagnostics.UnresolvedObjectId, owner, owner.AttributeName(attribute), Text(id), _deviceName);
             return null;
         }
 
         if (target is not IsoDeviceValuePresentation presentation)
         {
-            Report(IsoXmlDiagnostics.ObjectTypeMismatch, owner, code, attribute, Text(id), _deviceName, target.ElementCode, "DVP");
+            Report(IsoXmlDiagnostics.ObjectTypeMismatch, owner, owner.AttributeName(attribute), Text(id), _deviceName, target.ElementCode, "DVP");
             return null;
         }
 

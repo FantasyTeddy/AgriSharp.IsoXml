@@ -11,7 +11,7 @@ public static class IsoXmlDiagnostics
     public static DiagnosticDescriptor InvalidAttributeValue { get; } = new(
         "ISOX1001",
         "Invalid attribute value",
-        "The value '{0}' of attribute {1}.{2} is not a valid {3}; the original text is kept",
+        "The value '{0}' of {1} is not a valid {2}; the original text is kept",
         DiagnosticSeverity.Error,
         DiagnosticCategory.Structure);
 
@@ -22,7 +22,7 @@ public static class IsoXmlDiagnostics
     public static DiagnosticDescriptor UndefinedEnumValue { get; } = new(
         "ISOX1002",
         "Undefined enumeration value",
-        "The value '{0}' of attribute {1}.{2} is not defined by the standard; it is kept as is",
+        "The value '{0}' of {1} is not defined by the standard; it is kept as is",
         DiagnosticSeverity.Warning,
         DiagnosticCategory.Structure);
 
@@ -46,7 +46,7 @@ public static class IsoXmlDiagnostics
     public static DiagnosticDescriptor MissingRequiredAttribute { get; } = new(
         "ISOX1005",
         "Missing required attribute",
-        "Required attribute {0}.{1} has no value",
+        "Required attribute {0} has no value",
         DiagnosticSeverity.Error,
         DiagnosticCategory.Structure);
 
@@ -100,7 +100,7 @@ public static class IsoXmlDiagnostics
     public static DiagnosticDescriptor ValueOutOfRange { get; } = new(
         "ISOX1010",
         "Value out of range",
-        "The value {2} of attribute {0}.{1} is out of range; the schema allows {3} to {4}{5}",
+        "The value {1} of {0} is out of range; the schema allows {2} to {3}{4}",
         DiagnosticSeverity.Error,
         DiagnosticCategory.Structure);
 
@@ -111,7 +111,7 @@ public static class IsoXmlDiagnostics
     public static DiagnosticDescriptor TextTooLong { get; } = new(
         "ISOX1011",
         "Text too long",
-        "The value of attribute {0}.{1} has {2} characters; the schema allows at most {3}",
+        "The value of {0} has {1} characters; the schema allows at most {2}",
         DiagnosticSeverity.Error,
         DiagnosticCategory.Structure);
 
@@ -124,7 +124,7 @@ public static class IsoXmlDiagnostics
     public static DiagnosticDescriptor PatternMismatch { get; } = new(
         "ISOX1012",
         "Value does not match pattern",
-        "The value '{2}' of attribute {0}.{1} does not match the schema's pattern {3}",
+        "The value '{1}' of {0} does not match the schema's pattern {2}",
         DiagnosticSeverity.Error,
         DiagnosticCategory.Structure);
 
@@ -148,7 +148,7 @@ public static class IsoXmlDiagnostics
     public static DiagnosticDescriptor UnresolvedReference { get; } = new(
         "ISOX2001",
         "Unresolved reference",
-        "{0}.{1} references '{2}', which does not exist",
+        "{0} references '{1}', which does not exist",
         DiagnosticSeverity.Error,
         DiagnosticCategory.Reference);
 
@@ -172,7 +172,7 @@ public static class IsoXmlDiagnostics
     public static DiagnosticDescriptor ReferenceTypeMismatch { get; } = new(
         "ISOX2003",
         "Reference to wrong element type",
-        "{0}.{1} references '{2}', which is a {3}, not a {4}",
+        "{0} references '{1}', which is a {2}, not a {3}",
         DiagnosticSeverity.Error,
         DiagnosticCategory.Reference);
 
@@ -183,7 +183,7 @@ public static class IsoXmlDiagnostics
     public static DiagnosticDescriptor ReferenceTargetWithoutId { get; } = new(
         "ISOX2004",
         "Referenced element has no ID",
-        "{0}.{1} references an element that has no ID",
+        "{0} references an element that has no ID",
         DiagnosticSeverity.Error,
         DiagnosticCategory.Reference);
 
@@ -208,7 +208,7 @@ public static class IsoXmlDiagnostics
     public static DiagnosticDescriptor ReferenceMatchedNumerically { get; } = new(
         "ISOX2006",
         "Reference matches only numerically",
-        "{0}.{1} references '{2}', which matches '{3}' only numerically",
+        "{0} references '{1}', which matches '{2}' only numerically",
         DiagnosticSeverity.Warning,
         DiagnosticCategory.Reference);
 
@@ -219,7 +219,7 @@ public static class IsoXmlDiagnostics
     public static DiagnosticDescriptor UnresolvedObjectId { get; } = new(
         "ISOX2007",
         "Unresolved object ID",
-        "{0}.{1} references object ID {2}, which does not exist in {3}",
+        "{0} references object ID {1}, which does not exist in {2}",
         DiagnosticSeverity.Error,
         DiagnosticCategory.Reference);
 
@@ -230,7 +230,7 @@ public static class IsoXmlDiagnostics
     public static DiagnosticDescriptor ObjectTypeMismatch { get; } = new(
         "ISOX2008",
         "Reference to wrong object type",
-        "{0}.{1} references object ID {2}, which in {3} is a {4}, not a {5}",
+        "{0} references object ID {1}, which in {2} is a {3}, not a {4}",
         DiagnosticSeverity.Error,
         DiagnosticCategory.Reference);
 
@@ -290,7 +290,7 @@ public static class IsoXmlDiagnostics
     public static DiagnosticDescriptor ReferenceOutsideSet { get; } = new(
         "ISOX2013",
         "Reference to an element outside the set",
-        "{0}.{1} references the {2} '{3}', which is not part of the set (removed, or from another set); its ID is written",
+        "{0} references the {1} '{2}', which is not part of the set (removed, or from another set); its ID is written",
         DiagnosticSeverity.Error,
         DiagnosticCategory.Reference);
 
@@ -723,7 +723,7 @@ public static class IsoXmlDiagnostics
     public static DiagnosticDescriptor ValueChangedByConversion { get; } = new(
         "ISOX7002",
         "Value changed by conversion",
-        "{0} of {1} is {2}, which ISOXML version {3} does not fully define; it becomes {4}",
+        "{0} is {1}, which ISOXML version {2} does not fully define; it becomes {3}",
         DiagnosticSeverity.Warning,
         DiagnosticCategory.Conversion);
 
@@ -735,7 +735,7 @@ public static class IsoXmlDiagnostics
     public static DiagnosticDescriptor ValueNotInTargetVersion { get; } = new(
         "ISOX7003",
         "Value not defined in the target version",
-        "{0} of {1} is {2}, which ISOXML version {3} does not define; set a value it defines, then convert",
+        "{0} is {1}, which ISOXML version {2} does not define; set a value it defines, then convert",
         DiagnosticSeverity.Error,
         DiagnosticCategory.Conversion);
 

@@ -64,6 +64,7 @@ internal static class ElementEmitter
         EmitReferences(c, e);
         EmitStructureChecks(c, e);
         EmitConversion(c, e);
+        EmitAttributeNames(c, e);
         EmitClone(c, e);
 
         c.Close();
@@ -288,7 +289,7 @@ internal static class ElementEmitter
         {
             var unset = a.NonNullable ? "(PresenceMask & " + a.Mask + ") == 0" : a.FieldName + " is null";
             c.Open("if (" + unset + " && GetRawValue(\"" + a.XmlName + "\") is null)");
-            c.Line("context.Report(global::AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.MissingRequiredAttribute, \"" + e.Code + "\", \"" + a.XmlName + "\");");
+            c.Line("context.Report(global::AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.MissingRequiredAttribute, \"" + Named(e, a) + "\");");
             c.Close();
         }
 
@@ -357,7 +358,7 @@ internal static class ElementEmitter
             if (a.Since > 3)
             {
                 c.Open("if (" + write + " && context.Version < (" + Version + ")" + a.Since + ")");
-                c.Line("context.ReportNotInVersion(this, \"Attribute " + e.Code + "." + a.XmlName + "\", (" + Version + ")" + a.Since + ");");
+                c.Line("context.ReportNotInVersion(this, \"Attribute " + Named(e, a) + "\", (" + Version + ")" + a.Since + ");");
                 c.Close();
             }
             else
@@ -369,7 +370,7 @@ internal static class ElementEmitter
             {
                 // An attribute that is itself newer is already reported above.
                 c.Open("if (" + a.FieldName + " is null && GetRawValue(\"" + a.XmlName + "\") is { Length: 0 } && context.Version < (" + Version + ")" + a.EmptySince + ")");
-                c.Line("context.ReportNotInVersion(this, \"An empty value of " + e.Code + "." + a.XmlName + "\", (" + Version + ")" + a.EmptySince + ");");
+                c.Line("context.ReportNotInVersion(this, \"An empty value of " + Named(e, a) + "\", (" + Version + ")" + a.EmptySince + ");");
                 c.Close();
             }
 
@@ -378,12 +379,12 @@ internal static class ElementEmitter
                 c.Open(a.NonNullable
                     ? "if (" + present + " && " + a.FieldName + " is var s_" + a.XmlName + " && global::" + a.Converter + ".GetSince(s_" + a.XmlName + ") > context.Version)"
                     : "if (" + a.FieldName + " is { } s_" + a.XmlName + " && global::" + a.Converter + ".GetSince(s_" + a.XmlName + ") > context.Version)");
-                c.Line("context.ReportNotInVersion(this, \"Value \" + s_" + a.XmlName + ".ToString() + \" of " + e.Code + "." + a.XmlName + "\", global::" + a.Converter + ".GetSince(s_" + a.XmlName + "));");
+                c.Line("context.ReportNotInVersion(this, \"Value \" + s_" + a.XmlName + ".ToString() + \" of " + Named(e, a) + "\", global::" + a.Converter + ".GetSince(s_" + a.XmlName + "));");
                 c.Close();
                 c.Open(a.NonNullable
                     ? "if (" + present + " && " + a.FieldName + " is var u_" + a.XmlName + " && global::" + a.Converter + ".GetUntil(u_" + a.XmlName + ") is { } until_" + a.XmlName + " && until_" + a.XmlName + " < context.Version)"
                     : "if (" + a.FieldName + " is { } u_" + a.XmlName + " && global::" + a.Converter + ".GetUntil(u_" + a.XmlName + ") is { } until_" + a.XmlName + " && until_" + a.XmlName + " < context.Version)");
-                c.Line("context.ReportRemovedInVersion(this, \"Value \" + u_" + a.XmlName + ".ToString() + \" of " + e.Code + "." + a.XmlName + "\", until_" + a.XmlName + ");");
+                c.Line("context.ReportRemovedInVersion(this, \"Value \" + u_" + a.XmlName + ".ToString() + \" of " + Named(e, a) + "\", until_" + a.XmlName + ");");
                 c.Close();
             }
 
@@ -392,7 +393,7 @@ internal static class ElementEmitter
                 // Version 3 allows exactly 7 bytes; version 4 up to 39.
                 var label = a.NonNullable ? "(" + present + " ? " + a.FieldName + ".Length : 0)" : "(" + a.FieldName + "?.Length ?? 0)";
                 c.Open("if (" + label + " > 7 && context.Version < global::AgriSharp.IsoXml.IsoVersion.V4)");
-                c.Line("context.ReportNotInVersion(this, \"A structure label of \" + " + label + ".ToString(global::System.Globalization.CultureInfo.InvariantCulture) + \" bytes in " + e.Code + "." + a.XmlName + "\", global::AgriSharp.IsoXml.IsoVersion.V4);");
+                c.Line("context.ReportNotInVersion(this, \"A structure label of \" + " + label + ".ToString(global::System.Globalization.CultureInfo.InvariantCulture) + \" bytes in " + Named(e, a) + "\", global::AgriSharp.IsoXml.IsoVersion.V4);");
                 c.Close();
             }
         }
@@ -517,7 +518,7 @@ internal static class ElementEmitter
                 // An undefined value is reported as such, once: reading reports it where it parses it.
                 c.Open("if (!global::" + a.Converter + ".IsDefined(" + v + "))");
                 c.Open("if (report.IsWriting)");
-                c.Line("report.Report(this, global::AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.UndefinedEnumValue, global::" + a.Converter + ".Format(" + v + "), \"" + e.Code + "\", \"" + a.XmlName + "\");");
+                c.Line("report.Report(this, global::AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.UndefinedEnumValue, global::" + a.Converter + ".Format(" + v + "), \"" + Named(e, a) + "\");");
                 c.Close();
                 c.Close();
                 if (range is not null)
@@ -572,6 +573,24 @@ internal static class ElementEmitter
 
     private static string Literal(string text) => "@\"" + text.Replace("\"", "\"\"") + "\"";
 
+    /// <summary>How messages name an attribute: the C# name, then the standard's code, e.g. <c>IsoTask.Status (TSK.G)</c>.</summary>
+    private static string Named(ElementModel e, AttrModel a) => e.ClassName + "." + a.PropertyName + " (" + e.Code + "." + a.XmlName + ")";
+
+    private static void EmitAttributeNames(CodeBuilder c, ElementModel e)
+    {
+        c.Open("internal override string? DescribeAttribute(string attribute)");
+        c.Open("switch (attribute)");
+        foreach (var a in e.Attributes)
+        {
+            c.Line("case \"" + a.XmlName + "\": return \"" + Named(e, a) + "\";");
+        }
+
+        c.Line("default: return null;");
+        c.Close();
+        c.Close();
+        c.Line();
+    }
+
     /// <summary>The fraction digits that mean "any" (<c>IsoAttrAttribute.AnyFractionDigits</c>).</summary>
     private const int MaxFractionDigits = 28;
 
@@ -597,7 +616,7 @@ internal static class ElementEmitter
             var isSet = a.NonNullable
                 ? "(" + present + " || GetRawValue(\"" + a.XmlName + "\") is not null)"
                 : "(" + a.FieldName + " is not null || GetRawValue(\"" + a.XmlName + "\") is not null)";
-            var name = "\"" + e.Code + "." + a.XmlName + "\"";
+            var name = "\"" + Named(e, a) + "\"";
             if (a.Since > 3)
             {
                 // The whole attribute is newer than the target: it is removed, value and all.
@@ -706,7 +725,7 @@ internal static class EnumEmitter
         c.Line("var value = (" + e.FullName + ")number;");
         c.Line("ReadContext.KeepRawIfDifferent(element, attribute, text, Format(value));");
         c.Open("if (!IsDefined(value))");
-        c.Line("context.Report(global::AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.UndefinedEnumValue, text, element.ElementCode, attribute);");
+        c.Line("context.Report(global::AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.UndefinedEnumValue, text, element.AttributeName(attribute));");
         c.Close();
         c.Line("return value;");
         c.Close();

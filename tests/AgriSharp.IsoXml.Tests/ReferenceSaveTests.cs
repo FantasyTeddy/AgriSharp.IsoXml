@@ -62,7 +62,7 @@ public sealed class ReferenceSaveTests
         var diagnostic = Assert.Single(diagnostics);
         Assert.Equal(IsoXmlDiagnostics.ReferenceOutsideSet, diagnostic.Descriptor);
         Assert.Equal(
-            "TSK.C references the CTR 'CTR1', which is not part of the set (removed, or from another set); its ID is written",
+            "IsoTask.Customer (TSK.C) references the CTR 'CTR1', which is not part of the set (removed, or from another set); its ID is written",
             diagnostic.Message);
         Assert.Equal(("TASKDATA.XML", "ISO11783_TaskData/TSK[0]"), (diagnostic.Location.FilePath, diagnostic.Location.ElementPath));
         Assert.Contains("""C="CTR1" """, xml, StringComparison.Ordinal);
@@ -100,8 +100,8 @@ public sealed class ReferenceSaveTests
         var (first, _) = await Save(set);
         var (second, xml) = await Save(set);
 
-        Assert.Equal(["TSK.C references 'CTR9', which does not exist"], Messages(first, IsoXmlDiagnostics.UnresolvedReference));
-        Assert.Equal(["TSK.C references 'CTR9', which does not exist"], Messages(second, IsoXmlDiagnostics.UnresolvedReference));
+        Assert.Equal(["IsoTask.Customer (TSK.C) references 'CTR9', which does not exist"], Messages(first, IsoXmlDiagnostics.UnresolvedReference));
+        Assert.Equal(["IsoTask.Customer (TSK.C) references 'CTR9', which does not exist"], Messages(second, IsoXmlDiagnostics.UnresolvedReference));
         Assert.Contains("""C="CTR9" """, xml, StringComparison.Ordinal);
     }
 
@@ -123,7 +123,7 @@ public sealed class ReferenceSaveTests
 
         var (diagnostics, _) = await Save(set);
 
-        Assert.Equal(["TSK.C references 'FRM1', which is a FRM, not a CTR"], Messages(diagnostics, IsoXmlDiagnostics.ReferenceTypeMismatch));
+        Assert.Equal(["IsoTask.Customer (TSK.C) references 'FRM1', which is a FRM, not a CTR"], Messages(diagnostics, IsoXmlDiagnostics.ReferenceTypeMismatch));
     }
 
     [Fact]
@@ -157,7 +157,7 @@ public sealed class ReferenceSaveTests
         var (preserved, kept) = await Save(set);
         var (normalized, canonical) = await Save(set, new SaveOptions { Normalize = true });
 
-        Assert.Equal(["TSK.C references 'CTR01', which matches 'CTR1' only numerically"], Messages(preserved, IsoXmlDiagnostics.ReferenceMatchedNumerically));
+        Assert.Equal(["IsoTask.Customer (TSK.C) references 'CTR01', which matches 'CTR1' only numerically"], Messages(preserved, IsoXmlDiagnostics.ReferenceMatchedNumerically));
         Assert.Contains("""C="CTR01" """, kept, StringComparison.Ordinal);
         Assert.Empty(normalized);
         Assert.Contains("""C="CTR1" """, canonical, StringComparison.Ordinal);
@@ -233,9 +233,9 @@ public sealed class ReferenceSaveTests
         var (preserved, kept) = await Save(set);
         var (normalized, canonical) = await Save(set, new SaveOptions { Normalize = true });
 
-        Assert.StartsWith("TSK.C references the CTR 'CTR001'", Assert.Single(Messages(preserved, IsoXmlDiagnostics.ReferenceOutsideSet)), StringComparison.Ordinal);
+        Assert.StartsWith("IsoTask.Customer (TSK.C) references the CTR 'CTR001'", Assert.Single(Messages(preserved, IsoXmlDiagnostics.ReferenceOutsideSet)), StringComparison.Ordinal);
         Assert.Contains("""C="CTR001" """, kept, StringComparison.Ordinal);
-        Assert.StartsWith("TSK.C references the CTR 'CTR1'", Assert.Single(Messages(normalized, IsoXmlDiagnostics.ReferenceOutsideSet)), StringComparison.Ordinal);
+        Assert.StartsWith("IsoTask.Customer (TSK.C) references the CTR 'CTR1'", Assert.Single(Messages(normalized, IsoXmlDiagnostics.ReferenceOutsideSet)), StringComparison.Ordinal);
         Assert.Contains("""C="CTR1" """, canonical, StringComparison.Ordinal);
     }
 
@@ -263,7 +263,7 @@ public sealed class ReferenceSaveTests
 
         var (diagnostics, _) = await Save(set);
 
-        Assert.Equal(["TSK.C references 'CTR1', which does not exist"], Messages(diagnostics, IsoXmlDiagnostics.UnresolvedReference));
+        Assert.Equal(["IsoTask.Customer (TSK.C) references 'CTR1', which does not exist"], Messages(diagnostics, IsoXmlDiagnostics.UnresolvedReference));
         Assert.Contains(diagnostics, d => d.Descriptor == IsoXmlDiagnostics.ExternalFileUnreadable);
     }
 }

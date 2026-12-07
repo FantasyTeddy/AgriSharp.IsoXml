@@ -250,9 +250,9 @@ public sealed class TaskRecordTests
         Assert.Equal(TimeSpan.FromSeconds(4294967295L), read.Root.Tasks[0].Times[0].Duration);
         Assert.Equal(
             [
-                "The value 4294967295 of attribute TIM.C is out of range; the schema allows 0 to 4294967294 (seconds)",
-                "The value 60001 of attribute DLT.D is out of range; the schema allows 0 to 60000 (milliseconds)",
-                "The value 65535 of attribute PTN.I is out of range; the schema allows 0 to 65534 (days since 1980-01-01)",
+                "The value 4294967295 of IsoTime.Duration (TIM.C) is out of range; the schema allows 0 to 4294967294 (seconds)",
+                "The value 60001 of IsoDataLogTrigger.TimeInterval (DLT.D) is out of range; the schema allows 0 to 60000 (milliseconds)",
+                "The value 65535 of IsoPosition.GpsUtcDate (PTN.I) is out of range; the schema allows 0 to 65534 (days since 1980-01-01)",
             ],
             read.Diagnostics.Select(d => d.Message).OrderBy(m => m, StringComparer.Ordinal));
         Assert.Equal(3, written.Count(d => d.Descriptor == IsoXmlDiagnostics.ValueOutOfRange));

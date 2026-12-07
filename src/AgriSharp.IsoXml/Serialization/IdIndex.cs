@@ -87,13 +87,12 @@ internal sealed class IdIndex
     /// <summary>The element's ID as it counts: as read (when the spelling is kept), or canonical.</summary>
     public string IdText(IsoElement element) => element.FormatIdForReference(Preserve) ?? string.Empty;
 
-    /// <summary>Reports a problem of a reference attribute; the arguments follow the element code and attribute name.</summary>
+    /// <summary>Reports a problem of a reference attribute; the arguments follow the attribute's name.</summary>
     public void Report(DiagnosticDescriptor descriptor, IsoElement owner, string attribute, params object?[] args)
     {
-        var all = new object?[args.Length + 2];
-        all[0] = owner.ElementCode;
-        all[1] = attribute;
-        args.CopyTo(all, 2);
+        var all = new object?[args.Length + 1];
+        all[0] = owner.AttributeName(attribute);
+        args.CopyTo(all, 1);
         _diagnostics.Add(Diagnostic.Create(descriptor, LocationOf(owner), all));
     }
 

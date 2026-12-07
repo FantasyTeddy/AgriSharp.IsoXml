@@ -34,7 +34,7 @@ internal static class StructureCheck
         if (value < min || value > max)
         {
             report.Report(
-                e, IsoXmlDiagnostics.ValueOutOfRange, e.ElementCode, attribute, Text(value), Text(min), Text(max), unit is null ? string.Empty : " (" + unit + ")");
+                e, IsoXmlDiagnostics.ValueOutOfRange, e.AttributeName(attribute), Text(value), Text(min), Text(max), unit is null ? string.Empty : " (" + unit + ")");
         }
     }
 
@@ -53,7 +53,7 @@ internal static class StructureCheck
     {
         if (value is not null && CodePoints(value) is var length && length > maxLength)
         {
-            report.Report(e, IsoXmlDiagnostics.TextTooLong, e.ElementCode, attribute, length, maxLength);
+            report.Report(e, IsoXmlDiagnostics.TextTooLong, e.AttributeName(attribute), length, maxLength);
         }
     }
 
@@ -61,7 +61,7 @@ internal static class StructureCheck
     {
         if (value is not null && !regex.IsMatch(collapseWhiteSpace ? Collapse(value) : value))
         {
-            report.Report(e, IsoXmlDiagnostics.PatternMismatch, e.ElementCode, attribute, value, pattern);
+            report.Report(e, IsoXmlDiagnostics.PatternMismatch, e.AttributeName(attribute), value, pattern);
         }
     }
 

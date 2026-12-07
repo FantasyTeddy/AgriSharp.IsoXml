@@ -130,43 +130,42 @@ internal sealed class ConversionPlan(IsoVersion target, string taskDataPath, IEl
     }
 
     /// <summary>Reports an attribute that is removed with the element that holds it.</summary>
-    public void ReportRemovedAttribute(IsoElement element, string attribute)
-    {
-        var code = element.ElementCode;
+    public void ReportRemovedAttribute(IsoElement element, string attribute) =>
         Repeated(
             IsoXmlDiagnostics.RemovedByConversion,
             "attribute " + attribute,
             element,
-            [$"Attribute {attribute} of {ElementLocation.Describe(element)}", (int)Target],
-            (count, _) => [$"Attribute {attribute} of {count} {code} elements", (int)Target]);
-    }
+            [$"Attribute {attribute}{OfId(element)}", (int)Target],
+            (count, _) => [$"Attribute {attribute} of {count} elements", (int)Target]);
+
+    /// <summary>" of " and the element's ID, if it has one: the attribute's name already names the element.</summary>
+    private static string OfId(IsoElement element) => element.ReferenceId is { } id ? " of " + id : string.Empty;
 
     public void NewerValue(IsoElement element, string attribute, string value, string? restricted, Action restrict)
     {
         if (restricted is not null)
         {
-            var code = element.ElementCode;
             Repeated(
                 IsoXmlDiagnostics.ValueChangedByConversion,
                 attribute + " " + value,
                 element,
-                [attribute, ElementLocation.Describe(element), value, (int)Target, restricted],
-                (count, _) => [attribute, $"{count} {code} elements", value, (int)Target, restricted]);
+                [attribute + OfId(element), value, (int)Target, restricted],
+                (count, _) => [$"{attribute} of {count} elements", value, (int)Target, restricted]);
             _actions.Add(restrict);
             return;
         }
 
-        Report(IsoXmlDiagnostics.ValueNotInTargetVersion, LocationOf(element), attribute, ElementLocation.Describe(element), value, (int)Target);
+        Report(IsoXmlDiagnostics.ValueNotInTargetVersion, LocationOf(element), attribute + OfId(element), value, (int)Target);
     }
 
     public void RemovedValue(IsoElement element, string attribute, string value) =>
-        Report(IsoXmlDiagnostics.ValueNotInTargetVersion, LocationOf(element), attribute, ElementLocation.Describe(element), value, (int)Target);
+        Report(IsoXmlDiagnostics.ValueNotInTargetVersion, LocationOf(element), attribute + OfId(element), value, (int)Target);
 
     public void StructureLabel(IsoElement element, string attribute, int length)
     {
         if (Target < IsoVersion.V4 && length != Version3LabelLength)
         {
-            Refuse(element, $"its structure label ({attribute}) has {length} bytes; version 3 allows exactly {Version3LabelLength}");
+            Refuse(element, $"{attribute} has {length} bytes; version 3 allows exactly {Version3LabelLength}");
         }
     }
 

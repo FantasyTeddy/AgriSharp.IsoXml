@@ -111,7 +111,7 @@ public sealed class StructureCheckTests
         var result = TaskDataXml.Read(xml);
         TaskDataXml.WriteToString(result.Root, null, out var written);
 
-        var expected = "The value 'TLG1' of attribute TLG.A does not match the schema's pattern TLG[0-9][0-9][0-9][0-9][0-9]";
+        var expected = "The value 'TLG1' of IsoTimeLog.FileName (TLG.A) does not match the schema's pattern TLG[0-9][0-9][0-9][0-9][0-9]";
         Assert.Equal([expected], Messages(result.Diagnostics, IsoXmlDiagnostics.PatternMismatch));
         Assert.Equal([expected], Messages(written, IsoXmlDiagnostics.PatternMismatch));
         Assert.Equal("TLG1", result.Root.Tasks[0].TimeLogs[0].FileName);
@@ -128,8 +128,8 @@ public sealed class StructureCheckTests
         var output = TaskDataXml.WriteToString(root, null, out var written);
         var read = TaskDataXml.Read(output);
 
-        Assert.Equal(["The value of attribute CCG.B has 33 characters; the schema allows at most 32"], Messages(written, IsoXmlDiagnostics.TextTooLong));
-        Assert.Equal(["The value of attribute CCG.B has 33 characters; the schema allows at most 32"], Messages(read.Diagnostics, IsoXmlDiagnostics.TextTooLong));
+        Assert.Equal(["The value of IsoCodedCommentGroup.Designator (CCG.B) has 33 characters; the schema allows at most 32"], Messages(written, IsoXmlDiagnostics.TextTooLong));
+        Assert.Equal(["The value of IsoCodedCommentGroup.Designator (CCG.B) has 33 characters; the schema allows at most 32"], Messages(read.Diagnostics, IsoXmlDiagnostics.TextTooLong));
         Assert.Equal(name, read.Root.CodedCommentGroups[0].Designator);
     }
 
@@ -146,7 +146,7 @@ public sealed class StructureCheckTests
         TaskDataXml.WriteToString(root, null, out var longer);
 
         Assert.Empty(Messages(written, IsoXmlDiagnostics.TextTooLong));
-        Assert.Equal(["The value of attribute CCG.B has 33 characters; the schema allows at most 32"], Messages(longer, IsoXmlDiagnostics.TextTooLong));
+        Assert.Equal(["The value of IsoCodedCommentGroup.Designator (CCG.B) has 33 characters; the schema allows at most 32"], Messages(longer, IsoXmlDiagnostics.TextTooLong));
     }
 
     [Fact]
@@ -175,8 +175,8 @@ public sealed class StructureCheckTests
     }
 
     [Theory]
-    [InlineData("""<TLG A="" C="1"/>""", "The value '' of attribute TLG.A")]
-    [InlineData("""<TLG A="TLG 00001" C="1"/>""", "The value 'TLG 00001' of attribute TLG.A")]
+    [InlineData("""<TLG A="" C="1"/>""", "The value '' of IsoTimeLog.FileName (TLG.A)")]
+    [InlineData("""<TLG A="TLG 00001" C="1"/>""", "The value 'TLG 00001' of IsoTimeLog.FileName (TLG.A)")]
     public void Empty_values_and_inner_white_space_do_not_match_a_pattern(string timeLog, string expected)
     {
         var result = TaskDataXml.Read(Root(4) + $"""<TSK A="TSK1" G="1">{timeLog}</TSK></ISO11783_TaskData>""");
@@ -194,7 +194,7 @@ public sealed class StructureCheckTests
         var result = TaskDataXml.Read(xml);
 
         Assert.Equal(
-            ["The value 'PNT00001\n' of attribute PNT.J does not match the schema's pattern PNT([0-9]){5}"],
+            ["The value 'PNT00001\n' of IsoPoint.FileName (PNT.J) does not match the schema's pattern PNT([0-9]){5}"],
             Messages(result.Diagnostics, IsoXmlDiagnostics.PatternMismatch));
     }
 
@@ -224,7 +224,7 @@ public sealed class StructureCheckTests
         foreach (var diagnostics in new[] { result.Diagnostics, written })
         {
             Assert.Single(diagnostics, d => d.Descriptor == IsoXmlDiagnostics.UndefinedEnumValue);
-            Assert.Equal(["The value 0 of attribute DLT.B is out of range; the schema allows 1 to 31"], Messages(diagnostics, IsoXmlDiagnostics.ValueOutOfRange));
+            Assert.Equal(["The value 0 of IsoDataLogTrigger.TriggerMethods (DLT.B) is out of range; the schema allows 1 to 31"], Messages(diagnostics, IsoXmlDiagnostics.ValueOutOfRange));
         }
     }
 
@@ -238,7 +238,7 @@ public sealed class StructureCheckTests
 
         TaskDataXml.WriteToString(root, null, out var written);
 
-        Assert.Equal(["The value 90.000000001 of attribute PTN.A is out of range; the schema allows -90 to 90"], Messages(written, IsoXmlDiagnostics.ValueOutOfRange));
+        Assert.Equal(["The value 90.000000001 of IsoPosition.Latitude (PTN.A) is out of range; the schema allows -90 to 90"], Messages(written, IsoXmlDiagnostics.ValueOutOfRange));
     }
 
     [Fact]

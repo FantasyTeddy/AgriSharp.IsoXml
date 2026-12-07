@@ -272,6 +272,15 @@ public abstract class IsoElement
     /// <summary>Reports values and child counts that the schema's restrictions do not allow.</summary>
     internal abstract void CheckStructure(IStructureReporter report);
 
+    /// <summary>
+    /// How messages name an attribute: the C# name, then the standard's code, e.g. <c>IsoTask.Status (TSK.G)</c>; the
+    /// code alone for an attribute the model does not define.
+    /// </summary>
+    internal string AttributeName(string attribute) => DescribeAttribute(attribute) ?? ElementCode + "." + attribute;
+
+    /// <summary>The name of a defined attribute (see <see cref="AttributeName"/>), or <see langword="null"/>.</summary>
+    internal virtual string? DescribeAttribute(string attribute) => null;
+
     /// <summary>Removes a child element from the list that holds it; whether it was a child.</summary>
     internal abstract bool RemoveChild(IsoElement child);
 

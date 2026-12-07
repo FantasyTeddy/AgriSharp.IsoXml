@@ -384,7 +384,7 @@ internal static class ValueWriter
         {
             if (required)
             {
-                context.Report(e, IsoXmlDiagnostics.MissingRequiredAttribute, e.ElementCode, attribute);
+                context.Report(e, IsoXmlDiagnostics.MissingRequiredAttribute, e.AttributeName(attribute));
             }
 
             return false;
@@ -408,7 +408,7 @@ internal static class ValueWriter
             text = ReferenceText(e, attribute, target, context.Preserve);
             if (text is null)
             {
-                context.Report(e, IsoXmlDiagnostics.ReferenceTargetWithoutId, e.ElementCode, attribute);
+                context.Report(e, IsoXmlDiagnostics.ReferenceTargetWithoutId, e.AttributeName(attribute));
                 return false;
             }
         }

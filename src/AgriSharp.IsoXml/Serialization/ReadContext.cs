@@ -101,7 +101,7 @@ internal sealed class ReadContext(string? filePath, IsoVersion version = IsoVers
     public void ReportInvalid(IsoElement element, string attribute, string text, string typeName)
     {
         element.SetRawValue(attribute, text);
-        Report(IsoXmlDiagnostics.InvalidAttributeValue, text, element.ElementCode, attribute, typeName);
+        Report(IsoXmlDiagnostics.InvalidAttributeValue, text, element.AttributeName(attribute), typeName);
     }
 
     private sealed class Frame(string segment, int line, int column)

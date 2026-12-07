@@ -103,7 +103,7 @@ public sealed class PointTests
         var save = await set.SaveAsync(new MemoryTaskDataStore(), cancellationToken: Ct);
 
         var diagnostic = Assert.Single(save.Diagnostics, d => d.Descriptor == IsoXmlDiagnostics.NotDefinedInVersion);
-        Assert.Contains("An empty value of PNT.C", diagnostic.Message, StringComparison.Ordinal);
+        Assert.Contains("An empty value of IsoPoint.Latitude (PNT.C)", diagnostic.Message, StringComparison.Ordinal);
     }
 
     [Fact]

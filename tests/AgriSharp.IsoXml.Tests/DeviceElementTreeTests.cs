@@ -103,9 +103,9 @@ public sealed class DeviceElementTreeTests
                 "ISO11783_TaskData/DVC[0]/DET[0]/DOR[3] [-]: ISOX2008",
             ],
             tree.Diagnostics.Select(Summary));
-        Assert.Equal("DPD.F references object ID 20, which in DVC DVC1 is a DPT, not a DVP", tree.Diagnostics[1].Message);
-        Assert.Equal("DOR.A references object ID 40, which does not exist in DVC DVC1", tree.Diagnostics[2].Message);
-        Assert.Equal("DOR.A references object ID 2, which in DVC DVC1 is a DET, not a DPD or DPT", tree.Diagnostics[3].Message);
+        Assert.Equal("IsoDeviceProcessData.ValuePresentationObjectId (DPD.F) references object ID 20, which in DVC DVC1 is a DPT, not a DVP", tree.Diagnostics[1].Message);
+        Assert.Equal("IsoDeviceObjectReference.ObjectId (DOR.A) references object ID 40, which does not exist in DVC DVC1", tree.Diagnostics[2].Message);
+        Assert.Equal("IsoDeviceObjectReference.ObjectId (DOR.A) references object ID 2, which in DVC DVC1 is a DET, not a DPD or DPT", tree.Diagnostics[3].Message);
         Assert.Single(tree.Roots[0].ProcessData);
         Assert.Null(tree.Roots[0].ProcessData[0].ValuePresentation);
         Assert.Null(tree.Roots[0].Properties[0].ValuePresentation);
@@ -119,7 +119,7 @@ public sealed class DeviceElementTreeTests
 
         Assert.Equal(["Sprayer", "Section 2", "Tank"], tree.Roots.Select(n => n.Element.Designator));
         Assert.Equal(["ISOX2008", "ISOX2007"], tree.Diagnostics.Select(p => p.Code));
-        Assert.Equal("DET.F references object ID 30, which in DVC DVC1 is a DVP, not a DET", tree.Diagnostics[0].Message);
+        Assert.Equal("IsoDeviceElement.ParentObjectId (DET.F) references object ID 30, which in DVC DVC1 is a DVP, not a DET", tree.Diagnostics[0].Message);
     }
 
     [Fact]
