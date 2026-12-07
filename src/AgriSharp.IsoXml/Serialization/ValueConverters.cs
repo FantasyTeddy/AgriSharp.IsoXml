@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text;
 using System.Xml;
 using AgriSharp.IsoXml.Diagnostics;
+using AgriSharp.IsoXml.Internal;
 using AgriSharp.IsoXml.Model;
 
 namespace AgriSharp.IsoXml.Serialization;
@@ -270,7 +271,7 @@ internal static class ValueFormat
     /// Formats a finite number without exponent, as many task data readers do not accept one: rounded to at most
     /// <paramref name="fractionDigits"/> for an <c>xs:decimal</c>, or for an <c>xs:double</c>
     /// (<see cref="Shortest"/>) the shortest text that reads back as the same value. A decimal keeps 15 significant
-    /// digits, the precision of a double, so that the text is the same on every runtime.
+    /// digits (see <see cref="DecimalOf.Double"/>).
     /// </summary>
     public static string Format(double value, int fractionDigits)
     {
@@ -281,7 +282,7 @@ internal static class ValueFormat
         }
         else if (Math.Abs(value) < 7.9e27)
         {
-            var rounded = Math.Round((decimal)value, Math.Min(fractionDigits, 28), MidpointRounding.AwayFromZero);
+            var rounded = Math.Round(DecimalOf.Double(value), Math.Min(fractionDigits, 28), MidpointRounding.AwayFromZero);
             text = rounded.ToString("F" + Math.Min(fractionDigits, 28).ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
             if (fractionDigits > 0)
             {
@@ -302,7 +303,8 @@ internal static class ValueFormat
 #if NETCOREAPP3_0_OR_GREATER
         return value.ToString("R", CultureInfo.InvariantCulture);
 #else
-        // "R" of .NET Framework does not always read back; try 15 digits, then 17, which always do.
+        // "R" of .NET Framework does not always read back; try 15 digits, then 17, which always do. The text may then
+        // differ from .NET Core's in its last digits; it reads back as the same value.
         var text = value.ToString("G15", CultureInfo.InvariantCulture);
         return double.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture).Equals(value)
             ? text

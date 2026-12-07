@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using AgriSharp.IsoXml.Internal;
 
 namespace AgriSharp.IsoXml.TimeLogs;
 
@@ -55,18 +56,21 @@ internal static class TimeLogFormat
 
     /// <summary>
     /// A decimal as the header writes it: its 15 significant digits, without exponent as xs:decimal requires, and with
-    /// at most <paramref name="fractionDigits"/> fraction digits, rounded half away from zero.
+    /// at most <paramref name="fractionDigits"/> fraction digits, rounded half away from zero, without trailing zeros.
     /// </summary>
     public static string DecimalText(double value, int fractionDigits = 28) =>
-        Math.Round((decimal)value, fractionDigits, MidpointRounding.AwayFromZero).ToString(CultureInfo.InvariantCulture);
+        DecimalOf.Normalize(Math.Round(DecimalOf.Double(value), fractionDigits, MidpointRounding.AwayFromZero)).ToString(CultureInfo.InvariantCulture);
 
     /// <summary>The value a reader gets from <see cref="DecimalText"/>; parsing gives the double nearest the text on every runtime.</summary>
     public static double AsWritten(double value, int fractionDigits = 28) =>
         double.Parse(DecimalText(value, fractionDigits), NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture);
 
     /// <summary>Whether a value has at most <paramref name="fractionDigits"/> fraction digits as the header writes it.</summary>
-    public static bool HasFractionDigits(double value, int fractionDigits) =>
-        (decimal)value == Math.Round((decimal)value, fractionDigits, MidpointRounding.AwayFromZero);
+    public static bool HasFractionDigits(double value, int fractionDigits)
+    {
+        var written = DecimalOf.Double(value);
+        return written == Math.Round(written, fractionDigits, MidpointRounding.AwayFromZero);
+    }
 
     /// <summary>Whether an altitude in millimetres fits the binary field: int32.</summary>
     public static bool IsAltitude(long millimetres) => millimetres is >= int.MinValue and <= int.MaxValue;
