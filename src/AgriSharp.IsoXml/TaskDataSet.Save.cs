@@ -523,7 +523,6 @@ public sealed partial class TaskDataSet
             new XmlWriteOptions(
                 options.Normalize, options.DropUnknownContent, FilePath: TaskDataFileName, Placement: merge ? null : snapshot, TopLevelSequence: children)));
 
-        var version = TaskData.VersionMajor is IsoVersion.V3 or IsoVersion.V4 ? TaskData.VersionMajor : IsoVersion.V4;
         foreach (var file in written)
         {
             var content = new MemoryStream();
@@ -531,7 +530,7 @@ public sealed partial class TaskDataSet
             diagnostics.AddRange(TaskDataXml.Write(
                 file.Contents,
                 content,
-                new XmlWriteOptions(options.Normalize, options.DropUnknownContent, version, file.FileName, snapshot.ElementsOf(file), snapshot)));
+                new XmlWriteOptions(options.Normalize, options.DropUnknownContent, ExternalFileVersion, file.FileName, snapshot.ElementsOf(file), snapshot)));
         }
 
         diagnostics.AddRange(fileDiagnostics);
@@ -539,6 +538,9 @@ public sealed partial class TaskDataSet
         plan.Dropped.AddRange(_placement.Removed);
         return diagnostics;
     }
+
+    /// <summary>The version external files are written in: that of the task data, whose rules apply to them.</summary>
+    private IsoVersion ExternalFileVersion => TaskData.VersionMajor is IsoVersion.V3 or IsoVersion.V4 ? TaskData.VersionMajor : IsoVersion.V4;
 
     /// <summary>Adds the diagnostics about the set's other files, and throws if <see cref="SaveOptions.Strict"/> refuses the save.</summary>
     private void FinishPrepare(List<Diagnostic> diagnostics, IElementPlacement? placement, SaveOptions options, bool xmlOnly, bool keepsUnavailable)

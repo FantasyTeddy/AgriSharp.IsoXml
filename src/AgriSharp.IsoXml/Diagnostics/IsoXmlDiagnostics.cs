@@ -16,8 +16,8 @@ public static class IsoXmlDiagnostics
         DiagnosticCategory.Structure);
 
     /// <summary>
-    /// ISOX1002: an enumeration value that the standard does not define. Reported where it is read, and on every save,
-    /// also for a value set in code. The value is kept.
+    /// ISOX1002: an enumeration value that the standard does not define. Reported where it is read, on every save and
+    /// by <see cref="TaskDataSet.Validate"/>, also for a value set in code. The value is kept.
     /// </summary>
     public static DiagnosticDescriptor UndefinedEnumValue { get; } = new(
         "ISOX1002",
@@ -91,10 +91,11 @@ public static class IsoXmlDiagnostics
 
     /// <summary>
     /// ISOX1010: a number is outside the range the schema allows, e.g. a latitude of 95 or a colour of 255. Numbers are
-    /// compared in the unit of the file (a duration in its seconds or milliseconds, a GPS date in days since 1980-01-01),
-    /// which the message names; a decimal is checked on save as it is written, rounded to its fraction digits. The ranges
-    /// of version 4 apply; where version 3 allows less, the values it does not define are reported as not defined in the
-    /// version on save. Reported when loading and on every save; the value is kept and written.
+    /// compared in the unit of the file (a duration in its seconds or milliseconds, a GPS date in days since
+    /// 1980-01-01), which the message names; a decimal is checked on save as it is written, rounded to its fraction
+    /// digits. The ranges of version 4 apply; where version 3 allows less, the values it does not define are reported
+    /// as not defined in the version on save. Reported when loading, on every save and by
+    /// <see cref="TaskDataSet.Validate"/>; the value is kept and written.
     /// </summary>
     public static DiagnosticDescriptor ValueOutOfRange { get; } = new(
         "ISOX1010",
@@ -104,8 +105,8 @@ public static class IsoXmlDiagnostics
         DiagnosticCategory.Structure);
 
     /// <summary>
-    /// ISOX1011: a text is longer than the schema allows, counted in characters. Reported when loading and on every save;
-    /// the text is kept and written.
+    /// ISOX1011: a text is longer than the schema allows, counted in characters. Reported when loading, on every save
+    /// and by <see cref="TaskDataSet.Validate"/>; the text is kept and written.
     /// </summary>
     public static DiagnosticDescriptor TextTooLong { get; } = new(
         "ISOX1011",
@@ -117,7 +118,8 @@ public static class IsoXmlDiagnostics
     /// <summary>
     /// ISOX1012: a value does not match the schema's pattern, e.g. a TimeLog file name that is not <c>TLG</c> and five
     /// digits. Where the schema's type is an identifier (<c>xs:ID</c>), leading and trailing white space is ignored, as
-    /// the schema does. Reported when loading and on every save; the value is kept and written.
+    /// the schema does. Reported when loading, on every save and by <see cref="TaskDataSet.Validate"/>; the value is
+    /// kept and written.
     /// </summary>
     public static DiagnosticDescriptor PatternMismatch { get; } = new(
         "ISOX1012",
@@ -128,8 +130,8 @@ public static class IsoXmlDiagnostics
 
     /// <summary>
     /// ISOX1013: an element has fewer or more child elements of a kind than the version's schema allows, e.g. a line
-    /// string without points (version 3 needs two). Reported when loading and on every save; the children are kept and
-    /// written.
+    /// string without points (version 3 needs two). Reported when loading, on every save and by
+    /// <see cref="TaskDataSet.Validate"/>; the children are kept and written.
     /// </summary>
     public static DiagnosticDescriptor ChildCount { get; } = new(
         "ISOX1013",
@@ -151,9 +153,10 @@ public static class IsoXmlDiagnostics
         DiagnosticCategory.Reference);
 
     /// <summary>
-    /// ISOX2002: two elements have the same ID. Reported when loading and on every save, where IDs count as they are
-    /// written: with <see cref="SaveOptions.Normalize"/>, <c>CTR1</c> and <c>CTR01</c> are the same ID, and a reference
-    /// to the later element is read back as one to the first.
+    /// ISOX2002: two elements have the same ID. Reported when loading, on every save and by
+    /// <see cref="TaskDataSet.Validate"/>, where IDs count as they are written: with
+    /// <see cref="SaveOptions.Normalize"/>, <c>CTR1</c> and <c>CTR01</c> are the same ID, and a reference to the later
+    /// element is read back as one to the first.
     /// </summary>
     public static DiagnosticDescriptor DuplicateId { get; } = new(
         "ISOX2002",
@@ -162,7 +165,10 @@ public static class IsoXmlDiagnostics
         DiagnosticSeverity.Error,
         DiagnosticCategory.Reference);
 
-    /// <summary>ISOX2003: a reference points to an element of the wrong type. Reported when loading and on every save.</summary>
+    /// <summary>
+    /// ISOX2003: a reference points to an element of the wrong type. Reported when loading, on every save and by
+    /// <see cref="TaskDataSet.Validate"/>.
+    /// </summary>
     public static DiagnosticDescriptor ReferenceTypeMismatch { get; } = new(
         "ISOX2003",
         "Reference to wrong element type",
@@ -170,7 +176,10 @@ public static class IsoXmlDiagnostics
         DiagnosticSeverity.Error,
         DiagnosticCategory.Reference);
 
-    /// <summary>ISOX2004: a reference points to an element that has no ID yet. Reported on save; nothing is written for it.</summary>
+    /// <summary>
+    /// ISOX2004: a reference points to an element that has no ID yet. Reported on save and by
+    /// <see cref="TaskDataSet.Validate"/>; nothing is written for it.
+    /// </summary>
     public static DiagnosticDescriptor ReferenceTargetWithoutId { get; } = new(
         "ISOX2004",
         "Referenced element has no ID",
@@ -179,8 +188,9 @@ public static class IsoXmlDiagnostics
         DiagnosticCategory.Reference);
 
     /// <summary>
-    /// ISOX2005: two IDs are spelled differently but have the same number, e.g. <c>CTR1</c> and <c>CTR01</c>. Reported when
-    /// loading and on every save without <see cref="SaveOptions.Normalize"/> (which makes them one ID, ISOX2002).
+    /// ISOX2005: two IDs are spelled differently but have the same number, e.g. <c>CTR1</c> and <c>CTR01</c>. Reported
+    /// when loading, by <see cref="TaskDataSet.Validate"/> and on every save without
+    /// <see cref="SaveOptions.Normalize"/> (which makes them one ID, ISOX2002).
     /// </summary>
     public static DiagnosticDescriptor IdsDifferOnlyInSpelling { get; } = new(
         "ISOX2005",
@@ -190,9 +200,10 @@ public static class IsoXmlDiagnostics
         DiagnosticCategory.Reference);
 
     /// <summary>
-    /// ISOX2006: a reference matches an ID only numerically, e.g. <c>CTR01</c> referencing <c>CTR1</c>.
-    /// It is resolved, but software that compares IDs as text would treat it as broken. Reported when loading and on every
-    /// save without <see cref="SaveOptions.Normalize"/>, which writes the target's spelling.
+    /// ISOX2006: a reference matches an ID only numerically, e.g. <c>CTR01</c> referencing <c>CTR1</c>. It is resolved,
+    /// but software that compares IDs as text would treat it as broken. Reported when loading, by
+    /// <see cref="TaskDataSet.Validate"/> and on every save without <see cref="SaveOptions.Normalize"/>, which writes
+    /// the target's spelling.
     /// </summary>
     public static DiagnosticDescriptor ReferenceMatchedNumerically { get; } = new(
         "ISOX2006",
@@ -236,8 +247,8 @@ public static class IsoXmlDiagnostics
         DiagnosticCategory.Reference);
 
     /// <summary>
-    /// ISOX2010: device elements whose parents form a cycle; reported once per cycle, at the element where the tree cuts
-    /// it. Reported by <see cref="Model.IsoDevice.GetElementTree"/>.
+    /// ISOX2010: device elements whose parents form a cycle; reported once per cycle, at the element where the tree
+    /// cuts it. Reported by <see cref="Model.IsoDevice.GetElementTree"/>.
     /// </summary>
     public static DiagnosticDescriptor DeviceElementCycle { get; } = new(
         "ISOX2010",
@@ -258,8 +269,8 @@ public static class IsoXmlDiagnostics
         DiagnosticCategory.Reference);
 
     /// <summary>
-    /// ISOX2012: several treatment zones of a task have the same code, so the code names none of them: cells of a grid of
-    /// type 1 with it have no zone, and a grid of type 2 with it as template code cannot be read. Reported by
+    /// ISOX2012: several treatment zones of a task have the same code, so the code names none of them: cells of a grid
+    /// of type 1 with it have no zone, and a grid of type 2 with it as template code cannot be read. Reported by
     /// <see cref="TaskDataSet.ReadGridCellsAsync"/>.
     /// </summary>
     public static DiagnosticDescriptor DuplicateTreatmentZoneCode { get; } = new(
@@ -272,7 +283,8 @@ public static class IsoXmlDiagnostics
     /// <summary>
     /// ISOX2013: a reference points to an element that is not part of the set being saved: it was removed from the set,
     /// or belongs to another set. The element's ID is written, so the saved reference names no element, or another one
-    /// with the same ID. Reported on save; add the element to the set or change the reference.
+    /// with the same ID. Reported on save and by <see cref="TaskDataSet.Validate"/>; add the element to the set or
+    /// change the reference.
     /// </summary>
     public static DiagnosticDescriptor ReferenceOutsideSet { get; } = new(
         "ISOX2013",
@@ -315,7 +327,7 @@ public static class IsoXmlDiagnostics
     /// ISOX5004: a file of the set cannot be used, e.g. because it exceeds a size limit or is damaged.
     /// It is left out when the set is saved, except over the set's own source, where it is kept unchanged
     /// (<see cref="UnavailableFileKept"/>). Give it new content or remove it with <see cref="TaskDataSet.Files"/> to
-    /// resolve this.
+    /// resolve this. Reported when loading, on every save and by <see cref="TaskDataSet.Validate"/>.
     /// </summary>
     public static DiagnosticDescriptor FileUnavailable { get; } = new(
         "ISOX5004",
@@ -361,9 +373,9 @@ public static class IsoXmlDiagnostics
         DiagnosticCategory.Files);
 
     /// <summary>
-    /// ISOX5008: a single XML file (usually <c>TASKDATA.XML</c>) was loaded by its path and files lie next to it that it
-    /// does not reference. They are not part of the set (only the files of its TimeLogs, grids and attached files are),
-    /// so saving the set elsewhere leaves them behind. Load the folder to include them.
+    /// ISOX5008: a single XML file (usually <c>TASKDATA.XML</c>) was loaded by its path and files lie next to it that
+    /// it does not reference. They are not part of the set (only the files of its TimeLogs, grids and attached files
+    /// are), so saving the set elsewhere leaves them behind. Load the folder to include them.
     /// </summary>
     public static DiagnosticDescriptor FilesNextToSingleTaskData { get; } = new(
         "ISOX5008",
@@ -409,8 +421,8 @@ public static class IsoXmlDiagnostics
 
     /// <summary>
     /// ISOX5013: an element references a file that the set does not contain, e.g. a TimeLog whose <c>.BIN</c> file is
-    /// missing. Reported when loading and on every save, since the saved set is incomplete. Add the file with
-    /// <see cref="TaskDataSetFiles.Set(string, byte[])"/>, or remove the element.
+    /// missing. Reported when loading, on every save and by <see cref="TaskDataSet.Validate"/>, since the saved set is
+    /// incomplete. Add the file with <see cref="TaskDataSetFiles.Set(string, byte[])"/>, or remove the element.
     /// </summary>
     public static DiagnosticDescriptor ReferencedFileMissing { get; } = new(
         "ISOX5013",
@@ -421,7 +433,8 @@ public static class IsoXmlDiagnostics
 
     /// <summary>
     /// ISOX5014: an element states a file length that differs from the length of the file, which may be damaged or
-    /// replaced. Saving sets the stated length to the actual one, unless it is longer than an attribute can state.
+    /// replaced. Reported when loading and by <see cref="TaskDataSet.Validate"/>. Saving sets the stated length to the
+    /// actual one, unless it is longer than an attribute can state.
     /// </summary>
     public static DiagnosticDescriptor FileLengthMismatch { get; } = new(
         "ISOX5014",
@@ -432,9 +445,10 @@ public static class IsoXmlDiagnostics
 
     /// <summary>
     /// ISOX5015: <c>TASKDATA.XML</c> references an external file (<c>XFR</c>) that the set does not contain, so the
-    /// elements it holds are missing. Reported when loading and on every save. The reference is kept, except where the
-    /// set is merged into <c>TASKDATA.XML</c> (<see cref="ExternalFilesMode.Merge"/>, or a single XML file). Remove the
-    /// reference with <see cref="TaskDataSet.RemoveExternalFile"/>.
+    /// elements it holds are missing. Reported when loading, on every save and by <see cref="TaskDataSet.Validate"/>.
+    /// The reference is kept, except where the set is merged into <c>TASKDATA.XML</c>
+    /// (<see cref="ExternalFilesMode.Merge"/>, or a single XML file). Remove the reference with
+    /// <see cref="TaskDataSet.RemoveExternalFile"/>.
     /// </summary>
     public static DiagnosticDescriptor ExternalFileMissing { get; } = new(
         "ISOX5015",
@@ -445,10 +459,11 @@ public static class IsoXmlDiagnostics
 
     /// <summary>
     /// ISOX5016: an external file cannot be read, e.g. because it is not well-formed XML or exceeds
-    /// <see cref="LoadOptions.MaxXmlFileSize"/>, so its elements are not part of the model. Reported when loading and
-    /// on every save. Saving back to where the set was loaded from keeps the file and its reference unchanged; saving
-    /// elsewhere copies the file unchanged if it can still be read as bytes; a save that merges the set into
-    /// <c>TASKDATA.XML</c> leaves out the file and its reference. Remove it with <see cref="TaskDataSet.RemoveExternalFile"/>.
+    /// <see cref="LoadOptions.MaxXmlFileSize"/>, so its elements are not part of the model. Reported when loading, on
+    /// every save and by <see cref="TaskDataSet.Validate"/>. Saving back to where the set was loaded from keeps the
+    /// file and its reference unchanged; saving elsewhere copies the file unchanged if it can still be read as bytes; a
+    /// save that merges the set into <c>TASKDATA.XML</c> leaves out the file and its reference. Remove it with
+    /// <see cref="TaskDataSet.RemoveExternalFile"/>.
     /// </summary>
     public static DiagnosticDescriptor ExternalFileUnreadable { get; } = new(
         "ISOX5016",
@@ -566,8 +581,8 @@ public static class IsoXmlDiagnostics
         DiagnosticCategory.Files);
 
     /// <summary>
-    /// ISOX5027: a grid's binary file is longer than its rows × columns × cell size; the cells are read, the bytes after
-    /// them are not. Reported by <see cref="TaskDataSet.ReadGridCellsAsync"/>.
+    /// ISOX5027: a grid's binary file is longer than its rows × columns × cell size; the cells are read, the bytes
+    /// after them are not. Reported by <see cref="TaskDataSet.ReadGridCellsAsync"/>.
     /// </summary>
     public static DiagnosticDescriptor GridFileTooLong { get; } = new(
         "ISOX5027",
@@ -603,10 +618,10 @@ public static class IsoXmlDiagnostics
     /// <summary>
     /// ISOX5030: the link list (<c>LINKLIST.XML</c>) cannot be read, e.g. because it is not well-formed XML or exceeds
     /// <see cref="LoadOptions.MaxXmlFileSize"/>, so <see cref="TaskDataSet.LinkList"/> is <see langword="null"/>.
-    /// Reported when loading and on every save. Saving back to where the set was loaded from keeps the file unchanged,
-    /// saving elsewhere copies it unchanged, and saving a single XML file leaves it out, until
-    /// <see cref="TaskDataSet.LinkList"/> is set: to a new link list, which replaces it, or to <see langword="null"/>,
-    /// which removes it.
+    /// Reported when loading, on every save and by <see cref="TaskDataSet.Validate"/>. Saving back to where the set was
+    /// loaded from keeps the file unchanged, saving elsewhere copies it unchanged, and saving a single XML file leaves
+    /// it out, until <see cref="TaskDataSet.LinkList"/> is set: to a new link list, which replaces it, or to
+    /// <see langword="null"/>, which removes it.
     /// </summary>
     public static DiagnosticDescriptor LinkListUnreadable { get; } = new(
         "ISOX5030",

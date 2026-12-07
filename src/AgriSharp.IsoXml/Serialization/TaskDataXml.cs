@@ -121,6 +121,12 @@ internal static class TaskDataXml
         return context.Diagnostics;
     }
 
+    /// <summary>
+    /// Writes one XML file into nothing: its diagnostics are exactly those of writing it, including the structural
+    /// checks, which run as each element is written.
+    /// </summary>
+    public static IReadOnlyList<Diagnostic> Check(IsoElement root, XmlWriteOptions options) => Write(root, Stream.Null, options);
+
     public static string WriteToString(IsoTaskData root, XmlWriteOptions? options, out IReadOnlyList<Diagnostic> diagnostics)
     {
         using var stream = new MemoryStream();

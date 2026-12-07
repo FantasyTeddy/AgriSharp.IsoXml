@@ -91,10 +91,16 @@ public sealed partial class TaskDataSet
     /// <summary>The file of the link list, if the set has one.</summary>
     private SetFile? LinkListFile() => _files.FirstOrDefault(f => IsLinkListName(f.RelativePath));
 
+    /// <summary>
+    /// The path the link list is saved to: that of its file, or of the file it had when it was set to
+    /// <see langword="null"/>, or <c>LINKLIST.XML</c>.
+    /// </summary>
+    private string LinkListPath() => LinkListFile()?.RelativePath ?? _removed.Find(IsLinkListName) ?? LinkListFileName;
+
     /// <summary>Adds the attached file that announces the link list if the task data has none.</summary>
     private void AnnounceLinkList()
     {
-        var name = LinkListFile()?.RelativePath ?? _removed.Find(IsLinkListName) ?? LinkListFileName;
+        var name = LinkListPath();
         if (!TaskData.AttachedFiles.Any(a => IsLinkListName(a.FileNameWithExtension)))
         {
             TaskData.AttachedFiles.Add(new IsoAttachedFile

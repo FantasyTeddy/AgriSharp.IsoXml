@@ -9,7 +9,8 @@ namespace AgriSharp.IsoXml.Model;
 /// whose target could not be found, or one given with <see cref="Ref.Unresolved{T}(IsoId)"/>.
 /// </summary>
 /// <remarks>
-/// A reference is written with its ID. Saving checks every reference as it will be written: a resolved reference whose
+/// A reference is written with its ID. Saving, and <see cref="TaskDataSet.Validate"/>, check every reference as it will be
+/// written: a resolved reference whose
 /// target is not part of the set (removed from it, or from another set) is reported as
 /// <see cref="Diagnostics.IsoXmlDiagnostics.ReferenceOutsideSet"/>, and an unresolved one whose ID names no element of
 /// the set as <see cref="Diagnostics.IsoXmlDiagnostics.UnresolvedReference"/>. Adding an element with that ID does not

@@ -83,6 +83,52 @@ public sealed class RealWorldTests
                 + string.Concat(unexpected.Select(u => $"{Environment.NewLine}  now:       {u}")));
     }
 
+    [Theory]
+    [MemberData(nameof(Sets))]
+    public async Task Validating_a_public_set_reports_what_saving_it_reports_and_changes_nothing(string id)
+    {
+        await TestFiles.RequireAsync();
+        var set = TestSet.All.Single(s => s.Id == id);
+        LoadResult validated;
+        try
+        {
+            validated = await TaskDataSet.LoadAsync(set.LoadPath, cancellationToken: Ct);
+        }
+        catch (Exception e) when (e is IsoXmlException or IOException or InvalidDataException)
+        {
+            return;
+        }
+
+        var plain = await TaskDataSet.LoadAsync(set.LoadPath, cancellationToken: Ct);
+        var validation = validated.TaskDataSet.Validate();
+        var normalizedValidation = validated.TaskDataSet.Validate(new ValidationOptions { Normalize = true });
+        var afterValidation = new MemoryTaskDataStore();
+        var saved = await validated.TaskDataSet.SaveAsync(afterValidation, cancellationToken: Ct);
+        var withoutValidation = new MemoryTaskDataStore();
+        _ = await plain.TaskDataSet.SaveAsync(withoutValidation, cancellationToken: Ct);
+        var normalized = await plain.TaskDataSet.SaveAsync(new MemoryTaskDataStore(), new SaveOptions { Normalize = true }, Ct);
+
+        // Structure and references: exactly what the save reports.
+        static string[] Checks(IEnumerable<Diagnostic> diagnostics) => diagnostics
+            .Where(d => d.Code.StartsWith("ISOX1", StringComparison.Ordinal) || d.Code.StartsWith("ISOX2", StringComparison.Ordinal))
+            .Select(d => $"{d.Code} {d.Location} {d.Message}")
+            .OrderBy(t => t, StringComparer.Ordinal)
+            .ToArray();
+        Assert.Equal(Checks(saved.Diagnostics), Checks(validation.Diagnostics));
+        Assert.Equal(Checks(normalized.Diagnostics), Checks(normalizedValidation.Diagnostics));
+
+        // The set's files: the problems with them that loading reported, and no other kinds.
+        var loaded = plain.Diagnostics.Select(d => d.Code).ToHashSet(StringComparer.Ordinal);
+        var validatedCodes = validation.Diagnostics.Select(d => d.Code).ToHashSet(StringComparer.Ordinal);
+        Assert.DoesNotContain(validation.Diagnostics, d => d.Code.StartsWith("ISOX5", StringComparison.Ordinal) && !loaded.Contains(d.Code));
+        string[] fileState = ["ISOX5004", "ISOX5013", "ISOX5014", "ISOX5015", "ISOX5016", "ISOX5030"];
+        Assert.All(fileState.Where(loaded.Contains), code => Assert.Contains(code, validatedCodes));
+
+        // Nothing changed: the save after validating writes the same files.
+        Assert.Equal(withoutValidation.Paths.OrderBy(p => p, StringComparer.Ordinal), afterValidation.Paths.OrderBy(p => p, StringComparer.Ordinal));
+        Assert.All(withoutValidation.Paths, p => Assert.Equal(withoutValidation.GetFile(p), afterValidation.GetFile(p)));
+    }
+
     /// <summary>What a set gives: one line per kind of outcome and area, with a count; sorted.</summary>
     private static async Task<List<string>> ExamineAsync(TestSet set)
     {

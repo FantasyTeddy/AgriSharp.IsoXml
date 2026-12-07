@@ -100,7 +100,9 @@ public sealed partial class TaskDataSet
     {
         foreach (var reference in FileReferencesOf(TaskData))
         {
-            if (FindReferencedFile(reference.FileName) is not null)
+            // A link list set in code gets its file only when the set is saved (a loaded one has its file, and a save
+            // prepares the file before it reports missing files), so only Validate meets a link list without one.
+            if (FindReferencedFile(reference.FileName) is not null || (_linkList is not null && IsLinkListName(reference.FileName)))
             {
                 continue;
             }

@@ -1,0 +1,119 @@
+using System.Collections.Generic;
+using System.Linq;
+using AgriSharp.IsoXml.Diagnostics;
+using AgriSharp.IsoXml.Model;
+using AgriSharp.IsoXml.Serialization;
+
+namespace AgriSharp.IsoXml;
+
+public sealed partial class TaskDataSet
+{
+    /// <summary>
+    /// Checks the set without saving or changing it: what a save would report about its structure and references, and
+    /// what is wrong with the set's files.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The structure is checked against the schema of the set's version (<see cref="IsoTaskData.VersionMajor"/>): ranges,
+    /// lengths, patterns, child counts, required attributes, enumeration values and what the version defines. References
+    /// are checked as a save writes them: unresolved, to another element type, to an element outside the set, and IDs
+    /// used twice or spelled differently. The check is that of a save that writes each external file on its own and keeps
+    /// the files that are missing or cannot be read, as a save back to the set's source does; merging external files, or
+    /// saving a single XML file, places the same problems in <c>TASKDATA.XML</c>.
+    /// </para>
+    /// <para>
+    /// The set's files are reported as loading reports them: external files and a link list that are missing or cannot
+    /// be read, files that are not available, files that references name but the set does not contain, stated file
+    /// lengths that differ from the files, and text that was replaced while decoding. What a save does with them depends
+    /// on where it saves, so saving reports that. No file content is read; the lengths of files in a folder are taken
+    /// from the folder.
+    /// </para>
+    /// <para>
+    /// Stated file lengths are checked as they are stated; a save first sets them to the actual lengths (see
+    /// <see cref="IsoXmlDiagnostics.FileLengthMismatch"/>), so a stated length outside the schema's range is reported here
+    /// but not by the save. The problems loading reported for the set's files are reported again. Do not change the set
+    /// while it is being validated (see <see cref="TaskDataSet"/> on thread safety).
+    /// </para>
+    /// </remarks>
+    /// <param name="options">The options, or <see langword="null"/> for the defaults.</param>
+    /// <returns>The diagnostics, in the order a save reports them; nothing is changed.</returns>
+    /// <seealso cref="ValidationOptions"/>
+    public ValidationResult Validate(ValidationOptions? options = null)
+    {
+        options ??= ValidationOptions.Default;
+        var diagnostics = new List<Diagnostic>();
+        var snapshot = _placement.Snapshot(string.Empty);
+
+        // The XML files are checked as a save writes them, with their external files apart. As in a save over the set's
+        // source, a missing or unreadable file is kept with its reference.
+        var generated = _placement.Files.Where(f => f.IsReadable && snapshot.IsWritten(f, dropUnknown: false)).ToList();
+        bool WritesReference(IsoExternalFileReference reference) =>
+            _placement.FileOfReference(reference) is not { } file || file.IsMissing || !file.IsReadable || generated.Contains(file);
+
+        diagnostics.AddRange(TaskDataXml.Check(
+            TaskData,
+            new XmlWriteOptions(
+                options.Normalize,
+                DropUnknownContent: false,
+                FilePath: TaskDataFileName,
+                Placement: snapshot,
+                TopLevelSequence: TaskDataChildren(snapshot, WritesReference, merge: false, options.Normalize))));
+        foreach (var file in generated)
+        {
+            diagnostics.AddRange(TaskDataXml.Check(
+                file.Contents,
+                new XmlWriteOptions(options.Normalize, DropUnknownContent: false, ExternalFileVersion, file.FileName, snapshot.ElementsOf(file), snapshot)));
+        }
+
+        ReportExternalFileState(diagnostics);
+
+        var linkListPath = LinkListPath();
+        if (_linkListUnreadable is { } unreadable)
+        {
+            diagnostics.Add(Diagnostic.Create(
+                IsoXmlDiagnostics.LinkListUnreadable, new DiagnosticLocation(linkListPath), linkListPath, unreadable.TrimEnd('.'), "kept as it is"));
+        }
+        else if (_linkList is not null)
+        {
+            diagnostics.AddRange(TaskDataXml.Check(
+                _linkList, new XmlWriteOptions(options.Normalize, DropUnknownContent: false, IsoVersion.V4, linkListPath)));
+        }
+
+        ReferenceChecker.Check(
+            TaskData,
+            diagnostics,
+            TaskDataFileName,
+            snapshot,
+            _linkList is null ? null : (_linkList, linkListPath),
+            preserve: !options.Normalize);
+
+        ReportMissingFiles(diagnostics, TaskDataFileName, snapshot);
+        ReportLengthMismatches(diagnostics, TaskDataFileName, snapshot);
+        diagnostics.AddRange(_replacedText);
+        foreach (var file in _files.Where(f => !f.IsAvailable))
+        {
+            diagnostics.Add(Diagnostic.Create(
+                IsoXmlDiagnostics.FileUnavailable, new DiagnosticLocation(file.RelativePath), file.RelativePath, file.UnavailableReason));
+        }
+
+        return new ValidationResult(diagnostics);
+    }
+
+    /// <summary>Reports the external files that are missing or cannot be read, in the words of loading.</summary>
+    private void ReportExternalFileState(List<Diagnostic> diagnostics)
+    {
+        foreach (var file in _placement.Files)
+        {
+            if (file.IsMissing)
+            {
+                diagnostics.Add(Diagnostic.Create(
+                    IsoXmlDiagnostics.ExternalFileMissing, ElementLocation.For(file.References[0], TaskDataFileName), file.FileName, "kept"));
+            }
+            else if (file.UnreadableReason is { } reason)
+            {
+                diagnostics.Add(Diagnostic.Create(
+                    IsoXmlDiagnostics.ExternalFileUnreadable, new DiagnosticLocation(file.FileName), file.FileName, reason.TrimEnd('.'), "kept as it is"));
+            }
+        }
+    }
+}

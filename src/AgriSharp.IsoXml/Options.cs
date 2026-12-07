@@ -98,9 +98,23 @@ public sealed record SaveOptions
     /// accept a known loss, save without this setting and check <see cref="IsoXmlResult.Diagnostics"/> yourself. A value
     /// outside the schema's restrictions (range, length, pattern, number of child elements) is an error too, and so is a
     /// reference that names no element, an element of another type or one outside the set, and an ID used twice; also
-    /// when they were loaded from a file.
+    /// when they were loaded from a file. To see them without saving, call <see cref="TaskDataSet.Validate"/>.
     /// </remarks>
     public bool Strict { get; init; }
+}
+
+/// <summary>Options for checking a task data set with <c>TaskDataSet.Validate</c>.</summary>
+public sealed record ValidationOptions
+{
+    /// <summary>The default options.</summary>
+    public static ValidationOptions Default { get; } = new();
+
+    /// <summary>
+    /// Whether to check the set as a save with <see cref="SaveOptions.Normalize"/> writes it: IDs and references count
+    /// in their canonical spelling, so <c>CTR1</c> and <c>CTR01</c> are one ID used twice. By default, they count as
+    /// they were read.
+    /// </summary>
+    public bool Normalize { get; init; }
 }
 
 /// <summary>How elements placed in external files are saved (<see cref="SaveOptions.ExternalFiles"/>).</summary>

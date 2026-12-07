@@ -69,6 +69,22 @@ public sealed class SaveResult : IsoXmlResult
     }
 }
 
+/// <summary>The result of checking a task data set with <c>TaskDataSet.Validate</c>.</summary>
+public sealed class ValidationResult : IsoXmlResult
+{
+    internal ValidationResult(IReadOnlyList<Diagnostic> diagnostics)
+        : base(diagnostics)
+    {
+    }
+
+    /// <summary>Throws an <see cref="IsoXmlDiagnosticsException"/> if the check reported errors; otherwise returns this result.</summary>
+    public ValidationResult ThrowIfErrors()
+    {
+        ThrowIfErrorsCore("Validating the task data set");
+        return this;
+    }
+}
+
 /// <summary>
 /// Thrown by <c>ThrowIfErrors()</c>, and by operations in strict mode, when diagnostics with severity
 /// <see cref="DiagnosticSeverity.Error"/> were reported.
