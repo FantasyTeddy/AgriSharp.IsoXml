@@ -512,6 +512,17 @@ public sealed class ExternalFileTests : IDisposable
     }
 
     [Fact]
+    public async Task Find_reaches_elements_read_from_an_external_file()
+    {
+        var set = (await TaskDataSet.LoadAsync(Store(), cancellationToken: Ct)).TaskDataSet;
+
+        var task = set.TaskData.Find<IsoTask>(IsoId.Parse("TSK2"));
+
+        Assert.NotNull(task);
+        Assert.Equal("TSK00001", set.GetExternalFile(task));
+    }
+
+    [Fact]
     public async Task An_empty_external_file_is_reported_and_saved_unchanged()
     {
         var source = Store();

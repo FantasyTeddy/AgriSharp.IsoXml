@@ -20,6 +20,17 @@ The types are in the `AgriSharp.IsoXml.Diagnostics` namespace.
 `ToString()` formats a diagnostic like a compiler message:
 `TASKDATA.XML(12,5) ISO11783_TaskData/TSK[3]: error ISOX2001: ...`.
 
+To go from a diagnostic to its element, find it by `ElementId`:
+
+```csharp
+if (diagnostic.Location.ElementId is { } id && set.TaskData.Find(id) is { } element) { /* ... */ }
+```
+
+Validation and reference diagnostics carry the element's ID, if it has one; structure diagnostics from loading give
+the line and `ElementPath` only. Two codes are reported on the second of two elements: for ISOX2002 (an ID used twice)
+and ISOX2005 (IDs that differ only in spelling), `Find` returns the first, so use `ElementPath` to tell them apart.
+Elements of the link list are in `set.LinkList`, not in `set.TaskData`.
+
 Codes are stable, so an application can filter or re-rank diagnostics by code. The static class `IsoXmlDiagnostics`
 holds the built-in descriptors, for comparisons without string literals:
 

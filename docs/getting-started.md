@@ -90,6 +90,15 @@ task.Customer = customer;                       // implicit conversion to Ref<Is
 var name = task.Customer?.Target?.LastName;
 ```
 
+`set.TaskData.Find(id)` returns the element with an ID, at any depth and including elements from external files, or
+`null`. `Find<T>(id)` returns it only if it is a `T`. With a diagnostic's `Location.ElementId`, it finds the element
+most diagnostics are about (see [Working with diagnostics](working-with-diagnostics.md#diagnostic)):
+
+```csharp
+var customer = set.TaskData.Find<IsoCustomer>(IsoId.Parse("CTR1"));
+if (diagnostic.Location.ElementId is { } id && set.TaskData.Find(id) is { } element) { /* ... */ }
+```
+
 ## Build a model in code
 
 ```csharp
