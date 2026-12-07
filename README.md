@@ -3,9 +3,6 @@
 A .NET library for reading, writing, converting and validating ISOXML task data (ISO 11783-10), the format farm
 management systems and ISOBUS task controllers exchange tasks, field boundaries, prescription maps and logged data in.
 
-> **Status:** 0.x. The library is tested against real task data sets from several sources, but the API may still
-> change between minor versions.
-
 ## Install
 
 ```shell
