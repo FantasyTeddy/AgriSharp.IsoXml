@@ -21,7 +21,7 @@ using AgriSharp.IsoXml;
 var loaded = await TaskDataSet.LoadAsync("TASKDATA.zip");
 foreach (var diagnostic in loaded.Diagnostics)
 {
-    Console.WriteLine(diagnostic);   // e.g. "TASKDATA.XML(12,5) ISO11783_TaskData/TSK[3]: error ISOX2001: ..."
+    Console.WriteLine(diagnostic);   // e.g. "TASKDATA.XML(12,5) ISO11783_TaskData/TSK[3] [TSK4]: error ISOX1001: ..."
 }
 
 var set = loaded.TaskDataSet;

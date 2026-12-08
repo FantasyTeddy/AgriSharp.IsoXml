@@ -61,7 +61,25 @@ internal sealed class ReadContext(string? filePath, IsoVersion version = IsoVers
         _stack.Add(new Frame(segment, line, column));
     }
 
-    public void Exit() => _stack.RemoveAt(_stack.Count - 1);
+    /// <summary>
+    /// Leaves <paramref name="element"/>, the element of the last <see cref="Enter"/>, and adds its ID to the locations
+    /// of the diagnostics reported for it: its attributes may come in any order, so the ID is known only now.
+    /// </summary>
+    public void Exit(IsoElement element)
+    {
+        var frame = _stack[^1];
+        _stack.RemoveAt(_stack.Count - 1);
+        if (frame.Reported is null || element.ReferenceId is not { } id)
+        {
+            return;
+        }
+
+        foreach (var index in frame.Reported)
+        {
+            var d = Diagnostics[index];
+            Diagnostics[index] = new Diagnostic(d.Descriptor, d.Severity, d.Message, d.Location with { ElementId = id }, d.Arguments);
+        }
+    }
 
     public DiagnosticLocation CurrentLocation
     {
@@ -85,6 +103,11 @@ internal sealed class ReadContext(string? filePath, IsoVersion version = IsoVers
 
     public void Report(DiagnosticDescriptor descriptor, params object?[] args)
     {
+        if (_stack.Count > 0)
+        {
+            (_stack[^1].Reported ??= []).Add(Diagnostics.Count);
+        }
+
         Diagnostics.Add(Diagnostic.Create(descriptor, CurrentLocation, args));
     }
 
@@ -113,5 +136,8 @@ internal sealed class ReadContext(string? filePath, IsoVersion version = IsoVers
         public int Column { get; } = column;
 
         public Dictionary<string, int>? ChildCounts { get; set; }
+
+        /// <summary>The indexes in <see cref="Diagnostics"/> of the diagnostics reported for this element.</summary>
+        public List<int>? Reported { get; set; }
     }
 }

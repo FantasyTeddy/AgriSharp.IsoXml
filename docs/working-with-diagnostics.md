@@ -18,7 +18,7 @@ The types are in the `AgriSharp.IsoXml.Diagnostics` namespace.
 | `Descriptor` | The `DiagnosticDescriptor`: `Id`, `Title`, `MessageFormat`, `DefaultSeverity` and `Category` |
 
 `ToString()` formats a diagnostic like a compiler message:
-`TASKDATA.XML(12,5) ISO11783_TaskData/TSK[3]: error ISOX2001: ...`.
+`TASKDATA.XML(12,5) ISO11783_TaskData/TSK[3] [TSK4]: error ISOX1001: ...`.
 
 To go from a diagnostic to its element, find it by `ElementId`:
 
@@ -26,8 +26,8 @@ To go from a diagnostic to its element, find it by `ElementId`:
 if (diagnostic.Location.ElementId is { } id && set.TaskData.Find(id) is { } element) { /* ... */ }
 ```
 
-Validation and reference diagnostics carry the element's ID, if it has one; structure diagnostics from loading give
-the line and `ElementPath` only. Two codes are reported on the second of two elements: for ISOX2002 (an ID used twice)
+Diagnostics about an element carry its ID, if it has one that can be read, whether loading or validation reports
+them. Two codes are reported on the second of two elements: for ISOX2002 (an ID used twice)
 and ISOX2005 (IDs that differ only in spelling), `Find` returns the first, so use `ElementPath` to tell them apart.
 Elements of the link list are in `set.LinkList`, not in `set.TaskData`.
 
@@ -97,10 +97,10 @@ each grid against the length of its file and its treatment zones (ISOX3001, ISOX
 Validation checks the set as it is now, so it repeats what loading reported about structure, references and files,
 except what only reading the source can find: preserved unknown content (ISOX1003, ISOX1004), the encoding (ISOX5001,
 ISOX5007), how the set's files were chosen (ISOX5002, ISOX5003, ISOX5005, ISOX5008) and problems with the names of
-external files (ISOX5017, ISOX5018). For structure problems its locations differ: it names a file as the set saves
-it, without a folder inside the archive and without a line, since the model holds no line numbers, and it adds the
-element's ID (`TASKDATA.XML ISO11783_TaskData/CTR[1] [CTR2]` where loading said
-`TASKDATA/TASKDATA.XML(9,4) ISO11783_TaskData/CTR[1]`). To show one list, replace the load diagnostics with the
+external files (ISOX5017, ISOX5018). For structure problems its locations name the same element path and ID, but
+the file as the set saves it, without a folder inside the archive, and no line, since the model holds no line numbers
+(`TASKDATA.XML ISO11783_TaskData/CTR[1] [CTR2]` where loading said
+`TASKDATA/TASKDATA.XML(9,4) ISO11783_TaskData/CTR[1] [CTR2]`). To show one list, replace the load diagnostics with the
 validation result rather than adding them.
 
 By default, IDs and references count as they were read. With `ValidationOptions.Normalize`, they count in their

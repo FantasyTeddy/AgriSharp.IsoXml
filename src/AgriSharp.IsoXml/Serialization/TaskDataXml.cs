@@ -176,7 +176,7 @@ internal static class TaskDataXml
         {
             reader.Read();
             element.CheckStructure(context);
-            context.Exit();
+            context.Exit(element);
             return;
         }
 
@@ -205,7 +205,7 @@ internal static class TaskDataXml
 
         reader.Read(); // the end tag of this element
         element.CheckStructure(context);
-        context.Exit();
+        context.Exit(element);
     }
 
     private static DiagnosticLocation LocationOf(XmlReader reader, string? filePath)
