@@ -16,7 +16,7 @@ The types are in the `AgriSharp.IsoXml.Diagnostics` namespace.
 | `Location` | A `DiagnosticLocation`: `FilePath`, `Line`, `Column`, `ElementPath` (e.g. `ISO11783_TaskData/TSK[3]`) and `ElementId`; each is optional |
 | `Element` | The element the diagnostic is about, or `null` for a problem with a file as a whole |
 | `Arguments` | The values the message was formatted from |
-| `Descriptor` | The `DiagnosticDescriptor`: `Id`, `Title`, `MessageFormat`, `DefaultSeverity` and `Category` |
+| `Descriptor` | The `DiagnosticDescriptor`: `Id`, `Title`, `MessageFormat`, `DefaultSeverity`, `Category` and `HelpLink` |
 
 `ToString()` formats a diagnostic like a compiler message:
 `TASKDATA.XML(12,5) ISO11783_TaskData/TSK[3] [TSK4]: error ISOX1001: ...`.
@@ -44,6 +44,9 @@ var problems = result.Diagnostics.Where(d => d.Severity != DiagnosticSeverity.In
 
 The codes are grouped by category: `ISOX1xxx` structure, `ISOX2xxx` references, `ISOX3xxx` semantics, `ISOX5xxx`
 the files of a set, `ISOX6xxx` the DDI data dictionary, `ISOX7xxx` conversion.
+
+`Descriptor.HelpLink` is the code's entry in [the catalog](diagnostics.md) at the version of the library the app
+uses, so an app can link a diagnostic to its explanation. A prerelease version links to the catalog on the main branch.
 
 ### Missing and unreadable values
 

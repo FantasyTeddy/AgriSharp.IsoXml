@@ -1,3 +1,4 @@
+using System;
 using AgriSharp.IsoXml.Internal;
 
 namespace AgriSharp.IsoXml.Diagnostics;
@@ -61,6 +62,24 @@ public sealed class DiagnosticDescriptor
         string messageFormat,
         DiagnosticSeverity defaultSeverity,
         DiagnosticCategory category)
+        : this(id, title, messageFormat, defaultSeverity, category, null)
+    {
+    }
+
+    /// <summary>Creates a descriptor with a link to its documentation.</summary>
+    /// <param name="id">A stable ID such as <c>ISOX2001</c>; IDs of the library start with <c>ISOX</c>.</param>
+    /// <param name="title">A short, fixed title.</param>
+    /// <param name="messageFormat">A composite format string for the message, e.g. <c>"'{0}' does not exist."</c></param>
+    /// <param name="defaultSeverity">The severity its diagnostics are reported with.</param>
+    /// <param name="category">The kind of check.</param>
+    /// <param name="helpLink">The page that explains the diagnostic, or <see langword="null"/> if there is none.</param>
+    public DiagnosticDescriptor(
+        string id,
+        string title,
+        string messageFormat,
+        DiagnosticSeverity defaultSeverity,
+        DiagnosticCategory category,
+        Uri? helpLink)
     {
         Guard.NotNull(id);
         Guard.NotNull(title);
@@ -70,6 +89,7 @@ public sealed class DiagnosticDescriptor
         MessageFormat = messageFormat;
         DefaultSeverity = defaultSeverity;
         Category = category;
+        HelpLink = helpLink;
     }
 
     /// <summary>The stable ID, e.g. <c>ISOX2001</c>.</summary>
@@ -89,6 +109,14 @@ public sealed class DiagnosticDescriptor
 
     /// <summary>The kind of check.</summary>
     public DiagnosticCategory Category { get; }
+
+    /// <summary>
+    /// The page that explains the diagnostic, or <see langword="null"/> if there is none. For the built-in descriptors it
+    /// is their entry in <c>docs/diagnostics.md</c> of the library's repository, at the version of the library the app
+    /// uses, e.g. <c>https://github.com/FantasyTeddy/AgriSharp.IsoXml/blob/v0.3.0/docs/diagnostics.md#isox2001</c>; for
+    /// a prerelease version, the page on the main branch.
+    /// </summary>
+    public Uri? HelpLink { get; }
 
     /// <summary>Returns the ID and title.</summary>
     public override string ToString() => Id + ": " + Title;

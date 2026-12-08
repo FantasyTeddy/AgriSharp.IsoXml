@@ -3,3 +3,5 @@ AgriSharp.IsoXml.Diagnostics.Diagnostic.Element.get -> AgriSharp.IsoXml.Model.Is
 AgriSharp.IsoXml.Diagnostics.Diagnostic.Element.init -> void
 AgriSharp.IsoXml.Model.IIsoDesignated
 AgriSharp.IsoXml.Model.IIsoDesignated.Designator.get -> string?
+AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor.DiagnosticDescriptor(string! id, string! title, string! messageFormat, AgriSharp.IsoXml.Diagnostics.DiagnosticSeverity defaultSeverity, AgriSharp.IsoXml.Diagnostics.DiagnosticCategory category, System.Uri? helpLink) -> void
+AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor.HelpLink.get -> System.Uri?
