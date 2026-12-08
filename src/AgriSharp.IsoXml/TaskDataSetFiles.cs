@@ -177,8 +177,10 @@ public sealed class TaskDataSetFile
     public long? Length { get; }
 
     /// <summary>
-    /// Whether the file can be used. A file is not available if loading found it damaged or too large (see
-    /// <see cref="LoadOptions.MaxSetSize"/>); giving it new content makes it available again.
+    /// Whether the file can be used. A file is not available if its name cannot be written on every file system, or if
+    /// loading with <see cref="LoadOptions.Detach"/> found it damaged or too large (see <see cref="LoadOptions.MaxSetSize"/>).
+    /// Without <c>Detach</c>, a file is read only when it is needed, and a damaged one fails then. Giving the file new
+    /// content makes it available again.
     /// </summary>
     public bool IsAvailable => UnavailableReason is null;
 

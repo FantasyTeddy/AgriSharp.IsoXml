@@ -194,8 +194,9 @@ set.Files.SetFromFile("TLG00002.BIN", path);       // read from disk on each sav
 set.Files.Remove("TLG00009.BIN");
 ```
 
-Changes take effect when the set is saved. References to files in the task data are not changed. A file that loading
-found damaged or too large is not available (ISOX5004). It is left out of a save elsewhere and kept unchanged by a
+Changes take effect when the set is saved. References to files in the task data are not changed. A file is not
+available (ISOX5004) if its name cannot be written on every file system, or if loading with `Detach` found it damaged
+or too large; without `Detach`, a file is read only when it is needed. It is left out of a save elsewhere and kept unchanged by a
 save over the set's own source (ISOX5011). Give it new content or remove it to resolve this.
 
 ## External files
@@ -210,6 +211,37 @@ External files (`XFR`, e.g. `TSK00001.XML`) hold elements outside `TASKDATA.XML`
 `SaveOptions.ExternalFiles` decides how they are saved: `ExternalFilesMode.Preserve` (the default) writes each
 element to its file, `ExternalFilesMode.Merge` writes all elements to `TASKDATA.XML`. A single XML file always merges
 them. The set keeps the placement either way.
+
+## All files of a source
+
+The set lists what it made of its files: `Files` every file next to `TASKDATA.XML` except the external files it
+references and the link list, `ExternalFiles` the external files it saves, and `LinkList` the link list. To show every
+file as it is stored, list the source the set was loaded from with `ListFilesAsync()`: each file's path and length,
+which is `null` for a folder (use `FileInfo`). For a stream, load a zip through a `ZipTaskDataSource` to list it; a
+single XML file has nothing else to list.
+
+Loading reports an external file or link list it could not read with the file's path in `Location.FilePath`. Other
+files are read only when they are needed: at load, `Files` gives a reason only for a name that cannot be written on
+every file system. Load with `LoadOptions.Detach` to have damaged and too large files found at load as well.
+
+```csharp
+var source = new ZipTaskDataSource(stream); // keep the stream open as long as the set is used
+var result = await TaskDataSet.LoadAsync(source);
+var notRead = result.Diagnostics
+    .Where(d => d.Descriptor == IsoXmlDiagnostics.ExternalFileUnreadable || d.Descriptor == IsoXmlDiagnostics.LinkListUnreadable)
+    .ToLookup(d => d.Location.FilePath);
+foreach (var file in await source.ListFilesAsync())
+{
+    var name = file.Path.Substring(file.Path.LastIndexOf('/') + 1);
+    var reason = notRead[file.Path].FirstOrDefault()?.Message ?? result.TaskDataSet.Files.Find(name)?.UnavailableReason;
+    Console.WriteLine($"{file.Path}: {file.Length} bytes{(reason is null ? "" : $", not read: {reason}")}");
+}
+```
+
+The listing holds every file of the source, also those that are not part of the set: files outside the folder of
+`TASKDATA.XML`, such as those in subfolders (ISOX5003) or next to another `TASKDATA.XML` (ISOX5002 names the one
+used), and the second of two names that differ only in case (ISOX5005). The snippet does not tell them apart; compare
+the folder and the exact name if that matters.
 
 ## Size limits
 
