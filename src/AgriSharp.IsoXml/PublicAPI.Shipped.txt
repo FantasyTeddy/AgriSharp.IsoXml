@@ -1826,3 +1826,5 @@ AgriSharp.IsoXml.Model.IIsoDesignated
 AgriSharp.IsoXml.Model.IIsoDesignated.Designator.get -> string?
 AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor.DiagnosticDescriptor(string! id, string! title, string! messageFormat, AgriSharp.IsoXml.Diagnostics.DiagnosticSeverity defaultSeverity, AgriSharp.IsoXml.Diagnostics.DiagnosticCategory category, System.Uri? helpLink) -> void
 AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor.HelpLink.get -> System.Uri?
+AgriSharp.IsoXml.TaskDataSet.PreviewConversionAsync(AgriSharp.IsoXml.IsoVersion version, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<AgriSharp.IsoXml.ConversionResult!>!
+AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor.IsLoadOnly.get -> bool
