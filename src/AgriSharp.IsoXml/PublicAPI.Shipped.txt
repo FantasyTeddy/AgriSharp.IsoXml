@@ -1820,3 +1820,9 @@ AgriSharp.IsoXml.ValidationResult.ThrowIfErrors() -> AgriSharp.IsoXml.Validation
 AgriSharp.IsoXml.TimeLogs.TimeLogReader.Length.get -> long?
 AgriSharp.IsoXml.Model.IsoTaskData.Find(AgriSharp.IsoXml.Model.IsoId id) -> AgriSharp.IsoXml.Model.IsoElement?
 AgriSharp.IsoXml.Model.IsoTaskData.Find<T>(AgriSharp.IsoXml.Model.IsoId id) -> T?
+AgriSharp.IsoXml.Diagnostics.Diagnostic.Element.get -> AgriSharp.IsoXml.Model.IsoElement?
+AgriSharp.IsoXml.Diagnostics.Diagnostic.Element.init -> void
+AgriSharp.IsoXml.Model.IIsoDesignated
+AgriSharp.IsoXml.Model.IIsoDesignated.Designator.get -> string?
+AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor.DiagnosticDescriptor(string! id, string! title, string! messageFormat, AgriSharp.IsoXml.Diagnostics.DiagnosticSeverity defaultSeverity, AgriSharp.IsoXml.Diagnostics.DiagnosticCategory category, System.Uri? helpLink) -> void
+AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor.HelpLink.get -> System.Uri?
