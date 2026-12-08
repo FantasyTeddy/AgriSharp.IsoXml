@@ -172,7 +172,7 @@ public sealed class TaskDataSetTests : IDisposable
     {
         var ex = await Assert.ThrowsAsync<IsoXmlFormatException>(() => TaskDataSet.LoadAsync(new MemoryStream(), cancellationToken: Ct));
 
-        Assert.Equal("The stream is empty; it holds no task data.", ex.Message);
+        Assert.Equal("The data is empty; there is nothing to load.", ex.Message);
     }
 
     [Fact]
@@ -255,6 +255,17 @@ public sealed class TaskDataSetTests : IDisposable
         var result = await TaskDataSet.LoadAsync(stream, cancellationToken: Ct);
 
         Assert.Equal("Miller", Assert.Single(result.TaskDataSet.TaskData.Customers).LastName);
+    }
+
+    [Fact]
+    public async Task A_non_seekable_stream_over_the_limit_is_named_as_data()
+    {
+        using var stream = new NonSeekableStream(Encoding.UTF8.GetBytes(MinimalXml));
+
+        var ex = await Assert.ThrowsAsync<IsoXmlLimitExceededException>(
+            () => TaskDataSet.LoadAsync(stream, new LoadOptions { MaxSetSize = 10 }, Ct));
+
+        Assert.Equal("The data is larger than the limit of 10 bytes (LoadOptions.MaxSetSize).", ex.Message);
     }
 
     [Fact]

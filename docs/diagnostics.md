@@ -535,7 +535,7 @@ Arguments:
 
 The source contains more than one `TASKDATA.XML`; the one closest to the root is used.
 
-Message: `The source contains {0} files named TASKDATA.XML; '{1}' is used`
+Message: `{0} files are named TASKDATA.XML; '{1}' is used`
 
 Arguments:
 

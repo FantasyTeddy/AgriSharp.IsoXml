@@ -91,7 +91,7 @@ public sealed partial class TaskDataSet
         {
             var (max, maxName) = CountingReadStream.InMemoryLimit(options.MaxSetSize, "LoadOptions.MaxSetSize");
             ArraySegment<byte> buffered;
-            using (var counted = new CountingReadStream(new NonDisposingStream(stream), "stream", null, max, maxName, null))
+            using (var counted = new CountingReadStream(new NonDisposingStream(stream), null, null, max, maxName, null))
             {
                 buffered = await ReadAllAsync(counted, 0, cancellationToken).ConfigureAwait(false);
             }
@@ -102,7 +102,7 @@ public sealed partial class TaskDataSet
         // An empty stream is a data problem (e.g. an empty file the user chose); one left at its end is a programming error.
         if (stream.Length == 0)
         {
-            throw new IsoXmlFormatException("The stream is empty; it holds no task data.");
+            throw new IsoXmlFormatException("The data is empty; there is nothing to load.");
         }
 
         if (stream.Position >= stream.Length)

@@ -42,6 +42,7 @@ internal sealed class CountingReadStream : Stream
 
     private readonly Stream _inner;
     private readonly string _name;
+    private readonly string _subject;
     private readonly long? _declaredLength;
     private readonly long _maxLength;
     private readonly string _maxLengthName;
@@ -49,15 +50,16 @@ internal sealed class CountingReadStream : Stream
     private long _count;
 
     /// <param name="inner">The stream to read; it is disposed with this stream.</param>
-    /// <param name="name">The file name used in messages.</param>
+    /// <param name="name">The file name used in messages, or <see langword="null"/> for data that is not a file of the set, such as a stream being read into memory.</param>
     /// <param name="declaredLength">The length the file declares, or <see langword="null"/> if unknown.</param>
     /// <param name="maxLength">The limit for this file alone.</param>
     /// <param name="maxLengthName">How the limit is named in messages, e.g. <c>LoadOptions.MaxXmlFileSize</c>.</param>
     /// <param name="budget">The budget shared with other files, if any.</param>
-    public CountingReadStream(Stream inner, string name, long? declaredLength, long maxLength, string maxLengthName, SizeBudget? budget)
+    public CountingReadStream(Stream inner, string? name, long? declaredLength, long maxLength, string maxLengthName, SizeBudget? budget)
     {
         _inner = inner;
-        _name = name;
+        _name = name ?? "data";
+        _subject = name is null ? "The data" : "'" + name + "'";
         _declaredLength = declaredLength;
         _maxLength = maxLength;
         _maxLengthName = maxLengthName;
@@ -147,7 +149,7 @@ internal sealed class CountingReadStream : Stream
             if (requested > 0 && _declaredLength is { } declared && _count < declared)
             {
                 throw new IsoXmlFormatException(
-                    $"'{_name}' is shorter than it declares ({Format(_count)} of {Format(declared)} bytes); it is damaged.");
+                    $"{_subject} is shorter than it declares ({Format(_count)} of {Format(declared)} bytes); it is damaged.");
             }
 
             return 0;
@@ -157,13 +159,13 @@ internal sealed class CountingReadStream : Stream
         if (_declaredLength is { } length && _count > length)
         {
             throw new IsoXmlFormatException(
-                $"'{_name}' is longer than the {Format(length)} bytes it declares; it is damaged or manipulated.");
+                $"{_subject} is longer than the {Format(length)} bytes it declares; it is damaged or manipulated.");
         }
 
         if (_count > _maxLength)
         {
             throw new IsoXmlLimitExceededException(
-                $"'{_name}' is larger than the limit of {Format(_maxLength)} bytes ({_maxLengthName}).", _maxLengthName, _maxLength);
+                $"{_subject} is larger than the limit of {Format(_maxLength)} bytes ({_maxLengthName}).", _maxLengthName, _maxLength);
         }
 
         _budget?.Consume(read, _name);
@@ -175,7 +177,7 @@ internal sealed class CountingReadStream : Stream
     /// entry whose size or checksum does not match its data, which .NET then finds before this stream does.
     /// </summary>
     private IsoXmlFormatException Damaged(InvalidDataException ex) =>
-        new($"'{_name}' is damaged: its data cannot be decompressed, or does not match its stated size or checksum.", ex);
+        new($"{_subject} is damaged: its data cannot be decompressed, or does not match its stated size or checksum.", ex);
 
     private static string Format(long value) => value.ToString("N0", CultureInfo.InvariantCulture);
 }

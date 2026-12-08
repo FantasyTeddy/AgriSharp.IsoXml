@@ -419,7 +419,7 @@ public static class IsoXmlDiagnostics
     public static DiagnosticDescriptor MultipleTaskDataFiles { get; } = new(
         "ISOX5002",
         "More than one TASKDATA.XML",
-        "The source contains {0} files named TASKDATA.XML; '{1}' is used",
+        "{0} files are named TASKDATA.XML; '{1}' is used",
         DiagnosticSeverity.Warning,
         DiagnosticCategory.Files);
 

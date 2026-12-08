@@ -57,7 +57,7 @@ internal static class IsobusNetExportParser
 
         if (start < 0)
         {
-            throw new IsoXmlFormatException("The stream is not a DDI export of isobus.net: it holds no 'DD Entity' block.");
+            throw new IsoXmlFormatException("The data is not a DDI export of isobus.net: it holds no 'DD Entity' block.");
         }
 
         while (start < lines.Count)
