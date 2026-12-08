@@ -60,7 +60,7 @@ they are: an invalid value as it was read, and a reference that names no element
 is reported: a required attribute without a value (ISOX1005), a reference to an element without an ID (ISOX2004), the
 other files of a single XML file (ISOX5010), a file the set cannot use (ISOX5004), and a missing or unreadable external
 file it leaves out (ISOX5015, ISOX5016, with `FileOutcome.LeftOut` or `LeftOutUnreadable` as their argument; one it
-keeps is saved unchanged). A file that is damaged but was not checked while loading, because the set was loaded
+keeps is saved unchanged). The table below shows this file by file. A file that is damaged but was not checked while loading, because the set was loaded
 without `LoadOptions.Detach`, makes the save throw instead. With `SaveOptions.Strict`, a save that reports errors
 writes nothing; see [Strict mode and exceptions](working-with-diagnostics.md#strict-mode-and-exceptions).
 
@@ -73,6 +73,32 @@ await set.SaveAsync(target);
 
 `SaveAsync()` throws `InvalidOperationException` for a set created in code or loaded from a stream; use a path,
 a stream or a target instead.
+
+### What a save writes, file by file
+
+What happens to each file of a loaded set depends on the kind of save. "Elsewhere" is a folder, zip file, stream or
+target other than the set's own source; Merge is `SaveOptions.ExternalFiles = ExternalFilesMode.Merge`. Saving to the
+`TASKDATA.XML` path of a set loaded from a folder updates that folder, so it is a save over the own source, not into a
+single XML file. The diagnostic named in a cell reports the file in that save; ISOX5015, ISOX5016 and ISOX5030 state
+the outcome as a `FileOutcome` argument.
+
+| File | Over its own source | Elsewhere | Elsewhere, Merge | Single XML file |
+|---|---|---|---|---|
+| `TASKDATA.XML` | Written | Written | Written, with the elements of the external files | Written, with the elements of the external files |
+| External file, read | Written | Written | Not written; its elements are in `TASKDATA.XML` | Not written; its elements are in `TASKDATA.XML` |
+| External file that could not be read | Kept unchanged (ISOX5016) | Saved unchanged (ISOX5016); left out with its reference if the set was loaded with `Detach` and its content could not be read at all | Left out with its reference (ISOX5016) | Left out with its reference (ISOX5016) |
+| External file that is missing | Reference kept (ISOX5015) | Reference kept (ISOX5015) | Reference left out (ISOX5015) | Reference left out (ISOX5015) |
+| Link list | Written | Written | Written | Left out (ISOX5010) |
+| Link list that could not be read | Kept unchanged (ISOX5030) | Saved unchanged (ISOX5030); left out if the set was loaded with `Detach` and its content could not be read at all | Same as elsewhere | Left out (ISOX5030, ISOX5010) |
+| Other file (`Files`) | Written if added, replaced or missing there; otherwise kept | Written | Written | Left out (ISOX5010) |
+| Other file that is not available | Kept unchanged (ISOX5011) | Left out (ISOX5004) | Left out (ISOX5004) | Left out (ISOX5004) |
+
+A file is not available if its name cannot be written on every file system, or if loading with `LoadOptions.Detach`
+found it damaged or too large or could not read it. Without `Detach`, the other files are not checked while loading: a
+damaged or too large one makes a save that copies it throw. Every save copies them except a save into a single XML
+file and a save over the set's own folder or `MemoryTaskDataStore`, which does not read files that have not changed.
+Such a save writes nothing to a path or target; `SaveZipAsync` has written part of the archive into the stream, which
+should then be discarded.
 
 ### Overwrite and saving over the source
 

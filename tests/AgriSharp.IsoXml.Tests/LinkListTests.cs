@@ -183,6 +183,21 @@ public sealed class LinkListTests
     }
 
     [Fact]
+    public async Task A_link_list_that_a_detached_set_could_not_read_at_all_is_reported_as_left_out()
+    {
+        var source = Store(linkList: LinkList + new string(' ', 5000));
+        var options = new LoadOptions { Detach = true, MaxXmlFileSize = 1000, MaxSetSize = 2000 };
+        var set = (await TaskDataSet.LoadAsync(source, options, Ct)).TaskDataSet;
+
+        var target = new MemoryTaskDataStore();
+        var saved = await set.SaveAsync(target, cancellationToken: Ct);
+
+        var unreadable = Assert.Single(saved.Diagnostics, d => d.Descriptor == IsoXmlDiagnostics.LinkListUnreadable);
+        Assert.Equal(FileOutcome.LeftOutUnreadable, unreadable.Arguments[2]);
+        Assert.DoesNotContain("LINKLIST.XML", target.Paths);
+    }
+
+    [Fact]
     public async Task An_unreadable_link_list_is_reported_and_kept_unchanged_until_it_is_replaced()
     {
         var source = Store(linkList: "<ISO11783LinkList");

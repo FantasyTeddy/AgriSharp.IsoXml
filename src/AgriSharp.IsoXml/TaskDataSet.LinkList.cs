@@ -175,7 +175,11 @@ public sealed partial class TaskDataSet
                 new DiagnosticLocation(kept?.RelativePath ?? LinkListFileName),
                 kept?.RelativePath ?? LinkListFileName,
                 reason.TrimEnd('.'),
-                xmlOnly ? FileOutcome.LeftOut : keepsUnavailable ? FileOutcome.KeptUnchanged : FileOutcome.SavedUnchanged));
+                // A link list that a detached set could not read at all is not available: there is nothing to save.
+                xmlOnly ? FileOutcome.LeftOut
+                : keepsUnavailable ? FileOutcome.KeptUnchanged
+                : kept is { IsAvailable: true } ? FileOutcome.SavedUnchanged
+                : FileOutcome.LeftOutUnreadable));
             return diagnostics;
         }
 
