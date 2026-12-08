@@ -72,7 +72,8 @@ public sealed class SaveResult : IsoXmlResult
 /// <summary>
 /// The result of converting a task data set with <c>TaskDataSet.ConvertAsync</c>: what changed, or with errors, why
 /// nothing did. With errors, the other diagnostics describe what the conversion would change once the errors are
-/// resolved; nothing of it has changed.
+/// resolved; nothing of it has changed. From <c>TaskDataSet.PreviewConversionAsync</c>, the same diagnostics describe
+/// what converting would change; nothing has changed.
 /// </summary>
 public sealed class ConversionResult : IsoXmlResult
 {

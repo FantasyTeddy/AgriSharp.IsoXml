@@ -40,7 +40,10 @@ public enum DiagnosticCategory
     /// <summary>Reading a DDI data dictionary, such as the isobus.net export.</summary>
     DataDictionary,
 
-    /// <summary>Converting a set to another ISOXML version with <see cref="TaskDataSet.ConvertAsync"/>.</summary>
+    /// <summary>
+    /// Converting a set to another ISOXML version with <see cref="TaskDataSet.ConvertAsync"/>, or previewing it with
+    /// <see cref="TaskDataSet.PreviewConversionAsync"/>.
+    /// </summary>
     Conversion,
 }
 

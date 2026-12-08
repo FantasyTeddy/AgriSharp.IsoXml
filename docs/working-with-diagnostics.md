@@ -101,6 +101,7 @@ invalid calls throw the usual .NET exceptions.
 | `TaskDataSet.SaveAsync` and the other saves | `SaveResult` | Structure, references and files, as written; content the set's version does not define (ISOX1006, ISOX1009) |
 | `TaskDataSet.ValidateAsync` | `ValidationResult` | What a save would report, the set's files, and rules about meaning (ISOX3xxx) |
 | `TaskDataSet.ConvertAsync` | `ConversionResult` | What the conversion changes or refuses (ISOX7xxx) |
+| `TaskDataSet.PreviewConversionAsync` | `ConversionResult` | What the conversion would change or refuse, without changing anything (ISOX7xxx) |
 | `TaskDataSet.OpenTimeLogAsync` | `TimeLogReader.Diagnostics` | Problems in the TimeLog header; after reading, problems in the records |
 | `TaskDataSet.ReadGridCellsAsync` | `GridCells.Diagnostics` | Missing or duplicate treatment zones (ISOX2011, ISOX2012), a file too long (ISOX5027) |
 | `TaskDataSet.ReadPointsAsync` | `PointList.Diagnostics` | Problems with points and binary point files |

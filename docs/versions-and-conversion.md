@@ -81,7 +81,7 @@ resolved. Set a value the target version defines, or remove the element, and con
 
 With `ConversionOptions.Strict`, a conversion that would lose content throws an `IsoXmlDiagnosticsException` with all
 diagnostics, and the set is unchanged. This covers warnings (anything removed or changed) as well as errors.
-Information, such as inlined point files or rounded coordinates, is allowed:
+Information, such as inlined point files or rounded coordinates, is allowed, and such a conversion is applied:
 
 ```csharp
 try
@@ -94,12 +94,27 @@ catch (IsoXmlDiagnosticsException ex)
 }
 ```
 
-Use this to see what a conversion would change before changing anything.
+### Preview
+
+`PreviewConversionAsync` reports what `ConvertAsync` would change, without changing anything: the same diagnostics,
+including information and refusals. A user can then decide whether to convert:
+
+```csharp
+var preview = await set.PreviewConversionAsync(IsoVersion.V3);
+if (!preview.HasErrors && Confirm(preview.Diagnostics))
+{
+    await set.ConvertAsync(IsoVersion.V3);
+}
+```
+
+`ConversionOptions` do not apply: a preview reports what Strict would refuse instead of throwing. Previewing a
+conversion to version 3 reads the point files into memory, as converting does. Do not change the set between the
+preview and the conversion, or the conversion may report differently.
 
 ## Converting a copy
 
-To keep the original set as it is, convert a copy. One way is to save the set into a `MemoryTaskDataStore` and load
-it again:
+To keep the original set as it is and have the converted one too, convert a copy. One way is to save the set into a
+`MemoryTaskDataStore` and load it again:
 
 ```csharp
 var store = new MemoryTaskDataStore();

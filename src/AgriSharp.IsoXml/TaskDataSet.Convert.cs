@@ -35,14 +35,14 @@ public sealed partial class TaskDataSet
     /// and so is anything else that cannot be converted (<see cref="IsoXmlDiagnostics.CannotBeConverted"/>), such as an
     /// allocation stamp with two positions or an external file that cannot be read. Then nothing changes, and the other
     /// diagnostics describe what the conversion would change: set a value the target version defines, or remove the
-    /// element, and convert again. To keep the set as it is, convert a copy, e.g. one saved to a
-    /// <see cref="Storage.MemoryTaskDataStore"/> and loaded again. A set whose own version is neither 3 nor 4 is not
+    /// element, and convert again. To keep the set as it is and have the converted one too, convert a copy, e.g. one
+    /// saved to a <see cref="Storage.MemoryTaskDataStore"/> and loaded again. A set whose own version is neither 3 nor 4 is not
     /// converted (<see cref="IsoXmlDiagnostics.SourceVersionNotSupported"/>), as what converting it changes is not known.
     /// </para>
     /// <para>
-    /// To see what a conversion would change before changing anything, convert with
-    /// <see cref="ConversionOptions.Strict"/>: if it would lose content, it throws an
-    /// <see cref="IsoXmlDiagnosticsException"/> with all diagnostics, and the set is unchanged; or convert a copy.
+    /// To see what a conversion would change before changing anything, use <see cref="PreviewConversionAsync"/>.
+    /// <see cref="ConversionOptions.Strict"/> refuses a conversion that would lose content, but applies one that reports
+    /// only information, such as rounded coordinates or inlined point files.
     /// </para>
     /// <para>
     /// A change made to many elements, such as an attribute removed from every point, is reported once, at the first of
@@ -67,14 +67,38 @@ public sealed partial class TaskDataSet
     /// <exception cref="UnauthorizedAccessException">A point file cannot be read, as access to it is denied; nothing changed.</exception>
     /// <exception cref="InvalidOperationException">The set was loaded from a stream that is now closed.</exception>
     /// <seealso cref="ConversionOptions"/>
-    public async Task<ConversionResult> ConvertAsync(IsoVersion version, ConversionOptions? options = null, CancellationToken cancellationToken = default)
+    public Task<ConversionResult> ConvertAsync(IsoVersion version, ConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        ConvertCoreAsync(version, options ?? ConversionOptions.Default, apply: true, cancellationToken);
+
+    /// <summary>
+    /// Reports what converting the set to <paramref name="version"/> with <see cref="ConvertAsync"/> would change, without
+    /// changing anything.
+    /// </summary>
+    /// <remarks>
+    /// The result holds the diagnostics that <see cref="ConvertAsync"/> would report, worded as for a conversion: what
+    /// would be removed, changed, written inline or rounded, and what would be refused (errors; then converting would
+    /// change nothing). <see cref="ConversionOptions"/> do not apply: a preview never throws for what it reports.
+    /// Previewing a conversion to version 3 reads the point files into memory, as converting does. Do not change the set
+    /// while the preview runs. A conversion made after changing the set may report differently.
+    /// </remarks>
+    /// <param name="version">The version to convert to: <see cref="IsoVersion.V3"/> or <see cref="IsoVersion.V4"/>.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>What converting would change, or why it would not.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="version"/> is not 3 or 4.</exception>
+    /// <exception cref="IsoXmlLimitExceededException">A point file is larger than <see cref="LoadOptions.MaxSetSize"/> allows.</exception>
+    /// <exception cref="System.IO.IOException">A point file cannot be read.</exception>
+    /// <exception cref="UnauthorizedAccessException">A point file cannot be read, as access to it is denied.</exception>
+    /// <exception cref="InvalidOperationException">The set was loaded from a stream that is now closed.</exception>
+    public Task<ConversionResult> PreviewConversionAsync(IsoVersion version, CancellationToken cancellationToken = default) =>
+        ConvertCoreAsync(version, ConversionOptions.Default, apply: false, cancellationToken);
+
+    private async Task<ConversionResult> ConvertCoreAsync(IsoVersion version, ConversionOptions options, bool apply, CancellationToken cancellationToken)
     {
         if (version is not (IsoVersion.V3 or IsoVersion.V4))
         {
             throw new ArgumentOutOfRangeException(nameof(version), version, "A set can be converted to version 3 or 4.");
         }
 
-        options ??= ConversionOptions.Default;
         if (TaskData.VersionMajor == version)
         {
             return new ConversionResult([]);
@@ -106,7 +130,7 @@ public sealed partial class TaskDataSet
             throw new IsoXmlDiagnosticsException("Converting the task data set would lose content or is not possible; nothing changed.", diagnostics);
         }
 
-        if (!plan.IsRefused)
+        if (apply && !plan.IsRefused)
         {
             foreach (var action in plan.Actions)
             {

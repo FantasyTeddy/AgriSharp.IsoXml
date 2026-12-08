@@ -1,1 +1,2 @@
 #nullable enable
+AgriSharp.IsoXml.TaskDataSet.PreviewConversionAsync(AgriSharp.IsoXml.IsoVersion version, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<AgriSharp.IsoXml.ConversionResult!>!

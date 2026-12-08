@@ -188,6 +188,7 @@ public sealed class ConversionTests
         var thrown = await Assert.ThrowsAsync<IsoXmlDiagnosticsException>(
             () => set.ConvertAsync(target, new ConversionOptions { Strict = true }, Ct));
         Assert.Equal([IsoXmlDiagnostics.SourceVersionNotSupported], thrown.Diagnostics.Select(d => d.Descriptor));
+        Assert.Equal([diagnostic.ToString()], (await set.PreviewConversionAsync(target, Ct)).Diagnostics.Select(d => d.ToString()));
     }
 
     [Fact]
@@ -502,5 +503,70 @@ public sealed class ConversionTests
         Assert.Empty(result.Diagnostics);
         Assert.Equal((IsoVersion.V4, (byte)3), (set.TaskData.VersionMajor, set.TaskData.VersionMinor));
         await AssertFitsItsVersion(set);
+    }
+
+    // ---- Preview ----------------------------------------------------------------------------
+
+    [Theory]
+    [InlineData(IsoVersion.V3)]
+    [InlineData(IsoVersion.V4)]
+    public async Task A_preview_reports_what_converting_reports_and_changes_nothing(IsoVersion version)
+    {
+        var linkList = """<ISO11783LinkList VersionMajor="4" VersionMinor="3" ManagementSoftwareManufacturer="FMIS" ManagementSoftwareVersion="1.0" DataTransferOrigin="1"><LGP A="LGP1" B="1"><LNK A="CTR1" B="{c4a92dc2-1e83-4e82-ab0b-8c108ba733af}"/></LGP></ISO11783LinkList>""";
+        var set = version == IsoVersion.V3
+            ? await Load(
+                Root4 + """<AFE A="LINKLIST.XML" B="2" C="" D="1"/><CTR A="CTR1" B="Miller"/><PFD A="PFD1" C="North" D="1000"><PLN A="1"><LSG A="1"><PNT A="2" C="47.1" D="8.1"/><PNT A="2" C="" D="" J="PNT00001"/></LSG></PLN></PFD>""",
+                ("LINKLIST.XML", Encoding.UTF8.GetBytes(linkList)),
+                ("PNT00001.BIN", North475.Concat(East85).ToArray()))
+            : await Load(Root3 + """<PFD A="PFD1" C="North" D="1000"><PNT A="2" C="47.12345678901" D="8.1234567890" E="400"/></PFD>""");
+        var before = await Files(set);
+
+        var preview = await set.PreviewConversionAsync(version, Ct);
+
+        Assert.NotEmpty(preview.Diagnostics);
+        Assert.Equal(before, await Files(set));
+        var result = await set.ConvertAsync(version, cancellationToken: Ct);
+        Assert.Equal(preview.Diagnostics.Select(d => d.ToString()), result.Diagnostics.Select(d => d.ToString()));
+        Assert.Equal(version, set.TaskData.VersionMajor);
+    }
+
+    [Fact]
+    public async Task A_preview_of_a_refused_conversion_reports_the_refusal_and_what_else_would_change()
+    {
+        var set = await Load(Root4 + """<CTP A="CTP1" B="Wheat" C="5"/><TSK A="TSK1" G="5"/>""");
+        var before = await Files(set);
+
+        var preview = await set.PreviewConversionAsync(IsoVersion.V3, Ct);
+
+        Assert.True(preview.HasErrors);
+        Assert.Contains(preview.Diagnostics, d => d.Severity == DiagnosticSeverity.Warning);
+        Assert.Equal(before, await Files(set));
+        var result = await set.ConvertAsync(IsoVersion.V3, cancellationToken: Ct);
+        Assert.Equal(preview.Diagnostics.Select(d => d.ToString()), result.Diagnostics.Select(d => d.ToString()));
+        Assert.Equal(before, await Files(set));
+    }
+
+    [Fact]
+    public async Task A_preview_reports_what_Strict_refuses_instead_of_throwing()
+    {
+        var set = await Load(Root4 + """<CTP A="CTP1" B="Wheat" C="5"/>""");
+
+        var preview = await set.PreviewConversionAsync(IsoVersion.V3, Ct);
+
+        var thrown = await Assert.ThrowsAsync<IsoXmlDiagnosticsException>(
+            () => set.ConvertAsync(IsoVersion.V3, new ConversionOptions { Strict = true }, Ct));
+        Assert.NotEmpty(preview.Diagnostics);
+        Assert.Equal(preview.Diagnostics.Select(d => d.ToString()), thrown.Diagnostics.Select(d => d.ToString()));
+    }
+
+    [Fact]
+    public async Task A_preview_to_the_sets_own_version_reports_nothing() =>
+        Assert.Empty((await (await Load(Root4 + """<CTR A="CTR1" B="Miller"/>""")).PreviewConversionAsync(IsoVersion.V4, Ct)).Diagnostics);
+
+    /// <summary>Every file the set saves, by name, with its content in Base64.</summary>
+    private static async Task<string[]> Files(TaskDataSet set)
+    {
+        var (_, store) = await Save(set);
+        return [.. store.Paths.OrderBy(p => p, StringComparer.Ordinal).Select(p => p + ": " + Convert.ToBase64String(store.GetFile(p)))];
     }
 }
