@@ -62,22 +62,28 @@ internal sealed class ReadContext(string? filePath, IsoVersion version = IsoVers
     }
 
     /// <summary>
-    /// Leaves <paramref name="element"/>, the element of the last <see cref="Enter"/>, and adds its ID to the locations
-    /// of the diagnostics reported for it: its attributes may come in any order, so the ID is known only now.
+    /// Leaves <paramref name="element"/>, the element of the last <see cref="Enter"/>, and adds it and its ID to the
+    /// diagnostics reported for it: its attributes may come in any order, so the ID is known only now.
     /// </summary>
     public void Exit(IsoElement element)
     {
         var frame = _stack[^1];
         _stack.RemoveAt(_stack.Count - 1);
-        if (frame.Reported is null || element.ReferenceId is not { } id)
+        if (frame.Reported is null)
         {
             return;
         }
 
+        var id = element.ReferenceId;
         foreach (var index in frame.Reported)
         {
             var d = Diagnostics[index];
-            Diagnostics[index] = new Diagnostic(d.Descriptor, d.Severity, d.Message, d.Location with { ElementId = id }, d.Arguments);
+            var location = id is null ? d.Location : d.Location with { ElementId = id };
+            // The root of an external file is not part of the model; its elements are moved into the task data.
+            Diagnostics[index] = new Diagnostic(d.Descriptor, d.Severity, d.Message, location, d.Arguments)
+            {
+                Element = element is IsoExternalFileContents ? null : element,
+            };
         }
     }
 

@@ -75,7 +75,7 @@ public sealed partial class TaskDataSet
                 if (different < 3)
                 {
                     diagnostics.Add(Diagnostic.Create(
-                        IsoXmlDiagnostics.RingTooFewPositions, ElementLocation.For(lineString), ElementLocation.Describe(lineString), different));
+                        IsoXmlDiagnostics.RingTooFewPositions, lineString, ElementLocation.For(lineString), ElementLocation.Describe(lineString), different));
                 }
 
                 rings.Add(points);

@@ -86,7 +86,7 @@ public sealed partial class TaskDataSet
             Diagnostic[] refused =
             [
                 Diagnostic.Create(
-                    IsoXmlDiagnostics.SourceVersionNotSupported, ElementLocation.For(TaskData, TaskDataFileName), source, (int)version),
+                    IsoXmlDiagnostics.SourceVersionNotSupported, TaskData, ElementLocation.For(TaskData, TaskDataFileName), source, (int)version),
             ];
             return options.Strict
                 ? throw new IsoXmlDiagnosticsException("Converting the task data set is not possible; nothing changed.", refused)
@@ -124,7 +124,7 @@ public sealed partial class TaskDataSet
     {
         foreach (var file in _placement.Files.Where(f => !f.IsReadable))
         {
-            plan.Refuse(new DiagnosticLocation(file.FileName), $"The external file '{file.FileName}'", ConversionRefusal.ExternalFileUnreadable);
+            plan.Refuse(null, new DiagnosticLocation(file.FileName), $"The external file '{file.FileName}'", ConversionRefusal.ExternalFileUnreadable);
         }
 
         var removesLinkList = plan.Target < IsoVersion.V4 && (_linkList is not null || _linkListUnreadable is not null);
@@ -215,7 +215,7 @@ public sealed partial class TaskDataSet
             // The list could not be read: reported once, with its first point file.
             if (points.Failure is { } failure)
             {
-                plan.Refuse(failure.Location ?? plan.LocationOf(point), ElementLocation.Describe(point), ConversionRefusal.PointFileUnreadable, failure.Reason);
+                plan.Refuse(point, failure.Location ?? plan.LocationOf(point), ElementLocation.Describe(point), ConversionRefusal.PointFileUnreadable, failure.Reason);
             }
 
             return;
@@ -236,7 +236,7 @@ public sealed partial class TaskDataSet
 
         if (points.Points.Any(p => p.Type is null))
         {
-            plan.Refuse(plan.LocationOf(point), $"A point of the point file '{fileName}'", ConversionRefusal.PointWithoutType);
+            plan.Refuse(point, plan.LocationOf(point), $"A point of the point file '{fileName}'", ConversionRefusal.PointWithoutType);
         }
 
         // What the point that names the file holds besides its points: they replace it.

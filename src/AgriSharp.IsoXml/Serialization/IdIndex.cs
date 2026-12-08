@@ -93,7 +93,7 @@ internal sealed class IdIndex
         var all = new object?[args.Length + 1];
         all[0] = owner.AttributeName(attribute);
         args.CopyTo(all, 1);
-        _diagnostics.Add(Diagnostic.Create(descriptor, LocationOf(owner), all));
+        _diagnostics.Add(Diagnostic.Create(descriptor, owner, LocationOf(owner), all));
     }
 
     /// <summary>The element code of the elements a reference type names, e.g. <c>CTR</c> for a customer.</summary>
@@ -110,7 +110,7 @@ internal sealed class IdIndex
         var text = IdText(element);
         if (_byText.TryGetValue(text, out _))
         {
-            _diagnostics.Add(Diagnostic.Create(IsoXmlDiagnostics.DuplicateId, LocationOf(element), text));
+            _diagnostics.Add(Diagnostic.Create(IsoXmlDiagnostics.DuplicateId, element, LocationOf(element), text));
             return;
         }
 
@@ -119,7 +119,7 @@ internal sealed class IdIndex
         if (_byNumber.TryGetValue(id, out var first))
         {
             _diagnostics.Add(Diagnostic.Create(
-                IsoXmlDiagnostics.IdsDifferOnlyInSpelling, LocationOf(element), text, IdText(first)));
+                IsoXmlDiagnostics.IdsDifferOnlyInSpelling, element, LocationOf(element), text, IdText(first)));
         }
         else
         {

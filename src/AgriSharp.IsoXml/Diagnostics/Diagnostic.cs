@@ -91,6 +91,20 @@ public sealed class Diagnostic
     public DiagnosticLocation Location { get; }
 
     /// <summary>
+    /// The element the problem is about, also one without an ID or with a duplicate ID; <see langword="null"/> for a
+    /// problem with a file as a whole (including the root of an external file), or if not set when the diagnostic was
+    /// created.
+    /// </summary>
+    /// <remarks>
+    /// Every operation of this library that reports a problem with an element sets it; a summary of several elements
+    /// names the first. It stays the same object after the model is changed: an element removed since, or one inside it,
+    /// no longer leads up to <c>set.TaskData</c> (or <c>set.LinkList</c> for elements of the link list) through
+    /// <see cref="IsoElement.Parent"/>. For a diagnostic about an unknown child element (ISOX1004), it is the element
+    /// that holds the unknown one. A diagnostic keeps its element, and with it the whole model, in memory.
+    /// </remarks>
+    public IsoElement? Element { get; init; }
+
+    /// <summary>
     /// The values <see cref="Message"/> was formatted from, in the order of the placeholders of the descriptor's
     /// <see cref="DiagnosticDescriptor.MessageFormat"/> (<c>{0}</c>, <c>{1}</c>, …), as each descriptor documents them.
     /// </summary>
@@ -127,12 +141,16 @@ public sealed class Diagnostic
     /// Creates a diagnostic with the descriptor's default severity, its message formatted from
     /// <paramref name="messageArgs"/>, which become its <see cref="Arguments"/>.
     /// </summary>
-    public static Diagnostic Create(DiagnosticDescriptor descriptor, DiagnosticLocation location, params object?[] messageArgs)
+    public static Diagnostic Create(DiagnosticDescriptor descriptor, DiagnosticLocation location, params object?[] messageArgs) =>
+        Create(descriptor, null, location, messageArgs);
+
+    /// <summary>Creates a diagnostic about <paramref name="element"/>, as <see cref="Create(DiagnosticDescriptor, DiagnosticLocation, object?[])"/> does.</summary>
+    internal static Diagnostic Create(DiagnosticDescriptor descriptor, IsoElement? element, DiagnosticLocation location, params object?[] messageArgs)
     {
         Guard.NotNull(descriptor);
         Guard.NotNull(messageArgs);
         var message = string.Format(CultureInfo.InvariantCulture, descriptor.MessageFormat, DiagnosticPhrases.InWords(messageArgs));
-        return new Diagnostic(descriptor, descriptor.DefaultSeverity, message, location, messageArgs);
+        return new Diagnostic(descriptor, descriptor.DefaultSeverity, message, location, messageArgs) { Element = element };
     }
 
     /// <summary>Formats the diagnostic like a compiler message.</summary>

@@ -146,7 +146,7 @@ public sealed partial class TaskDataSet
             if (file.IsMissing)
             {
                 diagnostics.Add(Diagnostic.Create(
-                    IsoXmlDiagnostics.ExternalFileMissing, ElementLocation.For(file.References[0], TaskDataFileName), file.FileName, FileOutcome.Kept));
+                    IsoXmlDiagnostics.ExternalFileMissing, file.References[0], ElementLocation.For(file.References[0], TaskDataFileName), file.FileName, FileOutcome.Kept));
             }
             else if (file.UnreadableReason is { } reason)
             {

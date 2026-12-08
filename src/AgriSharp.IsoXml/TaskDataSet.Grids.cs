@@ -314,7 +314,7 @@ public sealed partial class TaskDataSet
         if (diagnostics is not null)
         {
             GridZones.ReportDuplicates(
-                task, duplicated, (descriptor, element, args) => diagnostics.Add(Diagnostic.Create(descriptor, ElementLocation.For(element), args)));
+                task, duplicated, (descriptor, element, args) => diagnostics.Add(Diagnostic.Create(descriptor, element, ElementLocation.For(element), args)));
         }
 
         var rows = (int)grid.MaximumRow;
@@ -390,6 +390,7 @@ public sealed partial class TaskDataSet
             {
                 diagnostics.Add(Diagnostic.Create(
                     IsoXmlDiagnostics.GridCellZoneMissing,
+                    grid,
                     ElementLocation.For(grid),
                     counts[code],
                     code,

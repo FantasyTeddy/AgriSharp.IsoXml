@@ -111,6 +111,7 @@ public sealed partial class TaskDataSet
             var reason = UnusableReason(reference.FileName)?.TrimEnd('.');
             diagnostics.Add(Diagnostic.Create(
                 IsoXmlDiagnostics.ReferencedFileMissing,
+                reference.Element,
                 ElementLocation.For(reference.Element, taskDataPath, placement),
                 element,
                 reference.FileName,
@@ -128,6 +129,7 @@ public sealed partial class TaskDataSet
             {
                 diagnostics.Add(Diagnostic.Create(
                     IsoXmlDiagnostics.FileLengthMismatch,
+                    reference.Element,
                     ElementLocation.For(reference.Element, taskDataPath, placement),
                     ElementLocation.Describe(reference.Element),
                     reference.LengthOf.FileLength!.Value,

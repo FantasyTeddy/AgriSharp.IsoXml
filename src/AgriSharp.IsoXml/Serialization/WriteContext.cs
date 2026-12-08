@@ -44,7 +44,7 @@ internal sealed class WriteContext(IsoVersion version, XmlWriteOptions options, 
 
     public void Report(IsoElement element, DiagnosticDescriptor descriptor, params object?[] args)
     {
-        Diagnostics.Add(Diagnostic.Create(descriptor, ElementLocation.For(element, Options.FilePath, Options.Placement), args));
+        Diagnostics.Add(Diagnostic.Create(descriptor, element, ElementLocation.For(element, Options.FilePath, Options.Placement), args));
     }
 
     public void ReportNotInVersion(IsoElement element, string what, IsoVersion since)

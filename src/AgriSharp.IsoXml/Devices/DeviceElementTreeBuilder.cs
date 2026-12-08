@@ -272,7 +272,7 @@ internal sealed class DeviceElementTreeBuilder
     }
 
     private void Report(DiagnosticDescriptor descriptor, IsoElement element, params object?[] args) =>
-        _diagnostics.Add(Diagnostic.Create(descriptor, ElementLocation.For(element), args));
+        _diagnostics.Add(Diagnostic.Create(descriptor, element, ElementLocation.For(element), args));
 
     private static string Text(ushort value) => value.ToString(CultureInfo.InvariantCulture);
 }

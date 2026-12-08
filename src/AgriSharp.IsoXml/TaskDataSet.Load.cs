@@ -309,7 +309,7 @@ public sealed partial class TaskDataSet
 
             if (!ExternalFileNameLoaded.IsMatch(name))
             {
-                diagnostics.Add(Diagnostic.Create(IsoXmlDiagnostics.InvalidExternalFileName, ElementLocation.For(reference, taskDataPath), name));
+                diagnostics.Add(Diagnostic.Create(IsoXmlDiagnostics.InvalidExternalFileName, reference, ElementLocation.For(reference, taskDataPath), name));
                 continue;
             }
 
@@ -317,7 +317,7 @@ public sealed partial class TaskDataSet
             {
                 known.References.Add(reference);
                 diagnostics.Add(Diagnostic.Create(
-                    IsoXmlDiagnostics.DuplicateExternalFileReference, ElementLocation.For(reference, taskDataPath), name + ".XML"));
+                    IsoXmlDiagnostics.DuplicateExternalFileReference, reference, ElementLocation.For(reference, taskDataPath), name + ".XML"));
                 continue;
             }
 
@@ -328,7 +328,7 @@ public sealed partial class TaskDataSet
             if (find(fileName) is not { } found)
             {
                 file.IsMissing = true;
-                diagnostics.Add(Diagnostic.Create(IsoXmlDiagnostics.ExternalFileMissing, ElementLocation.For(reference, taskDataPath), fileName, FileOutcome.Kept));
+                diagnostics.Add(Diagnostic.Create(IsoXmlDiagnostics.ExternalFileMissing, reference, ElementLocation.For(reference, taskDataPath), fileName, FileOutcome.Kept));
                 continue;
             }
 

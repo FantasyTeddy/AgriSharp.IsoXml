@@ -470,7 +470,7 @@ public sealed partial class TaskDataSet
             var location = ElementLocation.For(file.References[0], TaskDataFileName);
             if (file.IsMissing)
             {
-                fileDiagnostics.Add(Diagnostic.Create(IsoXmlDiagnostics.ExternalFileMissing, location, file.FileName, merge ? FileOutcome.LeftOut : FileOutcome.Kept));
+                fileDiagnostics.Add(Diagnostic.Create(IsoXmlDiagnostics.ExternalFileMissing, file.References[0], location, file.FileName, merge ? FileOutcome.LeftOut : FileOutcome.Kept));
                 if (!merge)
                 {
                     _ = kept.Add(file);

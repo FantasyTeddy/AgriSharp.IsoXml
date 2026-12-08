@@ -89,7 +89,7 @@ internal sealed class SemanticContext
 
     /// <summary>Reports a diagnostic at an element, in the file that holds it.</summary>
     public void Report(DiagnosticDescriptor descriptor, IsoElement element, params object?[] messageArgs) =>
-        _diagnostics.Add(Diagnostic.Create(descriptor, Locate(element), messageArgs));
+        _diagnostics.Add(Diagnostic.Create(descriptor, element, Locate(element), messageArgs));
 
     /// <summary>Where an element is, in the file that holds it.</summary>
     private DiagnosticLocation Locate(IsoElement element) => ElementLocation.For(element, _taskDataPath, _placement);

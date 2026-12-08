@@ -14,22 +14,25 @@ The types are in the `AgriSharp.IsoXml.Diagnostics` namespace.
 | `Severity` | `DiagnosticSeverity.Info`, `Warning` or `Error` |
 | `Message` | The English message |
 | `Location` | A `DiagnosticLocation`: `FilePath`, `Line`, `Column`, `ElementPath` (e.g. `ISO11783_TaskData/TSK[3]`) and `ElementId`; each is optional |
+| `Element` | The element the diagnostic is about, or `null` for a problem with a file as a whole |
 | `Arguments` | The values the message was formatted from |
 | `Descriptor` | The `DiagnosticDescriptor`: `Id`, `Title`, `MessageFormat`, `DefaultSeverity` and `Category` |
 
 `ToString()` formats a diagnostic like a compiler message:
 `TASKDATA.XML(12,5) ISO11783_TaskData/TSK[3] [TSK4]: error ISOX1001: ...`.
 
-To go from a diagnostic to its element, find it by `ElementId`:
+To go from a diagnostic to its element, use `Element`:
 
 ```csharp
-if (diagnostic.Location.ElementId is { } id && set.TaskData.Find(id) is { } element) { /* ... */ }
+if (diagnostic.Element is { } element) { /* show it */ }
 ```
 
-Diagnostics about an element carry its ID, if it has one that can be read, whether loading or validation reports
-them. Two codes are reported on the second of two elements: for ISOX2002 (an ID used twice)
-and ISOX2005 (IDs that differ only in spelling), `Find` returns the first, so use `ElementPath` to tell them apart.
-Elements of the link list are in `set.LinkList`, not in `set.TaskData`.
+Every operation that reports a problem with an element sets it, also for elements without an ID, such as most points,
+and for the second of two elements with the same ID (ISOX2002, ISOX2005). It stays the same object when the model
+changes: an element removed since, or one inside it, no longer leads up to `set.TaskData` through `Parent`. Elements
+of the link list lead up to `set.LinkList` instead. A diagnostic about an unknown child element (ISOX1004) names the
+element that holds it. Diagnostics about an element also carry its ID in `Location.ElementId`, if it has one that can
+be read. A diagnostic keeps its element, and with it the whole model, in memory.
 
 Codes are stable, so an application can filter or re-rank diagnostics by code. The static class `IsoXmlDiagnostics`
 holds the built-in descriptors, for comparisons without string literals:

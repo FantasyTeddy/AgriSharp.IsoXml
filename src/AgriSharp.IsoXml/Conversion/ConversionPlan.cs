@@ -60,7 +60,7 @@ internal sealed class ConversionPlan(IsoVersion target, string taskDataPath, IEl
 
     /// <summary>The diagnostics: errors one per element, other changes once per kind with the number of elements.</summary>
     public IReadOnlyList<Diagnostic> Diagnostics => _entries
-        .Select(e => e is Group g ? Diagnostic.Create(g.Descriptor, g.Location, g.Count == 1 ? g.Single : g.Plural(g.Count, g.Total)) : (Diagnostic)e)
+        .Select(e => e is Group g ? Diagnostic.Create(g.Descriptor, g.Element, g.Location, g.Count == 1 ? g.Single : g.Plural(g.Count, g.Total)) : (Diagnostic)e)
         .ToList();
 
     /// <summary>The changes, in the order they are made.</summary>
@@ -77,6 +77,9 @@ internal sealed class ConversionPlan(IsoVersion target, string taskDataPath, IEl
 
     public void Report(DiagnosticDescriptor descriptor, DiagnosticLocation location, params object?[] args) =>
         Add(Diagnostic.Create(descriptor, location, args));
+
+    private void Report(DiagnosticDescriptor descriptor, IsoElement? element, DiagnosticLocation location, params object?[] args) =>
+        Add(Diagnostic.Create(descriptor, element, location, args));
 
     public void Add(Diagnostic diagnostic)
     {
@@ -104,7 +107,7 @@ internal sealed class ConversionPlan(IsoVersion target, string taskDataPath, IEl
             return;
         }
 
-        group = new Group(descriptor, LocationOf(element), single, plural) { Total = amount };
+        group = new Group(descriptor, element, LocationOf(element), single, plural) { Total = amount };
         _groups.Add((descriptor, key), group);
         _entries.Add(group);
     }
@@ -152,11 +155,11 @@ internal sealed class ConversionPlan(IsoVersion target, string taskDataPath, IEl
             return;
         }
 
-        Report(IsoXmlDiagnostics.ValueNotInTargetVersion, LocationOf(element), attribute + ElementLocation.OfId(element), value, (int)Target);
+        Report(IsoXmlDiagnostics.ValueNotInTargetVersion, element, LocationOf(element), attribute + ElementLocation.OfId(element), value, (int)Target);
     }
 
     public void RemovedValue(IsoElement element, string attribute, string value) =>
-        Report(IsoXmlDiagnostics.ValueNotInTargetVersion, LocationOf(element), attribute + ElementLocation.OfId(element), value, (int)Target);
+        Report(IsoXmlDiagnostics.ValueNotInTargetVersion, element, LocationOf(element), attribute + ElementLocation.OfId(element), value, (int)Target);
 
     public void StructureLabel(IsoElement element, string attribute, int length)
     {
@@ -207,14 +210,17 @@ internal sealed class ConversionPlan(IsoVersion target, string taskDataPath, IEl
 
     /// <summary>Refuses the conversion for something that cannot be converted, with the reason and what it names.</summary>
     public void Refuse(IsoElement element, ConversionRefusal reason, params object?[] details) =>
-        Refuse(LocationOf(element), ElementLocation.Describe(element), reason, details);
+        Refuse(element, LocationOf(element), ElementLocation.Describe(element), reason, details);
 
-    public void Refuse(DiagnosticLocation location, string what, ConversionRefusal reason, params object?[] details) =>
-        Report(IsoXmlDiagnostics.CannotBeConverted, location, [what, (int)Target, reason, .. details, .. new object?[RefusalDetails - details.Length]]);
+    public void Refuse(IsoElement? element, DiagnosticLocation location, string what, ConversionRefusal reason, params object?[] details) =>
+        Report(IsoXmlDiagnostics.CannotBeConverted, element, location, [what, (int)Target, reason, .. details, .. new object?[RefusalDetails - details.Length]]);
 
-    private sealed class Group(DiagnosticDescriptor descriptor, DiagnosticLocation location, object?[] single, Func<int, int, object?[]> plural)
+    private sealed class Group(DiagnosticDescriptor descriptor, IsoElement element, DiagnosticLocation location, object?[] single, Func<int, int, object?[]> plural)
     {
         public DiagnosticDescriptor Descriptor { get; } = descriptor;
+
+        /// <summary>The first element, which <see cref="Location"/> names.</summary>
+        public IsoElement Element { get; } = element;
 
         public DiagnosticLocation Location { get; } = location;
 

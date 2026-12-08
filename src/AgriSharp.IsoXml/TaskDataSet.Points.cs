@@ -185,7 +185,7 @@ public sealed partial class TaskDataSet
             if (point.IsPointFile && fields == PointFileFields.None)
             {
                 diagnostics.Add(Diagnostic.Create(
-                    IsoXmlDiagnostics.PointFileLayoutUnknown, validation?.Locate(point) ?? ElementLocation.For(point), ElementLocation.Describe(point), point.FileName + ".BIN"));
+                    IsoXmlDiagnostics.PointFileLayoutUnknown, point, validation?.Locate(point) ?? ElementLocation.For(point), ElementLocation.Describe(point), point.FileName + ".BIN"));
                 validation?.Incomplete();
                 continue;
             }
@@ -198,7 +198,7 @@ public sealed partial class TaskDataSet
                 // Validation reports the missing or invalid attribute itself, with the structure.
                 if (validation is null)
                 {
-                    diagnostics.Add(Diagnostic.Create(IsoXmlDiagnostics.PointWithoutPosition, ElementLocation.For(point), ElementLocation.Describe(point), missing));
+                    diagnostics.Add(Diagnostic.Create(IsoXmlDiagnostics.PointWithoutPosition, point, ElementLocation.For(point), ElementLocation.Describe(point), missing));
                 }
 
                 validation?.Incomplete();
