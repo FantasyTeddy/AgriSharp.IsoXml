@@ -239,7 +239,8 @@ var result = await TaskDataSet.LoadAsync(source);
 var notRead = result.Diagnostics
     .Where(d => d.Descriptor == IsoXmlDiagnostics.ExternalFileUnreadable || d.Descriptor == IsoXmlDiagnostics.LinkListUnreadable)
     .ToLookup(d => d.Location.FilePath);
-foreach (var file in await source.ListFilesAsync())
+var files = await source.ListFilesAsync();
+foreach (var file in files)
 {
     var name = file.Path.Substring(file.Path.LastIndexOf('/') + 1);
     var reason = notRead[file.Path].FirstOrDefault()?.Message ?? result.TaskDataSet.Files.Find(name)?.UnavailableReason;
@@ -250,7 +251,15 @@ foreach (var file in await source.ListFilesAsync())
 The listing holds every file of the source, also those that are not part of the set: files outside the folder of
 `TASKDATA.XML`, such as those in subfolders (ISOX5003) or next to another `TASKDATA.XML` (ISOX5002 names the one
 used), and the second of two names that differ only in case (ISOX5005). The snippet does not tell them apart; compare
-the folder and the exact name if that matters.
+the folder and the exact name if that matters. The `TASKDATA.XML` that loading used is the path in ISOX5002's
+argument `{1}` (also its `Location.FilePath`) if loading reported several; otherwise it is the one `TASKDATA.XML` in
+the listing:
+
+```csharp
+var used = result.Diagnostics.FirstOrDefault(d => d.Descriptor == IsoXmlDiagnostics.MultipleTaskDataFiles)?.Location.FilePath
+    ?? files.First(f => f.Path.Substring(f.Path.LastIndexOf('/') + 1).Equals("TASKDATA.XML", StringComparison.OrdinalIgnoreCase)).Path;
+var folder = used.Substring(0, used.LastIndexOf('/') + 1); // "" or e.g. "TASKDATA/"
+```
 
 ## Size limits
 

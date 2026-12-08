@@ -51,4 +51,35 @@ public class SourceListingTests
             ],
             lines.OrderBy(l => l, StringComparer.Ordinal));
     }
+
+    [Theory]
+    [InlineData(false, "TASKDATA/TASKDATA.XML", "TASKDATA/")]
+    [InlineData(true, "A/TASKDATA.XML", "A/")]
+    public async Task The_TASKDATA_XML_that_loading_used_is_found_in_the_listing(bool several, string expected, string expectedFolder)
+    {
+        var xml = Encoding.UTF8.GetBytes(
+            """<ISO11783_TaskData VersionMajor="4" VersionMinor="3" ManagementSoftwareManufacturer="FMIS" ManagementSoftwareVersion="1.0" DataTransferOrigin="1"><CTR A="CTR1" B="Miller"/></ISO11783_TaskData>""");
+        var source = new MemoryTaskDataStore();
+        if (several)
+        {
+            source.SetFile("B/TASKDATA.XML", xml);
+            source.SetFile("A/TASKDATA.XML", xml);
+        }
+        else
+        {
+            source.SetFile("TASKDATA/TASKDATA.XML", xml);
+        }
+
+        var result = await TaskDataSet.LoadAsync(source, cancellationToken: Ct);
+        var files = await source.ListFilesAsync(Ct);
+
+        // As storage.md shows it.
+        var used = result.Diagnostics.FirstOrDefault(d => d.Descriptor == IsoXmlDiagnostics.MultipleTaskDataFiles)?.Location.FilePath
+            ?? files.First(f => f.Path.Substring(f.Path.LastIndexOf('/') + 1).Equals("TASKDATA.XML", StringComparison.OrdinalIgnoreCase)).Path;
+        var folder = used.Substring(0, used.LastIndexOf('/') + 1);
+
+        Assert.Equal(expected, used);
+        Assert.Equal(expectedFolder, folder);
+        Assert.Equal(several, result.Diagnostics.Any(d => d.Code == "ISOX5002"));
+    }
 }
