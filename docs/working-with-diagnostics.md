@@ -45,6 +45,27 @@ var problems = result.Diagnostics.Where(d => d.Severity != DiagnosticSeverity.In
 The codes are grouped by category: `ISOX1xxx` structure, `ISOX2xxx` references, `ISOX3xxx` semantics, `ISOX5xxx`
 the files of a set, `ISOX6xxx` the DDI data dictionary, `ISOX7xxx` conversion.
 
+### Missing and unreadable values
+
+A value that is missing or cannot be read reads as `null` where the property is nullable (optional values, IDs and
+references), otherwise as its default: `0`, `(T)0` for an enumeration, `""` for text (a missing `IsoPartfield.Area` is
+`0`). Loading reports both: ISOX1005 for a missing value, ISOX1001 for one that cannot be read, with the text as
+written. Both name the attribute as the class and property name, then the element code and attribute name in
+parentheses, e.g. `IsoPartfield.Area (PFD.D)`, so an application can mark the property of `Element`:
+
+```csharp
+foreach (var d in result.Diagnostics.Where(d => d.Code is "ISOX1001" or "ISOX1005" && d.Element is not null))
+{
+    var attribute = (string)d.Arguments[d.Code == "ISOX1001" ? 1 : 0]!;   // "IsoPartfield.Area (PFD.D)"
+    var property = attribute.Substring(0, attribute.IndexOf(" (", StringComparison.Ordinal)).Split('.')[1];   // "Area"
+    var written = d.Code == "ISOX1001" ? (string)d.Arguments[0]! : null;   // the text in the file
+    // mark property of d.Element as missing, or as unreadable with the text written
+}
+```
+
+These describe the set as it was loaded: a value set in code since is not missing any more. Validation and saving
+report a missing value again (ISOX1005), but not one that could not be read, as a save writes its text back as it was.
+
 ## Results
 
 `LoadResult`, `SaveResult`, `ValidationResult`, `ConversionResult` and `DdiLoadResult` derive from `IsoXmlResult`,

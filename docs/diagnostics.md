@@ -37,7 +37,7 @@ Message: `The value '{0}' of {1} is not a valid {2}; the original text is kept`
 Arguments:
 
 - `{0}` the value as written
-- `{1}` the attribute, e.g. `IsoTask.Status (TSK.G)`
+- `{1}` the attribute: the class and property name, then the element code and attribute name in parentheses, e.g. `IsoTask.Status (TSK.G)`
 - `{2}` the type expected, as text (a schema type name such as `unsignedShort`, or a description of the value)
 
 ### ISOX1002
@@ -89,7 +89,7 @@ Message: `Required attribute {0} has no value`
 
 Arguments:
 
-- `{0}` the attribute, e.g. `IsoTask.Status (TSK.G)`
+- `{0}` the attribute: the class and property name, then the element code and attribute name in parentheses, e.g. `IsoTask.Status (TSK.G)`
 
 ### ISOX1006
 

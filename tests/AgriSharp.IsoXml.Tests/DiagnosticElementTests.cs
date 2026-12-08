@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using System.Text;
 using System.Threading;
@@ -107,6 +108,28 @@ public class DiagnosticElementTests
         var result = await set.ConvertAsync(IsoVersion.V3, cancellationToken: Ct);
 
         Assert.Same(set.TaskData.Tasks[0], Assert.Single(result.Diagnostics, d => d.Descriptor == IsoXmlDiagnostics.ValueNotInTargetVersion).Element);
+    }
+
+    [Fact]
+    public async Task Missing_and_unreadable_values_name_their_element_and_property()
+    {
+        var result = await LoadAsync(("TASKDATA.XML",
+            """<ISO11783_TaskData VersionMajor="4" VersionMinor="x" ManagementSoftwareManufacturer="FMIS" ManagementSoftwareVersion="1.0" DataTransferOrigin="1">"""
+            + """<CTR A="CTR1"/><PFD A="PFD1" C="F" D="1"><PLN A="1"><LSG A="1"><PNT A="2" C="abc" D="8.1"/></LSG></PLN></PFD></ISO11783_TaskData>"""));
+
+        // As working-with-diagnostics.md shows it.
+        var marked = result.Diagnostics
+            .Where(d => d.Code is "ISOX1001" or "ISOX1005" && d.Element is not null)
+            .Select(d =>
+            {
+                var attribute = (string)d.Arguments[d.Code == "ISOX1001" ? 1 : 0]!;
+                var property = attribute.Substring(0, attribute.IndexOf(" (", StringComparison.Ordinal)).Split('.')[1];
+                return (d.Element!.GetType().Name, property, d.Code == "ISOX1001" ? (string)d.Arguments[0]! : null);
+            });
+
+        Assert.Equal(
+            [("IsoTaskData", "VersionMinor", "x"), ("IsoCustomer", "LastName", null), ("IsoPoint", "Latitude", "abc")],
+            marked);
     }
 
     private static async Task<LoadResult> LoadAsync(params (string Name, string Content)[] files)

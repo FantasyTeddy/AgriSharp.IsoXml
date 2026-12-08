@@ -9,7 +9,7 @@ namespace AgriSharp.IsoXml.Diagnostics;
 public static class IsoXmlDiagnostics
 {
     /// <summary>ISOX1001: an attribute value cannot be parsed as its type. The raw text is kept.</summary>
-    /// <remarks>Arguments: {0} the value as written, {1} the attribute, e.g. <c>IsoTask.Status (TSK.G)</c>, {2} the type expected, as text (a schema type name such as <c>unsignedShort</c>, or a description of the value).</remarks>
+    /// <remarks>Arguments: {0} the value as written, {1} the attribute: the class and property name, then the element code and attribute name in parentheses, e.g. <c>IsoTask.Status (TSK.G)</c>, {2} the type expected, as text (a schema type name such as <c>unsignedShort</c>, or a description of the value).</remarks>
     public static DiagnosticDescriptor InvalidAttributeValue { get; } = new(
         "ISOX1001",
         "Invalid attribute value",
@@ -48,7 +48,7 @@ public static class IsoXmlDiagnostics
         DiagnosticCategory.Structure);
 
     /// <summary>ISOX1005: a required attribute has no value.</summary>
-    /// <remarks>Arguments: {0} the attribute, e.g. <c>IsoTask.Status (TSK.G)</c>.</remarks>
+    /// <remarks>Arguments: {0} the attribute: the class and property name, then the element code and attribute name in parentheses, e.g. <c>IsoTask.Status (TSK.G)</c>.</remarks>
     public static DiagnosticDescriptor MissingRequiredAttribute { get; } = new(
         "ISOX1005",
         "Missing required attribute",
