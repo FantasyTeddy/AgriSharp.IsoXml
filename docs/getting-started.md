@@ -123,11 +123,13 @@ equal only if both the value and the offset are: `08:00+01:00` and `07:00Z` are 
 To order times, compare `Value` when none of them has an offset; that is exact as long as they come from one clock
 (not, e.g., across a change from summer to winter time, or from task controllers in different zones). Otherwise turn
 each into a point in time with `ToDateTimeOffset`, which uses the offset you give for values without one, e.g. that
-of the task controller's time zone:
+of the task controller's time zone. Leave out times that are missing or could not be read: they hold the default
+value, the start of the year 1 without an offset. Such a time would come first, or, with a positive assumed offset,
+`ToDateTimeOffset` throws for it. Loading reports them (ISOX1005, ISOX1001; see [Missing and unreadable values](working-with-diagnostics.md#missing-and-unreadable-values)).
 
 ```csharp
 var assumed = TimeSpan.FromHours(1);
-var first = task.Times.MinBy(t => t.Start.ToDateTimeOffset(assumed));
+var first = task.Times.Where(t => t.Start != default).MinBy(t => t.Start.ToDateTimeOffset(assumed));
 ```
 
 A time with an offset and one without cannot always be ordered: XML Schema leaves such a pair undecided when the

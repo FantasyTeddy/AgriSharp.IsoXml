@@ -1,5 +1,11 @@
 using System;
+#if NET
+using System.Linq;
+#endif
 using AgriSharp.IsoXml.Model;
+#if NET
+using AgriSharp.IsoXml.Serialization;
+#endif
 
 namespace AgriSharp.IsoXml.Tests;
 
@@ -129,4 +135,22 @@ public sealed class IsoDateTimeTests
             Assert.Equal(text, IsoDateTime.Parse(text).ToString());
         }
     }
+
+#if NET
+    [Fact]
+    public void The_documented_ordering_skips_missing_and_unreadable_times()
+    {
+        var task = TaskDataXml.Read(
+            """<ISO11783_TaskData VersionMajor="4" VersionMinor="3" ManagementSoftwareManufacturer="FMIS" ManagementSoftwareVersion="1.0" DataTransferOrigin="1">"""
+            + """<TSK A="TSK1" G="1"><TIM D="4"/><TIM A="2026-12-05T09:00:00" D="4"/><TIM A="yesterday" D="4"/><TIM A="2026-12-05T08:30:00Z" D="4"/></TSK></ISO11783_TaskData>""")
+            .Root.Tasks[0];
+
+        // As getting-started.md shows it.
+        var assumed = TimeSpan.FromHours(1);
+        var first = task.Times.Where(t => t.Start != default).MinBy(t => t.Start.ToDateTimeOffset(assumed));
+
+        Assert.Same(task.Times[1], first);
+        Assert.Throws<ArgumentOutOfRangeException>(() => task.Times.MinBy(t => t.Start.ToDateTimeOffset(assumed)));
+    }
+#endif
 }
