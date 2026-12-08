@@ -1817,3 +1817,6 @@ AgriSharp.IsoXml.ValidationResult.ThrowIfErrors() -> AgriSharp.IsoXml.Validation
 ~override AgriSharp.IsoXml.Grids.GridCellBounds.ToString() -> string
 ~override AgriSharp.IsoXml.Grids.GridValue.Equals(object obj) -> bool
 ~override AgriSharp.IsoXml.Grids.GridValue.ToString() -> string
+AgriSharp.IsoXml.TimeLogs.TimeLogReader.Length.get -> long?
+AgriSharp.IsoXml.Model.IsoTaskData.Find(AgriSharp.IsoXml.Model.IsoId id) -> AgriSharp.IsoXml.Model.IsoElement?
+AgriSharp.IsoXml.Model.IsoTaskData.Find<T>(AgriSharp.IsoXml.Model.IsoId id) -> T?
