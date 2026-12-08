@@ -8,7 +8,7 @@ namespace AgriSharp.IsoXml.Model;
 /// <see cref="ObjectReferences"/>.
 /// </summary>
 [IsoElement("DET")]
-public sealed partial class IsoDeviceElement : IsoElement, IIsoIdentifiable
+public sealed partial class IsoDeviceElement : IsoElement, IIsoIdentifiable, IIsoDesignated
 {
     /// <summary>The ID. ISO: DET.A <c>DeviceElementId</c>.</summary>
     [IsoAttr("A", Required = true)]

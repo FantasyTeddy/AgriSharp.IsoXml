@@ -12,7 +12,7 @@ namespace AgriSharp.IsoXml.Model;
 /// <see cref="GetElementTree"/> for how they link up. The schema requires at least one device element.
 /// </remarks>
 [IsoElement("DVC")]
-public sealed partial class IsoDevice : IsoElement, IIsoIdentifiable
+public sealed partial class IsoDevice : IsoElement, IIsoIdentifiable, IIsoDesignated
 {
     /// <summary>The ID. ISO: DVC.A <c>DeviceId</c>.</summary>
     [IsoAttr("A", Required = true)]

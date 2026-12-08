@@ -4,7 +4,7 @@ namespace AgriSharp.IsoXml.Model;
 
 /// <summary>A property of a device (<c>DPT</c>): a value identified by its DDI.</summary>
 [IsoElement("DPT")]
-public sealed partial class IsoDeviceProperty : IsoElement
+public sealed partial class IsoDeviceProperty : IsoElement, IIsoDesignated
 {
     /// <summary>The object ID within the device, 1 to 65534. ISO: DPT.A <c>DevicePropertyObjectId</c>.</summary>
     [IsoAttr("A", Required = true, Min = 1, Max = 65534)]

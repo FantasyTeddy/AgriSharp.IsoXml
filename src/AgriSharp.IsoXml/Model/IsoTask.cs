@@ -4,7 +4,7 @@ namespace AgriSharp.IsoXml.Model;
 
 /// <summary>A task (<c>TSK</c>).</summary>
 [IsoElement("TSK")]
-public sealed partial class IsoTask : IsoElement, IIsoIdentifiable
+public sealed partial class IsoTask : IsoElement, IIsoIdentifiable, IIsoDesignated
 {
     /// <summary>The ID. ISO: TSK.A <c>TaskId</c>.</summary>
     [IsoAttr("A", Required = true)]

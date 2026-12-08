@@ -4,7 +4,7 @@ namespace AgriSharp.IsoXml.Model;
 
 /// <summary>A group of links of one kind (<c>LGP</c>, version 4), in <see cref="IsoLinkList"/>.</summary>
 [IsoElement("LGP", Since = IsoVersion.V4)]
-public sealed partial class IsoLinkGroup : IsoElement, IIsoIdentifiable
+public sealed partial class IsoLinkGroup : IsoElement, IIsoIdentifiable, IIsoDesignated
 {
     /// <summary>The ID. ISO: LGP.A <c>LinkGroupId</c>.</summary>
     [IsoAttr("A", Required = true)]

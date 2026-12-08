@@ -11,7 +11,7 @@ namespace AgriSharp.IsoXml.Model;
 /// <see cref="TaskDataSet.ReadPointsAsync"/>.
 /// </remarks>
 [IsoElement("LSG")]
-public sealed partial class IsoLineString : IsoElement, IIsoIdentifiable
+public sealed partial class IsoLineString : IsoElement, IIsoIdentifiable, IIsoDesignated
 {
     /// <summary>What the line string is. ISO: LSG.A <c>LineStringType</c>.</summary>
     [IsoAttr("A", Required = true)]

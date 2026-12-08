@@ -10,7 +10,7 @@ namespace AgriSharp.IsoXml.Model;
 /// outer boundaries and those of type <see cref="IsoLineStringType.PolygonInterior"/> as holes.
 /// </remarks>
 [IsoElement("PLN")]
-public sealed partial class IsoPolygon : IsoElement, IIsoIdentifiable
+public sealed partial class IsoPolygon : IsoElement, IIsoIdentifiable, IIsoDesignated
 {
     /// <summary>What the polygon is. ISO: PLN.A <c>PolygonType</c>.</summary>
     [IsoAttr("A", Required = true)]

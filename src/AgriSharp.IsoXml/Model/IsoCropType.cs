@@ -4,7 +4,7 @@ namespace AgriSharp.IsoXml.Model;
 
 /// <summary>A crop type (<c>CTP</c>), e.g. wheat, with its varieties.</summary>
 [IsoElement("CTP")]
-public sealed partial class IsoCropType : IsoElement, IIsoIdentifiable
+public sealed partial class IsoCropType : IsoElement, IIsoIdentifiable, IIsoDesignated
 {
     /// <summary>The ID. ISO: CTP.A <c>CropTypeId</c>.</summary>
     [IsoAttr("A", Required = true)]

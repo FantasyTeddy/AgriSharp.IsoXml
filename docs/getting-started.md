@@ -98,6 +98,20 @@ var name = task.Customer?.Target?.LastName;
 var customer = set.TaskData.Find<IsoCustomer>(IsoId.Parse("CTR1"));
 ```
 
+Elements with a designator, the name a user sees, implement `IIsoDesignated`, so an app can show a name for any element
+without a case for each type. A required designator that the file lacks, or that has not been set yet, is empty.
+Customers and workers have a last and a first name instead:
+
+```csharp
+string? NameOf(IsoElement element) => element switch
+{
+    IIsoDesignated { Designator: { } designator } => designator,
+    IsoCustomer customer => customer.LastName,
+    IsoWorker worker => worker.LastName,
+    _ => null,
+};
+```
+
 ## Dates and times
 
 Dates and times of the task data, such as the start of a task's time period (`IsoTime.Start`), are `IsoDateTime`

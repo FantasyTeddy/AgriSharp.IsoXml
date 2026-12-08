@@ -4,7 +4,7 @@ namespace AgriSharp.IsoXml.Model;
 
 /// <summary>A base station (<c>BSN</c>, version 4) and its position.</summary>
 [IsoElement("BSN", Since = IsoVersion.V4)]
-public sealed partial class IsoBaseStation : IsoElement, IIsoIdentifiable
+public sealed partial class IsoBaseStation : IsoElement, IIsoIdentifiable, IIsoDesignated
 {
     /// <summary>The ID. ISO: BSN.A <c>BaseStationId</c>.</summary>
     [IsoAttr("A", Required = true)]

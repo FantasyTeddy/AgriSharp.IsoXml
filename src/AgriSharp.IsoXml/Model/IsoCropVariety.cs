@@ -4,7 +4,7 @@ namespace AgriSharp.IsoXml.Model;
 
 /// <summary>A variety of a crop type (<c>CVT</c>).</summary>
 [IsoElement("CVT")]
-public sealed partial class IsoCropVariety : IsoElement, IIsoIdentifiable
+public sealed partial class IsoCropVariety : IsoElement, IIsoIdentifiable, IIsoDesignated
 {
     /// <summary>The ID. ISO: CVT.A <c>CropVarietyId</c>.</summary>
     [IsoAttr("A", Required = true)]

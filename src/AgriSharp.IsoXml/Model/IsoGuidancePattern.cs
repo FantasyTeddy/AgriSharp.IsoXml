@@ -4,7 +4,7 @@ namespace AgriSharp.IsoXml.Model;
 
 /// <summary>A guidance pattern (<c>GPN</c>, version 4) with its line.</summary>
 [IsoElement("GPN", Since = IsoVersion.V4)]
-public sealed partial class IsoGuidancePattern : IsoElement, IIsoIdentifiable
+public sealed partial class IsoGuidancePattern : IsoElement, IIsoIdentifiable, IIsoDesignated
 {
     /// <summary>The ID. ISO: GPN.A <c>GuidancePatternId</c>.</summary>
     [IsoAttr("A", Required = true)]

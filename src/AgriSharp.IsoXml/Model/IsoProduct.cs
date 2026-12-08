@@ -4,7 +4,7 @@ namespace AgriSharp.IsoXml.Model;
 
 /// <summary>A product (<c>PDT</c>), e.g. a fertiliser, a seed or a mixture to apply.</summary>
 [IsoElement("PDT")]
-public sealed partial class IsoProduct : IsoElement, IIsoIdentifiable
+public sealed partial class IsoProduct : IsoElement, IIsoIdentifiable, IIsoDesignated
 {
     /// <summary>The ID. ISO: PDT.A <c>ProductId</c>.</summary>
     [IsoAttr("A", Required = true)]

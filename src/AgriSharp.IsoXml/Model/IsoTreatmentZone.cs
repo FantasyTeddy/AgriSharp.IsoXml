@@ -14,7 +14,7 @@ namespace AgriSharp.IsoXml.Model;
 /// <see cref="Grids.GridCells"/>), or inside its polygon.
 /// </remarks>
 [IsoElement("TZN")]
-public sealed partial class IsoTreatmentZone : IsoElement
+public sealed partial class IsoTreatmentZone : IsoElement, IIsoDesignated
 {
     /// <summary>The code, 0 to 254, by which the task and its grid refer to the zone. ISO: TZN.A <c>TreatmentZoneCode</c>.</summary>
     [IsoAttr("A", Required = true, Min = 0, Max = 254)]

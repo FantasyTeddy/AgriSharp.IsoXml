@@ -4,7 +4,7 @@ namespace AgriSharp.IsoXml.Model;
 
 /// <summary>A product group (<c>PGP</c>).</summary>
 [IsoElement("PGP")]
-public sealed partial class IsoProductGroup : IsoElement, IIsoIdentifiable
+public sealed partial class IsoProductGroup : IsoElement, IIsoIdentifiable, IIsoDesignated
 {
     /// <summary>The ID. ISO: PGP.A <c>ProductGroupId</c>.</summary>
     [IsoAttr("A", Required = true)]

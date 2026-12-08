@@ -4,7 +4,7 @@ namespace AgriSharp.IsoXml.Model;
 
 /// <summary>A group of coded comments (<c>CCG</c>).</summary>
 [IsoElement("CCG")]
-public sealed partial class IsoCodedCommentGroup : IsoElement, IIsoIdentifiable
+public sealed partial class IsoCodedCommentGroup : IsoElement, IIsoIdentifiable, IIsoDesignated
 {
     /// <summary>The ID. ISO: CCG.A <c>CodedCommentGroupId</c>.</summary>
     [IsoAttr("A", Required = true)]

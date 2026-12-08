@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using AgriSharp.IsoXml.Model;
 
 namespace AgriSharp.IsoXml.Tests;
@@ -91,5 +92,33 @@ public class ModelTests
 
         Assert.Null(task.Parent);
         Assert.Same(original.Customers[0], task.Customer!.Target);
+    }
+
+    [Fact]
+    public void Every_element_with_a_designator_is_IIsoDesignated()
+    {
+        var elements = typeof(IsoElement).Assembly.GetTypes().Where(t => t.IsSubclassOf(typeof(IsoElement)) && t.IsPublic).ToList();
+
+        var withDesignator = elements.Where(t => t.GetProperty("Designator") is not null).OrderBy(t => t.Name).ToList();
+        var designated = elements.Where(typeof(IIsoDesignated).IsAssignableFrom).OrderBy(t => t.Name).ToList();
+
+        Assert.Equal(26, withDesignator.Count);
+        Assert.Equal(withDesignator, designated);
+    }
+
+    [Fact]
+    public void IIsoDesignated_names_elements_without_knowing_their_type()
+    {
+        static string? NameOf(IsoElement e) => e switch
+        {
+            IIsoDesignated { Designator: { } d } => d,
+            IsoCustomer c => c.LastName,
+            _ => null,
+        };
+
+        Assert.Equal("North", NameOf(new IsoFarm { Designator = "North" }));
+        Assert.Equal("", NameOf(new IsoFarm()));
+        Assert.Null(NameOf(new IsoTask()));
+        Assert.Equal("Smith", NameOf(new IsoCustomer { LastName = "Smith" }));
     }
 }

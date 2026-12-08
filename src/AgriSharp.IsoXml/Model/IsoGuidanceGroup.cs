@@ -4,7 +4,7 @@ namespace AgriSharp.IsoXml.Model;
 
 /// <summary>A guidance group of a partfield (<c>GGP</c>, version 4): guidance patterns and polygons.</summary>
 [IsoElement("GGP", Since = IsoVersion.V4)]
-public sealed partial class IsoGuidanceGroup : IsoElement, IIsoIdentifiable
+public sealed partial class IsoGuidanceGroup : IsoElement, IIsoIdentifiable, IIsoDesignated
 {
     /// <summary>The ID. ISO: GGP.A <c>GuidanceGroupId</c>.</summary>
     [IsoAttr("A", Required = true)]

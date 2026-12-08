@@ -4,7 +4,7 @@ namespace AgriSharp.IsoXml.Model;
 
 /// <summary>A value that can be chosen with a coded comment (<c>CCL</c>).</summary>
 [IsoElement("CCL")]
-public sealed partial class IsoCodedCommentListValue : IsoElement, IIsoIdentifiable
+public sealed partial class IsoCodedCommentListValue : IsoElement, IIsoIdentifiable, IIsoDesignated
 {
     /// <summary>The ID. ISO: CCL.A <c>CodedCommentListValueId</c>.</summary>
     [IsoAttr("A", Required = true)]

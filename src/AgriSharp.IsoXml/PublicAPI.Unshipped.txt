@@ -1,3 +1,5 @@
 #nullable enable
 AgriSharp.IsoXml.Diagnostics.Diagnostic.Element.get -> AgriSharp.IsoXml.Model.IsoElement?
 AgriSharp.IsoXml.Diagnostics.Diagnostic.Element.init -> void
+AgriSharp.IsoXml.Model.IIsoDesignated
+AgriSharp.IsoXml.Model.IIsoDesignated.Designator.get -> string?

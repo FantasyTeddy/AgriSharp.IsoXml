@@ -12,7 +12,7 @@ namespace AgriSharp.IsoXml.Model;
 /// measure it, with <see cref="TaskDataSet.ReadRegionAsync"/>.
 /// </remarks>
 [IsoElement("PFD")]
-public sealed partial class IsoPartfield : IsoElement, IIsoIdentifiable
+public sealed partial class IsoPartfield : IsoElement, IIsoIdentifiable, IIsoDesignated
 {
     /// <summary>The ID. ISO: PFD.A <c>PartfieldId</c>.</summary>
     [IsoAttr("A", Required = true)]

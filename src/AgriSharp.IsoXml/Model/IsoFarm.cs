@@ -4,7 +4,7 @@ namespace AgriSharp.IsoXml.Model;
 
 /// <summary>A farm (<c>FRM</c>).</summary>
 [IsoElement("FRM")]
-public sealed partial class IsoFarm : IsoElement, IIsoIdentifiable
+public sealed partial class IsoFarm : IsoElement, IIsoIdentifiable, IIsoDesignated
 {
     /// <summary>The ID. ISO: FRM.A <c>FarmId</c>.</summary>
     [IsoAttr("A", Required = true)]

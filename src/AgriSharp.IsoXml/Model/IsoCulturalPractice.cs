@@ -4,7 +4,7 @@ namespace AgriSharp.IsoXml.Model;
 
 /// <summary>A cultural practice (<c>CPC</c>) with the operation techniques it refers to.</summary>
 [IsoElement("CPC")]
-public sealed partial class IsoCulturalPractice : IsoElement, IIsoIdentifiable
+public sealed partial class IsoCulturalPractice : IsoElement, IIsoIdentifiable, IIsoDesignated
 {
     /// <summary>The ID. ISO: CPC.A <c>CulturalPracticeId</c>.</summary>
     [IsoAttr("A", Required = true)]

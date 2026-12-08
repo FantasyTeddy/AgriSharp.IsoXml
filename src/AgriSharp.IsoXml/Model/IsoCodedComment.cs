@@ -6,7 +6,7 @@ namespace AgriSharp.IsoXml.Model;
 /// A coded comment (<c>CCT</c>) with its list values. A task refers to it with a comment allocation.
 /// </summary>
 [IsoElement("CCT")]
-public sealed partial class IsoCodedComment : IsoElement, IIsoIdentifiable
+public sealed partial class IsoCodedComment : IsoElement, IIsoIdentifiable, IIsoDesignated
 {
     /// <summary>The ID. ISO: CCT.A <c>CodedCommentId</c>.</summary>
     [IsoAttr("A", Required = true)]

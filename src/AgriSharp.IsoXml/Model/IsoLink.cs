@@ -7,7 +7,7 @@ namespace AgriSharp.IsoXml.Model;
 /// <see cref="IsoLinkGroup"/>.
 /// </summary>
 [IsoElement("LNK", Since = IsoVersion.V4)]
-public sealed partial class IsoLink : IsoElement
+public sealed partial class IsoLink : IsoElement, IIsoDesignated
 {
     /// <summary>
     /// The linked element, in <c>TASKDATA.XML</c> or an external file. It may be any element type of the task data that

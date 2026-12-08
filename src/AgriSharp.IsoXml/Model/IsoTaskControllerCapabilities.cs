@@ -4,7 +4,7 @@ namespace AgriSharp.IsoXml.Model;
 
 /// <summary>The capabilities of a task controller (<c>TCC</c>, version 4).</summary>
 [IsoElement("TCC", Since = IsoVersion.V4)]
-public sealed partial class IsoTaskControllerCapabilities : IsoElement
+public sealed partial class IsoTaskControllerCapabilities : IsoElement, IIsoDesignated
 {
     /// <summary>The NAME of the task controller. ISO: TCC.A <c>TaskControllerControlFunctionNAME</c>.</summary>
     [IsoAttr("A", Required = true)]

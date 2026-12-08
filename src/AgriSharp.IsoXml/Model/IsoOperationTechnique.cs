@@ -4,7 +4,7 @@ namespace AgriSharp.IsoXml.Model;
 
 /// <summary>An operation technique (<c>OTQ</c>).</summary>
 [IsoElement("OTQ")]
-public sealed partial class IsoOperationTechnique : IsoElement, IIsoIdentifiable
+public sealed partial class IsoOperationTechnique : IsoElement, IIsoIdentifiable, IIsoDesignated
 {
     /// <summary>The ID. ISO: OTQ.A <c>OperationTechniqueId</c>.</summary>
     [IsoAttr("A", Required = true)]

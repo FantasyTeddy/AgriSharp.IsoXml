@@ -7,7 +7,7 @@ namespace AgriSharp.IsoXml.Model;
 /// A process data of a device (<c>DPD</c>): a value identified by its DDI.
 /// </summary>
 [IsoElement("DPD")]
-public sealed partial class IsoDeviceProcessData : IsoElement
+public sealed partial class IsoDeviceProcessData : IsoElement, IIsoDesignated
 {
     /// <summary>The object ID within the device, 1 to 65534. ISO: DPD.A <c>DeviceProcessDataObjectId</c>.</summary>
     [IsoAttr("A", Required = true, Min = 1, Max = 65534)]
