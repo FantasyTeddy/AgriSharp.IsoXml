@@ -32,6 +32,8 @@ message is formatted from, in the order listed, so that an application can word 
 
 An attribute value cannot be parsed as its type. The raw text is kept.
 
+Only loading reports it; validation cannot repeat it (`IsLoadOnly`).
+
 Message: `The value '{0}' of {1} is not a valid {2}; the original text is kept`
 
 Arguments:
@@ -59,6 +61,8 @@ Arguments:
 
 An attribute that the standard does not define, e.g. proprietary data. It is preserved.
 
+Only loading reports it; validation cannot repeat it (`IsLoadOnly`).
+
 Message: `Unknown attribute '{0}' on element {1} is preserved`
 
 Arguments:
@@ -71,6 +75,8 @@ Arguments:
 **Unknown element**: Info, category Structure, `IsoXmlDiagnostics.UnknownElement`
 
 An element that the standard does not define here, e.g. proprietary data. It is preserved.
+
+Only loading reports it; validation cannot repeat it (`IsLoadOnly`).
 
 Message: `Unknown element '{0}' in {1} is preserved`
 
@@ -523,6 +529,8 @@ Arguments:
 
 An XML file is not encoded as UTF-8, which the standard requires. It is read with the encoding it declares (or with `LoadOptions.Encoding`) and written as UTF-8.
 
+Only loading reports it; validation cannot repeat it (`IsLoadOnly`).
+
 Message: `The file is encoded as {0}, not UTF-8; it is read as {0} and will be written as UTF-8`
 
 Arguments:
@@ -534,6 +542,8 @@ Arguments:
 **More than one TASKDATA.XML**: Warning, category Files, `IsoXmlDiagnostics.MultipleTaskDataFiles`
 
 The source contains more than one `TASKDATA.XML`; the one closest to the root is used.
+
+Only loading reports it; validation cannot repeat it (`IsLoadOnly`).
 
 Message: `{0} files are named TASKDATA.XML; '{1}' is used`
 
@@ -547,6 +557,8 @@ Arguments:
 **Subfolder is not part of the set**: Warning, category Files, `IsoXmlDiagnostics.SubfolderNotPartOfSet`
 
 A folder next to `TASKDATA.XML`. Files the standard references are always next to `TASKDATA.XML`, so subfolders are not part of the set and are not saved with it.
+
+Only loading reports it; validation cannot repeat it (`IsLoadOnly`).
 
 Message: `The folder '{0}' next to TASKDATA.XML is not part of the set and is not saved with it`
 
@@ -572,6 +584,8 @@ Arguments:
 **File names differ only in case**: Warning, category Files, `IsoXmlDiagnostics.FileNamesDifferOnlyInCase`
 
 Two files next to `TASKDATA.XML` have names that differ only in case. File names in task data are matched ignoring case, so only the first is part of the set.
+
+Only loading reports it; validation cannot repeat it (`IsLoadOnly`).
 
 Message: `The file '{0}' differs from '{1}' only in case; only '{1}' is part of the set`
 
@@ -600,6 +614,8 @@ Arguments:
 
 A file read with `LoadOptions.Encoding` also contains valid multi-byte UTF-8 sequences, which text in an 8-bit encoding practically never does. It is most likely damaged UTF-8, and its accented letters may now be garbled.
 
+Only loading reports it; validation cannot repeat it (`IsLoadOnly`).
+
 Message: `The file '{0}' looks like damaged UTF-8 (first invalid byte at {1}), but is read as {2} as LoadOptions.Encoding specifies`
 
 Arguments:
@@ -613,6 +629,8 @@ Arguments:
 **Files next to a single TASKDATA.XML are not part of the set**: Warning, category Files, `IsoXmlDiagnostics.FilesNextToSingleTaskData`
 
 A single XML file (usually `TASKDATA.XML`) was loaded by its path and files lie next to it that it does not reference. They are not part of the set (only the files of its TimeLogs, grids and attached files are), so saving the set elsewhere leaves them behind. Load the folder to include them.
+
+Only loading reports it; validation cannot repeat it (`IsLoadOnly`).
 
 Message: `{0} file(s) next to '{1}' are not referenced by it, so they are not part of the set and are not saved with it elsewhere; load the folder to include them`
 
@@ -722,6 +740,8 @@ Arguments:
 
 `TASKDATA.XML` references the same external file more than once; it is read once.
 
+Only loading reports it; validation cannot repeat it (`IsLoadOnly`).
+
 Message: `XFR references the external file '{0}' again; it is read once`
 
 Arguments:
@@ -733,6 +753,8 @@ Arguments:
 **Invalid external file name**: Error, category Files, `IsoXmlDiagnostics.InvalidExternalFileName`
 
 An external file reference (`XFR`) gives a name that is not an external file name (a type code such as `TSK` and five digits). No file is read for it, and the reference is kept as it is.
+
+Only loading reports it; validation cannot repeat it (`IsLoadOnly`).
 
 Message: `XFR names the external file '{0}', which is not a valid external file name; no file is read for it, and the reference is kept as it is`
 

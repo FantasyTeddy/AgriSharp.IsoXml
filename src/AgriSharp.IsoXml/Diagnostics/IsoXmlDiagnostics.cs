@@ -22,7 +22,8 @@ public static class IsoXmlDiagnostics
         "Invalid attribute value",
         "The value '{0}' of {1} is not a valid {2}; the original text is kept",
         DiagnosticSeverity.Error,
-        DiagnosticCategory.Structure);
+        DiagnosticCategory.Structure,
+        loadOnly: true);
 
     /// <summary>
     /// ISOX1002: an enumeration value that the standard does not define. Reported where it is read, on every save and
@@ -43,7 +44,8 @@ public static class IsoXmlDiagnostics
         "Unknown attribute",
         "Unknown attribute '{0}' on element {1} is preserved",
         DiagnosticSeverity.Info,
-        DiagnosticCategory.Structure);
+        DiagnosticCategory.Structure,
+        loadOnly: true);
 
     /// <summary>ISOX1004: an element that the standard does not define here, e.g. proprietary data. It is preserved.</summary>
     /// <remarks>Arguments: {0} the element's name as written, {1} the code of the element it is in.</remarks>
@@ -52,7 +54,8 @@ public static class IsoXmlDiagnostics
         "Unknown element",
         "Unknown element '{0}' in {1} is preserved",
         DiagnosticSeverity.Info,
-        DiagnosticCategory.Structure);
+        DiagnosticCategory.Structure,
+        loadOnly: true);
 
     /// <summary>ISOX1005: a required attribute has no value.</summary>
     /// <remarks>Arguments: {0} the attribute: the class and property name, then the element code and attribute name in parentheses, e.g. <c>IsoTask.Status (TSK.G)</c>.</remarks>
@@ -419,7 +422,8 @@ public static class IsoXmlDiagnostics
         "Not encoded as UTF-8",
         "The file is encoded as {0}, not UTF-8; it is read as {0} and will be written as UTF-8",
         DiagnosticSeverity.Info,
-        DiagnosticCategory.Files);
+        DiagnosticCategory.Files,
+        loadOnly: true);
 
     /// <summary>ISOX5002: the source contains more than one <c>TASKDATA.XML</c>; the one closest to the root is used.</summary>
     /// <remarks>Arguments: {0} the number of files, {1} the path of the one used.</remarks>
@@ -428,7 +432,8 @@ public static class IsoXmlDiagnostics
         "More than one TASKDATA.XML",
         "{0} files are named TASKDATA.XML; '{1}' is used",
         DiagnosticSeverity.Warning,
-        DiagnosticCategory.Files);
+        DiagnosticCategory.Files,
+        loadOnly: true);
 
     /// <summary>
     /// ISOX5003: a folder next to <c>TASKDATA.XML</c>. Files the standard references are always next to
@@ -440,7 +445,8 @@ public static class IsoXmlDiagnostics
         "Subfolder is not part of the set",
         "The folder '{0}' next to TASKDATA.XML is not part of the set and is not saved with it",
         DiagnosticSeverity.Warning,
-        DiagnosticCategory.Files);
+        DiagnosticCategory.Files,
+        loadOnly: true);
 
     /// <summary>
     /// ISOX5004: a file of the set cannot be used, e.g. because it exceeds a size limit or is damaged.
@@ -466,7 +472,8 @@ public static class IsoXmlDiagnostics
         "File names differ only in case",
         "The file '{0}' differs from '{1}' only in case; only '{1}' is part of the set",
         DiagnosticSeverity.Warning,
-        DiagnosticCategory.Files);
+        DiagnosticCategory.Files,
+        loadOnly: true);
 
     /// <summary>
     /// ISOX5006: an XML file that states no encoding or claims UTF-8 is not valid UTF-8. The encoding is not
@@ -493,7 +500,8 @@ public static class IsoXmlDiagnostics
         "Damaged UTF-8 read with the given encoding",
         "The file '{0}' looks like damaged UTF-8 (first invalid byte at {1}), but is read as {2} as LoadOptions.Encoding specifies",
         DiagnosticSeverity.Warning,
-        DiagnosticCategory.Files);
+        DiagnosticCategory.Files,
+        loadOnly: true);
 
     /// <summary>
     /// ISOX5008: a single XML file (usually <c>TASKDATA.XML</c>) was loaded by its path and files lie next to it that
@@ -506,7 +514,8 @@ public static class IsoXmlDiagnostics
         "Files next to a single TASKDATA.XML are not part of the set",
         "{0} file(s) next to '{1}' are not referenced by it, so they are not part of the set and are not saved with it elsewhere; load the folder to include them",
         DiagnosticSeverity.Warning,
-        DiagnosticCategory.Files);
+        DiagnosticCategory.Files,
+        loadOnly: true);
 
     /// <summary>
     /// ISOX5010: the set is saved as a single XML file, but it has other files, e.g. binary log data or the link list.
@@ -613,7 +622,8 @@ public static class IsoXmlDiagnostics
         "Invalid external file name",
         "XFR names the external file '{0}', which is not a valid external file name; no file is read for it, and the reference is kept as it is",
         DiagnosticSeverity.Error,
-        DiagnosticCategory.Files);
+        DiagnosticCategory.Files,
+        loadOnly: true);
 
     /// <summary>ISOX5017: <c>TASKDATA.XML</c> references the same external file more than once; it is read once.</summary>
     /// <remarks>Arguments: {0} the file name.</remarks>
@@ -622,7 +632,8 @@ public static class IsoXmlDiagnostics
         "External file referenced again",
         "XFR references the external file '{0}' again; it is read once",
         DiagnosticSeverity.Warning,
-        DiagnosticCategory.Files);
+        DiagnosticCategory.Files,
+        loadOnly: true);
 
     /// <summary>
     /// ISOX5019: a TimeLog header gives something that does not describe its records, e.g. a fixed value for a DLV or
@@ -949,6 +960,6 @@ public static class IsoXmlDiagnostics
     }
 
     private static DiagnosticDescriptor BuiltIn(
-        string id, string title, string messageFormat, DiagnosticSeverity defaultSeverity, DiagnosticCategory category) =>
-        new(id, title, messageFormat, defaultSeverity, category, new Uri(DocsUrl + "#" + id.ToLowerInvariant()));
+        string id, string title, string messageFormat, DiagnosticSeverity defaultSeverity, DiagnosticCategory category, bool loadOnly = false) =>
+        new(id, title, messageFormat, defaultSeverity, category, new Uri(DocsUrl + "#" + id.ToLowerInvariant())) { IsLoadOnly = loadOnly };
 }

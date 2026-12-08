@@ -90,6 +90,11 @@ public sealed partial class DiagnosticCatalogTests
                 text.Append(CultureInfo.InvariantCulture, $"**{d.Title}**: {d.DefaultSeverity}, category {d.Category}, `IsoXmlDiagnostics.{property.Name}`\n\n");
                 var description = Regex.Replace(summary, "^" + d.Id + ": ", string.Empty);
                 text.Append(char.ToUpperInvariant(description[0])).Append(description[1..]).Append("\n\n");
+                if (d.IsLoadOnly)
+                {
+                    text.Append("Only loading reports it; validation cannot repeat it (`IsLoadOnly`).\n\n");
+                }
+
                 text.Append("Message: `").Append(d.MessageFormat).Append("`\n");
                 var arguments = Regex.Replace(remarks, "^Arguments: ", string.Empty).TrimEnd('.');
                 if (arguments.Length > 0)

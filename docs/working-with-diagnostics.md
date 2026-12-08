@@ -126,20 +126,25 @@ each grid against the length of its file and its treatment zones (ISOX3001, ISOX
 Validation checks the set as it is now, so it repeats what loading reported about structure, references and files,
 except what only reading the source can find: values that cannot be read (ISOX1001; a save writes their text back as
 it was), preserved unknown content (ISOX1003, ISOX1004), the encoding (ISOX5001, ISOX5007), how the set's files were chosen (ISOX5002, ISOX5003, ISOX5005, ISOX5008) and problems with the names of
-external files (ISOX5017, ISOX5018). For structure problems its locations name the same element path and ID, but
+external files (ISOX5017, ISOX5018). Their descriptors have `IsLoadOnly` set, and their entries in
+[the catalog](diagnostics.md) say so. For structure problems its locations name the same element path and ID, but
 the file as the set saves it, without a folder inside the archive, and no line, since the model holds no line numbers
 (`TASKDATA.XML ISO11783_TaskData/CTR[1] [CTR2]` where loading said
 `TASKDATA/TASKDATA.XML(9,4) ISO11783_TaskData/CTR[1] [CTR2]`). To show one list, take the validation result and add
-the load diagnostics with those codes, rather than adding all of them. Those codes describe the source as it was read; for example:
+the load-only diagnostics from loading, rather than all of them: if validation no longer reports a problem it checks,
+the problem was fixed, while a load-only diagnostic describes the source as it was read:
 
 ```csharp
 var loaded = await TaskDataSet.LoadAsync("TASKDATA.zip");
 var set = loaded.TaskDataSet;
 // ...
-string[] loadOnly = ["ISOX1001", "ISOX1003", "ISOX1004", "ISOX5001", "ISOX5002", "ISOX5003", "ISOX5005", "ISOX5007", "ISOX5008", "ISOX5017", "ISOX5018"];
 var validation = await set.ValidateAsync();
-var all = validation.Diagnostics.Concat(loaded.Diagnostics.Where(d => loadOnly.Contains(d.Code))).ToList();
+var all = validation.Diagnostics.Concat(loaded.Diagnostics.Where(d => d.Descriptor.IsLoadOnly)).ToList();
 ```
+
+A load-only diagnostic no longer applies once its subject has changed: its element was removed, for example by a
+conversion (its `Element` no longer leads up to `set.TaskData`, or `set.LinkList`, through `Parent`), the value that
+could not be read was set (ISOX1001), or the unknown content was removed (ISOX1003, ISOX1004).
 
 By default, IDs and references count as they were read. With `ValidationOptions.Normalize`, they count in their
 canonical spelling, as a save with `SaveOptions.Normalize` writes them; then `CTR1` and `CTR01` are one ID used twice

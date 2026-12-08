@@ -121,6 +121,14 @@ public sealed class DiagnosticDescriptor
     /// </summary>
     public Uri? HelpLink { get; }
 
+    /// <summary>
+    /// Whether only loading reports diagnostics of this kind. They describe the source as it was read, such as its
+    /// encoding, which files make up the set, a value that could not be read, or content the library does not know, so
+    /// <see cref="TaskDataSet.ValidateAsync"/> cannot repeat them. To show one list for a loaded set, take the validation result and add the load diagnostics
+    /// whose descriptor has this set. <see langword="false"/> for the descriptors of an application.
+    /// </summary>
+    public bool IsLoadOnly { get; internal init; }
+
     /// <summary>Returns the ID and title.</summary>
     public override string ToString() => Id + ": " + Title;
 }
