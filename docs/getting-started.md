@@ -99,6 +99,30 @@ var customer = set.TaskData.Find<IsoCustomer>(IsoId.Parse("CTR1"));
 if (diagnostic.Location.ElementId is { } id && set.TaskData.Find(id) is { } element) { /* ... */ }
 ```
 
+## Dates and times
+
+Dates and times of the task data, such as the start of a task's time period (`IsoTime.Start`), are `IsoDateTime`
+values: the value as written (`Value`) and its offset from UTC (`Offset`), which is `null` when the file states none.
+Files often hold local times without an offset. XML Schema reads such a time as the local time of some unspecified
+place; implementations such as isoxml-go read it as the local time of the system that wrote the file. Two values are
+equal only if both the value and the offset are: `08:00+01:00` and `07:00Z` are not.
+
+To order times, compare `Value` when none of them has an offset; that is exact as long as they come from one clock
+(not, e.g., across a change from summer to winter time, or from task controllers in different zones). Otherwise turn
+each into a point in time with `ToDateTimeOffset`, which uses the offset you give for values without one, e.g. that
+of the task controller's time zone:
+
+```csharp
+var assumed = TimeSpan.FromHours(1);
+var first = task.Times.MinBy(t => t.Start.ToDateTimeOffset(assumed));
+```
+
+A time with an offset and one without cannot always be ordered: XML Schema leaves such a pair undecided when the
+time without an offset, read as if it were UTC, is 14 hours or less from the other in UTC, 14 hours being the largest
+offset it allows. The assumed offset decides it for you, so choose it rather than treating times without an offset as
+UTC. TimeLog records have times on the same clock as plain `DateTime` values (see [TimeLogs](timelogs.md)); convert
+them with the same offset before comparing them with task times.
+
 ## Build a model in code
 
 ```csharp
