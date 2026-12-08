@@ -92,7 +92,56 @@ already in memory (a `MemoryStream`, a stream read into memory, a `MemoryTaskDat
 saved to memory, is processed without ever yielding. On a
 host with a single thread, such as Blazor WebAssembly, the page then does not update until the operation ends; for a
 large set that can take seconds. When reading TimeLog records, yield now and then (see
-[TimeLogs](timelogs.md#reading)); loading, saving and validating offer no such point.
+[TimeLogs](timelogs.md#reading)).
+
+A save first prepares the XML files in memory, then writes all files to the output stream in small pieces. A stream
+that pauses now and then keeps the page responsive while they are written and compressed:
+
+```csharp
+/// <summary>Pauses every megabyte written (after compression), so that a single-threaded host can update the page.</summary>
+sealed class PausingStream(Stream inner) : Stream
+{
+    private long _sincePause;
+
+    public override async ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default)
+    {
+        await inner.WriteAsync(buffer, cancellationToken);
+        _sincePause += buffer.Length;
+        if (_sincePause >= 1024 * 1024)
+        {
+            _sincePause = 0;
+            await Task.Delay(1, cancellationToken);
+        }
+    }
+
+    public override Task WriteAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
+        WriteAsync(buffer.AsMemory(offset, count), cancellationToken).AsTask();
+
+    public override void Write(byte[] buffer, int offset, int count) => inner.Write(buffer, offset, count);
+    public override void Flush() => inner.Flush();
+    public override Task FlushAsync(CancellationToken cancellationToken) => inner.FlushAsync(cancellationToken);
+    public override bool CanRead => false;
+    public override bool CanSeek => false;
+    public override bool CanWrite => true;
+    public override long Length => throw new NotSupportedException();
+    public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+    public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+    public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+    public override void SetLength(long value) => throw new NotSupportedException();
+}
+```
+
+```csharp
+using var buffer = new MemoryStream();
+await set.SaveZipAsync(new PausingStream(buffer));
+// buffer now holds the zip archive, e.g. for a download
+```
+
+Loading reads its files in small pieces too, so a seekable input stream that pauses in `ReadAsync` works the same
+way. Some steps cannot be broken up: loading parses each XML file in one go, a save prepares its XML files and checks
+references in one go, and validation checks the whole set without pausing. For a TASKDATA.XML of a few megabytes
+these are short moments; preparing one of 24 MB for a save took about a second on a desktop, and takes longer in a
+browser.
 
 ## MemoryTaskDataStore
 
