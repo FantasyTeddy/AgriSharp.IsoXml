@@ -55,6 +55,15 @@ A zip source reads the archive's directory again for each file. To read many fil
 A single XML file holds no other files of the set, such as TimeLogs. Each save that leaves files out reports
 ISOX5010, an error. Save as a folder or zip file to keep them.
 
+A save writes the set even when it reports errors; it does not stop at the first problem. Elements are written as
+they are: an invalid value as it was read, and a reference that names no element with its ID. What a save cannot write
+is reported: a required attribute without a value (ISOX1005), a reference to an element without an ID (ISOX2004), the
+other files of a single XML file (ISOX5010), a file the set cannot use (ISOX5004), and a missing or unreadable external
+file it leaves out (ISOX5015, ISOX5016, with `FileOutcome.LeftOut` or `LeftOutUnreadable` as their argument; one it
+keeps is saved unchanged). A file that is damaged but was not checked while loading, because the set was loaded
+without `LoadOptions.Detach`, makes the save throw instead. With `SaveOptions.Strict`, a save that reports errors
+writes nothing; see [Strict mode and exceptions](working-with-diagnostics.md#strict-mode-and-exceptions).
+
 The caller disposes a target. The built-in targets take their own `overwrite` parameter:
 
 ```csharp

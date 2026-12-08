@@ -86,7 +86,8 @@ warnings and information.
 
 - A strict load fails on any error, including a value outside the schema's restrictions.
 - A strict save fails without writing anything. Losing data is an error, so a set with a file that would be left out
-  cannot be saved strictly, except over its own source.
+  cannot be saved strictly, except over its own source. Without `Strict`, a save that reports errors still writes the
+  set, and reports what it leaves out ([Storage](storage.md#saving)).
 - A strict conversion also refuses warnings, i.e. any change that removes or changes content.
 
 Other exceptions derive from `IsoXmlException` too: `IsoXmlFormatException` when a file cannot be read at all, and
