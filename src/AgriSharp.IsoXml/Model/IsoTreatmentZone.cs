@@ -25,6 +25,10 @@ public sealed partial class IsoTreatmentZone : IsoElement, IIsoDesignated
     public partial string? Designator { get; set; }
 
     /// <summary>The colour, 0 to 254. ISO: TZN.C <c>TreatmentZoneColour</c>.</summary>
+    /// <remarks>
+    /// The schema states no meaning. isoxml-go has helpers that treat it as a colour index of the virtual terminal
+    /// (ISO 11783-6); published colour tables differ for codes 232 and above. The library does not map it to a colour.
+    /// </remarks>
     [IsoAttr("C", Min = 0, Max = 254)]
     public partial byte? Colour { get; set; }
 

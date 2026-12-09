@@ -60,6 +60,10 @@ public sealed partial class IsoPoint : IsoElement, IIsoIdentifiable, IIsoDesigna
     public partial long? Height { get; set; }
 
     /// <summary>The colour, 0 to 254. ISO: PNT.F <c>PointColour</c>.</summary>
+    /// <remarks>
+    /// The schema states no meaning. isoxml-go has helpers that treat it as a colour index of the virtual terminal
+    /// (ISO 11783-6); published colour tables differ for codes 232 and above. The library does not map it to a colour.
+    /// </remarks>
     [IsoAttr("F", EmptySince = IsoVersion.V4, Min = 0, Max = 254)]
     public partial byte? Colour { get; set; }
 

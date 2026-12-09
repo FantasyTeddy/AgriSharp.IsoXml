@@ -115,6 +115,12 @@ even digit; pass a `MidpointRounding` to round them otherwise. The culture and t
 choice. A file may state more decimals than the schema's 7, which loading reports but keeps; `Math.Round` throws for
 more than 15.
 
+A value presentation may also name a colour legend (`ColourLegend`): colours for ranges of values. The schema does not
+say whether the ranges hold raw or shown values. Its colours, like those of treatment zones, polygons, line strings
+and points, are numbers from 0 to 254. The schema states no meaning. isoxml-go has helpers that treat them as colour
+indexes of the virtual terminal (ISO 11783-6); published colour tables differ for codes 232 and above. The library
+does not map them to colours.
+
 ## Creating grids
 
 Create empty cells for a task, fill them, and store them with `SetGridCells`. Nothing changes in the set until then.

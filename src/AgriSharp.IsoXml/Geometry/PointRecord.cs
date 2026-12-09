@@ -44,6 +44,10 @@ public readonly record struct PointRecord
     public long? Height { get; init; }
 
     /// <summary>The colour, 0 to 254 (PNT.F).</summary>
+    /// <remarks>
+    /// The schema states no meaning. isoxml-go has helpers that treat it as a colour index of the virtual terminal
+    /// (ISO 11783-6); published colour tables differ for codes 232 and above. The library does not map it to a colour.
+    /// </remarks>
     public byte? Colour { get; init; }
 
     /// <summary>

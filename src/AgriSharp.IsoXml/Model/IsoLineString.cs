@@ -39,6 +39,10 @@ public sealed partial class IsoLineString : IsoElement, IIsoIdentifiable, IIsoDe
     public partial uint? Length { get; set; }
 
     /// <summary>The colour, 0 to 254. ISO: LSG.E <c>LineStringColour</c>.</summary>
+    /// <remarks>
+    /// The schema states no meaning. isoxml-go has helpers that treat it as a colour index of the virtual terminal
+    /// (ISO 11783-6); published colour tables differ for codes 232 and above. The library does not map it to a colour.
+    /// </remarks>
     [IsoAttr("E", Min = 0, Max = 254)]
     public partial byte? Colour { get; set; }
 
