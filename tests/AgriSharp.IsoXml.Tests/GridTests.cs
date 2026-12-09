@@ -457,6 +457,32 @@ public sealed class GridTests
     }
 
     [Fact]
+    public async Task A_grid_without_a_file_name_is_a_problem_of_the_data()
+    {
+        var set = await LoadAsync(Zones, """<GRD A="47" B="8" C="0.0001" D="0.0002" E="3" F="2" H="6" I="1"/>""", [0, 0, 0, 0, 0, 0]);
+        var grid = set.TaskData.Tasks[0].Grids[0];
+
+        var ex = await Assert.ThrowsAsync<IsoXmlFormatException>(() => set.ReadGridCellsAsync(grid, Ct));
+
+        Assert.Equal("The grid has no file name.", ex.Message);
+        Assert.Equal("ISO11783_TaskData/TSK[0]/GRD[0]", ex.Location!.ElementPath);
+    }
+
+    [Fact]
+    public async Task The_size_of_a_grid_is_known_before_reading_it()
+    {
+        var set = await LoadAsync(Zones, Type1Grid, [0, 0, 0, 0, 0, 0]);
+        var grid = set.TaskData.Tasks[0].Grids[0];
+
+        // As grids.md shows it.
+        var file = set.Files.Find(grid.FileName + ".BIN");
+        var tooLarge = file?.Length > 5;
+
+        Assert.True(tooLarge);
+        Assert.False(set.Files.Find(grid.FileName + ".BIN")?.Length > 6);
+    }
+
+    [Fact]
     public void Cells_are_created_only_for_a_grid_that_can_be_understood()
     {
         var (set, task) = NewSet();

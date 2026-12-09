@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using AgriSharp.IsoXml.Diagnostics;
 using AgriSharp.IsoXml.Internal;
 using AgriSharp.IsoXml.Model;
+using AgriSharp.IsoXml.Serialization;
 using AgriSharp.IsoXml.TimeLogs;
 
 namespace AgriSharp.IsoXml;
@@ -26,11 +27,11 @@ public sealed partial class TaskDataSet
     /// in its <see cref="IsoXmlResult.Diagnostics"/>; <see cref="TimeLogReader.ThrowIfErrors"/> refuses errors among
     /// them. The reader reads the binary file as the set holds it when the enumeration starts.
     /// </returns>
-    /// <exception cref="ArgumentException">The TimeLog is not part of the set, or has no file name.</exception>
+    /// <exception cref="ArgumentException">The TimeLog is not part of the set.</exception>
     /// <exception cref="IsoXmlFormatException">
-    /// The TimeLog type is not 1 (binary), the only one the standard defines; the set lacks the header or the binary
-    /// file, or one is not available; or the header does not describe the records: it is not XML, its root is not TIM,
-    /// or it logs a position field the standard does not define.
+    /// The TimeLog has no file name; its type is not 1 (binary), the only one the standard defines; the set lacks the
+    /// header or the binary file, or one is not available; or the header does not describe the records: it is not XML,
+    /// its root is not TIM, or it logs a position field the standard does not define.
     /// </exception>
     /// <exception cref="IsoXmlLimitExceededException">The header is larger than <see cref="LoadOptions.MaxSetSize"/>.</exception>
     /// <exception cref="IOException">The header cannot be read.</exception>
@@ -46,13 +47,14 @@ public sealed partial class TaskDataSet
 
         if (timeLog.FileName.Length == 0)
         {
-            throw new ArgumentException("The TimeLog has no file name.", nameof(timeLog));
+            throw new IsoXmlFormatException("The TimeLog has no file name.", ElementLocation.For(timeLog));
         }
 
         if (timeLog.Type != IsoTimeLogType.Binary)
         {
             throw new IsoXmlFormatException(
-                $"The TimeLog '{timeLog.FileName}' has the type {(byte)timeLog.Type}; the standard defines only type 1 (binary).");
+                $"The TimeLog '{timeLog.FileName}' has the type {(byte)timeLog.Type}; the standard defines only type 1 (binary).",
+                ElementLocation.For(timeLog));
         }
 
         var headerFile = TimeLogFile(timeLog.FileName + ".XML");

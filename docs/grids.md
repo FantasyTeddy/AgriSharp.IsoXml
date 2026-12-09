@@ -56,9 +56,21 @@ zone codes used by several zones (ISOX2012), and a file longer than its cells (I
 code that several zones of a task have names none of them; implementations differ here, and the library assumes
 none of their rules.
 
-`ReadGridCellsAsync` throws `IsoXmlFormatException` if the grid lacks its position, cell size, rows or columns, if
-its type is not 1 or 2, if a type 2 grid's template zone is missing, duplicated or has no variables, or if the file is
-missing, unreadable or too short.
+`ReadGridCellsAsync` throws `IsoXmlFormatException` if the grid has no file name, if it lacks its position, cell
+size, rows or columns, if its type is not 1 or 2, if a type 2 grid's template zone is missing, duplicated or has no
+variables, or if the file is missing, unreadable or too short. It throws `IsoXmlLimitExceededException` if the file is
+larger than .NET can hold in memory or than `LoadOptions.MaxSetSize`, and `ArgumentException` only for a grid that is
+not part of a task of the set.
+
+To refuse a grid that is too large for the app before reading it, check the size of its file:
+
+```csharp
+var file = set.Files.Find(grid.FileName + ".BIN");
+if (file?.Length > 50_000_000)
+{
+    // Too large to show; the length is null if the source does not tell it before reading.
+}
+```
 
 Values are raw. `IsoValuePresentation.GetDisplayValue` computes (raw + `Offset`) × `Scale` for the variable's value
 presentation, e.g. `value.Variable.ValuePresentation?.Target?.GetDisplayValue(value.Value)`. ISO 11783-10 states this

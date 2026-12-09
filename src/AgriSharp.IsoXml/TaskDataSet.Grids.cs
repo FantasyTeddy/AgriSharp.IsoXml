@@ -31,12 +31,12 @@ public sealed partial class TaskDataSet
     /// <param name="grid">A grid of a task of the set.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The cells; they can be changed and stored with <see cref="SetGridCells"/>.</returns>
-    /// <exception cref="ArgumentException">The grid is not part of a task of the set, or has no file name.</exception>
+    /// <exception cref="ArgumentException">The grid is not part of a task of the set.</exception>
     /// <exception cref="IsoXmlFormatException">
-    /// The grid lacks its position, cell size, rows or columns; the grid type is not 1 or 2; for grid type 2 the task has
-    /// no zone or several zones with the grid's treatment zone code, or that zone has no process data variables; the set
-    /// lacks the file or it cannot be read; or the file is shorter than the number of rows × columns × the size of a
-    /// cell.
+    /// The grid has no file name, or lacks its position, cell size, rows or columns; the grid type is not 1 or 2; for
+    /// grid type 2 the task has no zone or several zones with the grid's treatment zone code, or that zone has no
+    /// process data variables; the set lacks the file or it cannot be read; or the file is shorter than the number of
+    /// rows × columns × the size of a cell.
     /// </exception>
     /// <exception cref="IsoXmlLimitExceededException">The file would be larger than .NET can hold in memory, or than <see cref="LoadOptions.MaxSetSize"/>.</exception>
     /// <exception cref="IOException">The file cannot be read.</exception>
@@ -48,7 +48,7 @@ public sealed partial class TaskDataSet
         var task = TaskOfGrid(grid, nameof(grid));
         if (grid.FileName.Length == 0)
         {
-            throw new ArgumentException("The grid has no file name.", nameof(grid));
+            throw new IsoXmlFormatException("The grid has no file name.", ElementLocation.For(grid));
         }
 
         var diagnostics = new List<Diagnostic>();

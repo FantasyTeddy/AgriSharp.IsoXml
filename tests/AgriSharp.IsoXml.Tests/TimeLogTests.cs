@@ -697,6 +697,21 @@ public sealed class TimeLogTests
     }
 
     [Fact]
+    public async Task A_timelog_without_a_file_name_is_a_problem_of_the_data()
+    {
+        var store = new MemoryTaskDataStore();
+        store.SetFile("TASKDATA.XML", Encoding.UTF8.GetBytes(
+            """<ISO11783_TaskData VersionMajor="4" VersionMinor="3" ManagementSoftwareManufacturer="FMIS" ManagementSoftwareVersion="1.0" DataTransferOrigin="1">"""
+            + """<TSK A="TSK1" G="1"><TLG C="1"/></TSK></ISO11783_TaskData>"""));
+        var set = (await TaskDataSet.LoadAsync(store, cancellationToken: Ct)).TaskDataSet;
+
+        var ex = await Assert.ThrowsAsync<IsoXmlFormatException>(() => set.OpenTimeLogAsync(set.TaskData.Tasks[0].TimeLogs[0], Ct));
+
+        Assert.Equal("The TimeLog has no file name.", ex.Message);
+        Assert.Equal("ISO11783_TaskData/TSK[0]/TLG[0]", ex.Location!.ElementPath);
+    }
+
+    [Fact]
     public async Task The_length_of_the_binary_file_gives_the_progress_of_reading()
     {
         byte[] binary = [.. Record(Day, [(0, 1)], 1, 2, 3, 4), .. Record(Day.AddSeconds(1), [(0, 2), (1, 3)], 1, 2, 3, 4)];
