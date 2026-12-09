@@ -110,7 +110,7 @@ public sealed partial class TaskDataSet
             Diagnostic[] refused =
             [
                 Diagnostic.Create(
-                    IsoXmlDiagnostics.SourceVersionNotSupported, TaskData, ElementLocation.For(TaskData, TaskDataFileName), source, (int)version),
+                    IsoXmlDiagnostics.SourceVersionNotSupported, TaskData, ElementLocation.For(TaskData, TaskDataPath), source, (int)version),
             ];
             return options.Strict
                 ? throw new IsoXmlDiagnosticsException("Converting the task data set is not possible; nothing changed.", refused)
@@ -121,7 +121,7 @@ public sealed partial class TaskDataSet
             ? await ReadPointFilesAsync(version, cancellationToken).ConfigureAwait(false)
             : new Dictionary<IsoPoint, InlinedPoints>(PlacementSnapshot.ReferenceComparer.Instance);
         var plan = new ConversionPlan(
-            version, TaskDataFileName, _placement.Snapshot(string.Empty), p => inlined.TryGetValue(p, out var points) && !points.Failed ? points.Points.Count : 1);
+            version, TaskDataPath, _placement.Snapshot(TaskDataFolder), p => inlined.TryGetValue(p, out var points) && !points.Failed ? points.Points.Count : 1);
         PlanSet(plan, inlined);
         var diagnostics = plan.Diagnostics;
 
@@ -164,7 +164,7 @@ public sealed partial class TaskDataSet
 
         if (plan.RoundedCount > 0)
         {
-            plan.Report(IsoXmlDiagnostics.CoordinatesRounded, new DiagnosticLocation(TaskDataFileName), plan.RoundedCount);
+            plan.Report(IsoXmlDiagnostics.CoordinatesRounded, new DiagnosticLocation(TaskDataPath), plan.RoundedCount);
         }
     }
 
@@ -327,6 +327,7 @@ public sealed partial class TaskDataSet
     private async Task<Dictionary<IsoPoint, InlinedPoints>> ReadPointFilesAsync(IsoVersion target, CancellationToken cancellationToken)
     {
         var inlined = new Dictionary<IsoPoint, InlinedPoints>(PlacementSnapshot.ReferenceComparer.Instance);
+        var locate = Locator();
         foreach (var list in PointListsOf(TaskData, target))
         {
             var pointFiles = list.Where(p => p.IsPointFile).ToList();
@@ -338,7 +339,7 @@ public sealed partial class TaskDataSet
             PointList read;
             try
             {
-                read = await ReadPointsAsync(list, cancellationToken).ConfigureAwait(false);
+                read = await ReadPointsCoreAsync(list, cancellationToken, locate: locate).ConfigureAwait(false);
             }
             catch (IsoXmlFormatException e)
             {

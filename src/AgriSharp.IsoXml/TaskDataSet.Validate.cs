@@ -70,7 +70,7 @@ public sealed partial class TaskDataSet
         cancellationToken.ThrowIfCancellationRequested();
         options ??= ValidationOptions.Default;
         var diagnostics = new List<Diagnostic>();
-        var snapshot = _placement.Snapshot(string.Empty);
+        var snapshot = _placement.Snapshot(TaskDataFolder);
 
         // The XML files are checked as a save writes them, with their external files apart. As in a save over the set's
         // source, a missing or unreadable file is kept with its reference.
@@ -83,23 +83,23 @@ public sealed partial class TaskDataSet
             new XmlWriteOptions(
                 options.Normalize,
                 DropUnknownContent: false,
-                FilePath: TaskDataFileName,
+                FilePath: TaskDataPath,
                 Placement: snapshot,
                 TopLevelSequence: TaskDataChildren(snapshot, WritesReference, merge: false, options.Normalize))));
         foreach (var file in generated)
         {
             diagnostics.AddRange(TaskDataXml.Check(
                 file.Contents,
-                new XmlWriteOptions(options.Normalize, DropUnknownContent: false, ExternalFileVersion, file.FileName, snapshot.ElementsOf(file), snapshot)));
+                new XmlWriteOptions(options.Normalize, DropUnknownContent: false, ExternalFileVersion, TaskDataFolder + file.FileName, snapshot.ElementsOf(file), snapshot)));
         }
 
         ReportExternalFileState(diagnostics);
 
-        var linkListPath = LinkListPath();
+        var linkListPath = TaskDataFolder + LinkListPath();
         if (_linkListUnreadable is { } unreadable)
         {
             diagnostics.Add(Diagnostic.Create(
-                IsoXmlDiagnostics.LinkListUnreadable, new DiagnosticLocation(linkListPath), linkListPath, unreadable.TrimEnd('.'), FileOutcome.Kept));
+                IsoXmlDiagnostics.LinkListUnreadable, new DiagnosticLocation(linkListPath), LinkListPath(), unreadable.TrimEnd('.'), FileOutcome.Kept));
         }
         else if (_linkList is not null)
         {
@@ -110,13 +110,13 @@ public sealed partial class TaskDataSet
         ReferenceChecker.Check(
             TaskData,
             diagnostics,
-            TaskDataFileName,
+            TaskDataPath,
             snapshot,
             _linkList is null ? null : (_linkList, linkListPath),
             preserve: !options.Normalize);
 
-        ReportMissingFiles(diagnostics, TaskDataFileName, snapshot);
-        ReportLengthMismatches(diagnostics, TaskDataFileName, snapshot);
+        ReportMissingFiles(diagnostics, TaskDataPath, snapshot);
+        ReportLengthMismatches(diagnostics, TaskDataPath, snapshot);
         diagnostics.AddRange(_replacedText);
         foreach (var file in _files.Where(f => !f.IsAvailable))
         {
@@ -130,7 +130,7 @@ public sealed partial class TaskDataSet
                 options,
                 name => FindReferencedFile(name) is { } file ? Describe(file) : null,
                 (points, token, validation) => ReadPointsCoreAsync(points, token, validation),
-                TaskDataFileName,
+                TaskDataPath,
                 snapshot,
                 diagnostics),
             cancellationToken).ConfigureAwait(false);
@@ -146,7 +146,7 @@ public sealed partial class TaskDataSet
             if (file.IsMissing)
             {
                 diagnostics.Add(Diagnostic.Create(
-                    IsoXmlDiagnostics.ExternalFileMissing, file.References[0], ElementLocation.For(file.References[0], TaskDataFileName), file.FileName, FileOutcome.Kept));
+                    IsoXmlDiagnostics.ExternalFileMissing, file.References[0], ElementLocation.For(file.References[0], TaskDataPath), file.FileName, FileOutcome.Kept));
             }
             else if (file.UnreadableReason is { } reason)
             {

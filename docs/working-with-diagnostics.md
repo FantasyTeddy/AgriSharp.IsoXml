@@ -48,6 +48,29 @@ the files of a set, `ISOX6xxx` the DDI data dictionary, `ISOX7xxx` conversion.
 `Descriptor.HelpLink` is the code's entry in [the catalog](diagnostics.md) at the version of the library the app
 uses, so an app can link a diagnostic to its explanation. A prerelease version links to the catalog on the main branch.
 
+### Element paths
+
+`Location.ElementPath` says where the element is in the file named by `Location.FilePath`: the element codes from the
+file's root down to the element, each with its position among the elements of the same code in its parent, counted
+from 0. The root has no position:
+
+| File | Path |
+|---|---|
+| `TASKDATA.XML` | `ISO11783_TaskData/TSK[3]/TZN[0]/PDV[1]`: the second `PDV` of the first `TZN` of the fourth `TSK` |
+| An external file, e.g. `PFD00001.XML` | `XFC/PFD[2]/PLN[0]`: `XFC` is the root of an external file; `PFD[2]` is the third partfield in that file, not the third in `set.TaskData.Partfields` |
+| `LINKLIST.XML` | `ISO11783LinkList/LGP[0]/LNK[2]` |
+
+For an element, `FilePath` names its XML file as loading found it in the source: e.g. `TASKDATA/TASKDATA.XML` and
+`TASKDATA/PFD00001.XML` for a zip that holds the set in a folder, or the name of a single XML file such as `Field1.xml`;
+`TASKDATA.XML` for a set built in code. Saving names the files as they are named next to `TASKDATA.XML`, e.g.
+`PFD00001.XML`, also when it writes them into a folder of the source.
+
+Every operation of a set locates an element this way: loading, validating, saving, converting and reading point files,
+regions, grids and TimeLogs. `IsoDevice.GetElementTree()` has no set to ask, so for a device from an external file its
+paths start at `ISO11783_TaskData`. A path describes the set as it was when the diagnostic was made; positions can
+change with the model. `IsoElement.ElementCode` gives the code of an element, e.g. `TSK` for a task, so an app can show
+it or relate a path segment to an element without its own table.
+
 ### Missing and unreadable values
 
 A value that is missing or cannot be read reads as `null` where the property is nullable (optional values, IDs and

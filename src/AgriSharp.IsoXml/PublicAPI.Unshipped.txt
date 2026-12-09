@@ -1,1 +1,2 @@
 #nullable enable
+AgriSharp.IsoXml.Model.IsoElement.ElementCode.get -> string!

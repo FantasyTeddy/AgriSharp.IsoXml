@@ -187,7 +187,7 @@ internal static class ElementEmitter
 
     private static void EmitMetadata(CodeBuilder c, ElementModel e)
     {
-        c.Line("internal override string ElementCode => \"" + e.Code + "\";");
+        c.Line("internal override string ElementCodeCore => \"" + e.Code + "\";");
         c.Line();
         c.Line("internal override " + Version + " ElementSince => (" + Version + ")" + e.Since + ";");
         c.Line();

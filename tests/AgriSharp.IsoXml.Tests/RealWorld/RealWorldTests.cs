@@ -110,10 +110,12 @@ public sealed class RealWorldTests
         var normalized = await plain.TaskDataSet.SaveAsync(new MemoryTaskDataStore(), new SaveOptions { Normalize = true }, Ct);
 
         // Structure and references: exactly what the save reports. Duplicated zone codes come from the grid rule.
+        // Validation names the files as loading found them, e.g. in a folder of a zip or as a single XML file of another
+        // name; the save names those it wrote, next to TASKDATA.XML.
         static string[] Checks(IEnumerable<Diagnostic> diagnostics) => diagnostics
             .Where(d => d.Code.StartsWith("ISOX1", StringComparison.Ordinal) || d.Code.StartsWith("ISOX2", StringComparison.Ordinal))
             .Where(d => d.Descriptor != IsoXmlDiagnostics.DuplicateTreatmentZoneCode)
-            .Select(d => $"{d.Code} {d.Location} {d.Message}")
+            .Select(d => $"{d.Code} {AsSaved(d.Location)} {d.Message}")
             .OrderBy(t => t, StringComparer.Ordinal)
             .ToArray();
         Assert.Equal(Checks(saved.Diagnostics), Checks(validation.Diagnostics));
@@ -579,6 +581,23 @@ public sealed class RealWorldTests
     }
 
     private sealed record ExpectedLine(string Outcome, string Reason);
+
+    // A location with the name its file has after saving: external and link list files keep theirs, without the
+    // folder; the root file, TASKDATA.XML or a single XML file of another name, is TASKDATA.XML. Other files keep
+    // their path.
+    private static DiagnosticLocation AsSaved(DiagnosticLocation location)
+    {
+        if (location.FilePath is not { } path)
+        {
+            return location;
+        }
+
+        var name = path.Substring(path.LastIndexOf('/') + 1);
+        var external = System.Text.RegularExpressions.Regex.IsMatch(
+            name, @"^([A-Z]{3}[0-9]{5}|LINKLIST)\.XML$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        var root = !external && name.EndsWith(".xml", StringComparison.OrdinalIgnoreCase);
+        return location with { FilePath = external ? name : root ? "TASKDATA.XML" : path };
+    }
 }
 
 /// <summary>How a test set is loaded.</summary>

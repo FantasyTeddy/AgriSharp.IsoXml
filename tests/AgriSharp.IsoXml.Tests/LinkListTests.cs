@@ -108,6 +108,23 @@ public sealed class LinkListTests
     }
 
     [Fact]
+    public async Task Validation_names_the_link_list_of_a_set_in_a_folder_as_loading_does()
+    {
+        var list = LinkList.With("""<LNK A="PNT1" """, """<LNK A="PNT9" """);
+        var store = new MemoryTaskDataStore();
+        store.SetFile("TASKDATA/TASKDATA.XML", Encoding.UTF8.GetBytes(TaskData));
+        store.SetFile("TASKDATA/CTR00001.XML", Encoding.UTF8.GetBytes(Customers));
+        store.SetFile("TASKDATA/LINKLIST.XML", Encoding.UTF8.GetBytes(list));
+        var result = await TaskDataSet.LoadAsync(store, cancellationToken: Ct);
+
+        var validation = await result.TaskDataSet.ValidateAsync(cancellationToken: Ct);
+
+        var loaded = Assert.Single(result.Diagnostics).Location;
+        Assert.Equal(("TASKDATA/LINKLIST.XML", "ISO11783LinkList/LGP[0]/LNK[2]"), (loaded.FilePath, loaded.ElementPath));
+        Assert.Equal(loaded with { Line = null, Column = null }, Assert.Single(validation.Diagnostics, d => d.Descriptor == IsoXmlDiagnostics.UnresolvedReference).Location);
+    }
+
+    [Fact]
     public async Task An_unresolved_link_is_reported_in_the_link_list()
     {
         var list = LinkList.With("""<LNK A="PNT1" """, """<LNK A="PNT9" """);

@@ -4,6 +4,7 @@ using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
+using AgriSharp.IsoXml.Diagnostics;
 using AgriSharp.IsoXml.Internal;
 using AgriSharp.IsoXml.Model;
 using AgriSharp.IsoXml.Serialization;
@@ -553,6 +554,25 @@ public sealed partial class TaskDataSet
             .Select(e => ((object)e, (ExternalFile?)null)));
         return layout;
     }
+
+    /// <summary>
+    /// Locates elements as loading and validation do: an element from an external file by its path in that file. Where
+    /// the elements are placed is taken once, when first needed, so take a new locator after changing the set.
+    /// </summary>
+    private Func<IsoElement, DiagnosticLocation> Locator()
+    {
+        PlacementSnapshot? snapshot = null;
+        return element => ElementLocation.For(element, TaskDataPath, snapshot ??= _placement.Snapshot(TaskDataFolder));
+    }
+
+    /// <summary>
+    /// The path of TASKDATA.XML as loading names it in diagnostics, e.g. <c>TASKDATA/TASKDATA.XML</c> in a zip, or the name
+    /// of a single XML file; <c>TASKDATA.XML</c> for a set that was not loaded.
+    /// </summary>
+    private string TaskDataPath => _taskDataOriginPath ?? TaskDataFileName;
+
+    /// <summary>The folder of <see cref="TaskDataPath"/>, with a trailing <c>/</c>, or empty: where its external files are.</summary>
+    private string TaskDataFolder => FolderOf(TaskDataPath);
 }
 
 /// <summary>

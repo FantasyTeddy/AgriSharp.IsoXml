@@ -76,12 +76,13 @@ public sealed partial class TaskDataSet
             throw new ArgumentException("The point names no binary point file.", nameof(point));
         }
 
-        var fields = FieldsOfPointFile(point);
+        var locate = Locator();
+        var fields = FieldsOfPointFile(point, locate);
         if ((fields & (PointFileFields.Latitude | PointFileFields.Longitude)) != (PointFileFields.Latitude | PointFileFields.Longitude))
         {
             throw new IsoXmlFormatException(
                 $"The point file '{point.FileName}.BIN' does not hold both latitude and longitude; read it with ReadPointsAsync, which takes them from {ElementLocation.Describe(point)}.",
-                ElementLocation.For(point));
+                locate(point));
         }
 
         var diagnostics = new List<Diagnostic>();
@@ -174,8 +175,10 @@ public sealed partial class TaskDataSet
     /// become diagnostics instead of exceptions, and <see cref="PointValidation.Complete"/> says whether every position
     /// was read.
     /// </summary>
-    private async Task<PointList> ReadPointsCoreAsync(IsoList<IsoPoint> holder, CancellationToken cancellationToken, PointValidation? validation = null)
+    private async Task<PointList> ReadPointsCoreAsync(
+        IsoList<IsoPoint> holder, CancellationToken cancellationToken, PointValidation? validation = null, Func<IsoElement, DiagnosticLocation>? locate = null)
     {
+        locate ??= validation is null ? Locator() : validation.Locate;
         var diagnostics = new List<Diagnostic>();
         var result = new List<PointRecord>();
         var sources = new List<IsoPoint>();
@@ -185,7 +188,7 @@ public sealed partial class TaskDataSet
             if (point.IsPointFile && fields == PointFileFields.None)
             {
                 diagnostics.Add(Diagnostic.Create(
-                    IsoXmlDiagnostics.PointFileLayoutUnknown, point, validation?.Locate(point) ?? ElementLocation.For(point), ElementLocation.Describe(point), point.FileName + ".BIN"));
+                    IsoXmlDiagnostics.PointFileLayoutUnknown, point, locate(point), ElementLocation.Describe(point), point.FileName + ".BIN"));
                 validation?.Incomplete();
                 continue;
             }
@@ -198,7 +201,7 @@ public sealed partial class TaskDataSet
                 // Validation reports the missing or invalid attribute itself, with the structure.
                 if (validation is null)
                 {
-                    diagnostics.Add(Diagnostic.Create(IsoXmlDiagnostics.PointWithoutPosition, point, ElementLocation.For(point), ElementLocation.Describe(point), missing));
+                    diagnostics.Add(Diagnostic.Create(IsoXmlDiagnostics.PointWithoutPosition, point, locate(point), ElementLocation.Describe(point), missing));
                 }
 
                 validation?.Incomplete();
@@ -275,14 +278,14 @@ public sealed partial class TaskDataSet
     }
 
     /// <summary>The fields a point's file holds; at least one, or what the file holds is unknown.</summary>
-    private static PointFileFields FieldsOfPointFile(IsoPoint point)
+    private static PointFileFields FieldsOfPointFile(IsoPoint point, Func<IsoElement, DiagnosticLocation> locate)
     {
         var fields = PointFileFormat.FieldsOf(point);
         return fields != PointFileFields.None
             ? fields
             : throw new IsoXmlFormatException(
                 $"{ElementLocation.Describe(point)} names the point file '{point.FileName}.BIN' but writes no attribute empty, so what the file holds is unknown.",
-                ElementLocation.For(point));
+                locate(point));
     }
 
     /// <summary>Reads a point's file: its whole records over <paramref name="template"/>; a partial record is reported.</summary>

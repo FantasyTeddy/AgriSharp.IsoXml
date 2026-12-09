@@ -54,6 +54,7 @@ public sealed partial class TaskDataSet
         var exteriors = new List<PointList>();
         var interiors = new List<PointList>();
         var diagnostics = new List<Diagnostic>();
+        var locate = Locator();
         foreach (var polygon in partfield.Polygons.Where(p => p.Type == IsoPolygonType.PartfieldBoundary).ToList())
         {
             foreach (var lineString in polygon.LineStrings.ToList())
@@ -69,13 +70,13 @@ public sealed partial class TaskDataSet
                     continue;
                 }
 
-                var points = await ReadPointsCoreAsync(lineString.Points, cancellationToken).ConfigureAwait(false);
+                var points = await ReadPointsCoreAsync(lineString.Points, cancellationToken, locate: locate).ConfigureAwait(false);
                 diagnostics.AddRange(points.Diagnostics);
                 var different = GeoMeasure.DifferentPositions(points);
                 if (different < 3)
                 {
                     diagnostics.Add(Diagnostic.Create(
-                        IsoXmlDiagnostics.RingTooFewPositions, lineString, ElementLocation.For(lineString), ElementLocation.Describe(lineString), different));
+                        IsoXmlDiagnostics.RingTooFewPositions, lineString, locate(lineString), ElementLocation.Describe(lineString), different));
                 }
 
                 rings.Add(points);

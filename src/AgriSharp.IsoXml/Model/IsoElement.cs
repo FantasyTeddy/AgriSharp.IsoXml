@@ -58,8 +58,15 @@ public abstract class IsoElement
     /// <summary>The element this element is attached to, or <see langword="null"/> if it is not attached.</summary>
     public IsoElement? Parent { get; internal set; }
 
-    /// <summary>The XML name of the element, e.g. <c>TSK</c>.</summary>
-    internal abstract string ElementCode { get; }
+    /// <summary>
+    /// The element's code: its XML name in the standard, e.g. <c>TSK</c> for a task, <c>PNT</c> for a point and
+    /// <c>ISO11783_TaskData</c> for the root, as element paths
+    /// (<see cref="Diagnostics.DiagnosticLocation.ElementPath"/>) and messages use it.
+    /// </summary>
+    public string ElementCode => ElementCodeCore;
+
+    /// <summary>The XML name of the element, e.g. <c>TSK</c>; generated for each element type.</summary>
+    internal abstract string ElementCodeCore { get; }
 
     /// <summary>The first version in which the element exists.</summary>
     internal abstract IsoVersion ElementSince { get; }

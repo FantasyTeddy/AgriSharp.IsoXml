@@ -48,11 +48,12 @@ public sealed partial class TaskDataSet
         var task = TaskOfGrid(grid, nameof(grid));
         if (grid.FileName.Length == 0)
         {
-            throw new IsoXmlFormatException("The grid has no file name.", ElementLocation.For(grid));
+            throw new IsoXmlFormatException("The grid has no file name.", Locator()(grid));
         }
 
         var diagnostics = new List<Diagnostic>();
-        var layout = LayoutOf(grid, task, diagnostics, message => new IsoXmlFormatException(message, ElementLocation.For(grid)));
+        var locate = Locator();
+        var layout = LayoutOf(grid, task, diagnostics, locate, message => new IsoXmlFormatException(message, locate(grid)));
         var expected = ExpectedFileSize(layout, grid);
         var name = grid.FileName + ".BIN";
         var file = FindReferencedFile(name)
@@ -102,7 +103,7 @@ public sealed partial class TaskDataSet
         var data = content.Offset == 0 && content.Count == content.Array!.Length ? content.Array : content.ToArray();
         if (layout.Type == IsoGridType.Type1)
         {
-            ReportUnknownZones(grid, task, layout, data, diagnostics);
+            ReportUnknownZones(grid, task, layout, data, diagnostics, locate);
             return new ZoneGridCells(this, task, grid, layout, data, diagnostics.AsReadOnly());
         }
 
@@ -226,7 +227,7 @@ public sealed partial class TaskDataSet
             throw new ArgumentException($"The grid must be of type {(byte)type}.", nameof(grid));
         }
 
-        var layout = LayoutOf(grid, task, diagnostics: null, message => new ArgumentException(message, nameof(grid)));
+        var layout = LayoutOf(grid, task, diagnostics: null, static element => ElementLocation.For(element), message => new ArgumentException(message, nameof(grid)));
         return (layout, new byte[ExpectedFileSize(layout, grid)]);
     }
 
@@ -291,7 +292,8 @@ public sealed partial class TaskDataSet
     /// What a grid's cells hold: for type 1 the task's zones by code (a code that several zones have names none of
     /// them), for type 2 the variables directly in the only zone with the grid's code.
     /// </summary>
-    private static GridLayout LayoutOf(IsoGrid grid, IsoTask task, List<Diagnostic>? diagnostics, Func<string, Exception> fail)
+    private static GridLayout LayoutOf(
+        IsoGrid grid, IsoTask task, List<Diagnostic>? diagnostics, Func<IsoElement, DiagnosticLocation> locate, Func<string, Exception> fail)
     {
         if (!grid.HasType || grid.Type is not (IsoGridType.Type1 or IsoGridType.Type2))
         {
@@ -314,7 +316,7 @@ public sealed partial class TaskDataSet
         if (diagnostics is not null)
         {
             GridZones.ReportDuplicates(
-                task, duplicated, (descriptor, element, args) => diagnostics.Add(Diagnostic.Create(descriptor, element, ElementLocation.For(element), args)));
+                task, duplicated, (descriptor, element, args) => diagnostics.Add(Diagnostic.Create(descriptor, element, locate(element), args)));
         }
 
         var rows = (int)grid.MaximumRow;
@@ -371,7 +373,8 @@ public sealed partial class TaskDataSet
     }
 
     /// <summary>Reports, once per code, the cells of a type 1 grid that name a zone the task does not have.</summary>
-    private static void ReportUnknownZones(IsoGrid grid, IsoTask task, GridLayout layout, byte[] data, List<Diagnostic> diagnostics)
+    private static void ReportUnknownZones(
+        IsoGrid grid, IsoTask task, GridLayout layout, byte[] data, List<Diagnostic> diagnostics, Func<IsoElement, DiagnosticLocation> locate)
     {
         var counts = new int[256];
         var first = new int[256];
@@ -391,7 +394,7 @@ public sealed partial class TaskDataSet
                 diagnostics.Add(Diagnostic.Create(
                     IsoXmlDiagnostics.GridCellZoneMissing,
                     grid,
-                    ElementLocation.For(grid),
+                    locate(grid),
                     counts[code],
                     code,
                     ElementLocation.Describe(task),

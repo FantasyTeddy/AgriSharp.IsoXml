@@ -8,7 +8,6 @@ using System.Threading.Tasks;
 using AgriSharp.IsoXml.Diagnostics;
 using AgriSharp.IsoXml.Internal;
 using AgriSharp.IsoXml.Model;
-using AgriSharp.IsoXml.Serialization;
 using AgriSharp.IsoXml.TimeLogs;
 
 namespace AgriSharp.IsoXml;
@@ -47,14 +46,14 @@ public sealed partial class TaskDataSet
 
         if (timeLog.FileName.Length == 0)
         {
-            throw new IsoXmlFormatException("The TimeLog has no file name.", ElementLocation.For(timeLog));
+            throw new IsoXmlFormatException("The TimeLog has no file name.", Locator()(timeLog));
         }
 
         if (timeLog.Type != IsoTimeLogType.Binary)
         {
             throw new IsoXmlFormatException(
                 $"The TimeLog '{timeLog.FileName}' has the type {(byte)timeLog.Type}; the standard defines only type 1 (binary).",
-                ElementLocation.For(timeLog));
+                Locator()(timeLog));
         }
 
         var headerFile = TimeLogFile(timeLog.FileName + ".XML");
