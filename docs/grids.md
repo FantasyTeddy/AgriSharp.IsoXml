@@ -21,6 +21,28 @@ The layout of an `IsoGrid`:
 
 Row 0 is the southernmost row and column 0 the westernmost column.
 
+### Where a grid lies
+
+The layout gives the area a grid covers without reading its cells, e.g. to place a map before the cells are read:
+
+```csharp
+var south = grid.MinimumNorthPosition;
+var west = grid.MinimumEastPosition;
+var north = south + (grid.MaximumRow * grid.CellNorthSize);
+var east = west + (grid.MaximumColumn * grid.CellEastSize);
+var usable = north > south && east > west;   // false if the cells have no size or the grid no rows or columns
+```
+
+A layout value the grid lacks reads as 0 and is in the load diagnostics (ISOX1005); a missing corner still gives an
+area, at latitude or longitude 0.
+
+Once read, `GetBounds` gives the same corners, up to rounding: those of the first and the last cell.
+
+```csharp
+var (south, west, _, _) = cells.GetBounds(0, 0);
+var (_, _, north, east) = cells.GetBounds(cells.Rows - 1, cells.Columns - 1);
+```
+
 ## Reading cells
 
 `ReadGridCellsAsync` reads the whole file into memory and returns `ZoneGridCells` for type 1 or `ValueGridCells` for

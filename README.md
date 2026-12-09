@@ -51,7 +51,7 @@ await set.SaveAsync("TASKDATA", new SaveOptions { Overwrite = true });
 
 - [Getting started](https://github.com/FantasyTeddy/AgriSharp.IsoXml/blob/main/docs/getting-started.md)
 - [All guides](https://github.com/FantasyTeddy/AgriSharp.IsoXml/blob/main/docs/README.md): storage, diagnostics,
-  versions and conversion, TimeLogs, grids, the DDI dictionary
+  versions and conversion, TimeLogs, grids, geometry, the DDI dictionary
 - [Diagnostic codes](https://github.com/FantasyTeddy/AgriSharp.IsoXml/blob/main/docs/diagnostics.md)
 - [Samples](https://github.com/FantasyTeddy/AgriSharp.IsoXml/tree/main/samples/AgriSharp.IsoXml.Samples), each run
   by the tests

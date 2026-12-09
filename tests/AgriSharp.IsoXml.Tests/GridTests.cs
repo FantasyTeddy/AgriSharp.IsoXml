@@ -483,6 +483,35 @@ public sealed class GridTests
     }
 
     [Fact]
+    public async Task The_area_of_a_grid_is_known_from_its_layout_and_from_its_cells()
+    {
+        var set = await LoadAsync(Zones, Type1Grid, [0, 0, 0, 0, 0, 0]);
+        var grid = set.TaskData.Tasks[0].Grids[0];
+
+        // As grids.md shows it.
+        var south = grid.MinimumNorthPosition;
+        var west = grid.MinimumEastPosition;
+        var north = south + (grid.MaximumRow * grid.CellNorthSize);
+        var east = west + (grid.MaximumColumn * grid.CellEastSize);
+        var usable = north > south && east > west;   // false if the cells have no size or the grid no rows or columns
+
+        var cells = await set.ReadGridCellsAsync(grid, Ct);
+        var (cellsSouth, cellsWest, _, _) = cells.GetBounds(0, 0);
+        var (_, _, cellsNorth, cellsEast) = cells.GetBounds(cells.Rows - 1, cells.Columns - 1);
+
+        Assert.True(usable);
+        Assert.Equal((cellsSouth, cellsWest), (south, west));
+        Assert.Equal(cellsNorth, north, 1e-12);
+        Assert.Equal(cellsEast, east, 1e-12);
+        Assert.Equal((47.0, 8.0), (south, west));
+        Assert.NotEqual(north - south, east - west);
+
+        var incomplete = (await LoadAsync(Zones, """<GRD A="47" B="8" C="0.0001" D="0.0002" F="2" G="GRD00001" I="1"/>""", [])).TaskData.Tasks[0].Grids[0];
+        Assert.False(incomplete.MinimumNorthPosition + (incomplete.MaximumRow * incomplete.CellNorthSize) > incomplete.MinimumNorthPosition
+            && incomplete.MinimumEastPosition + (incomplete.MaximumColumn * incomplete.CellEastSize) > incomplete.MinimumEastPosition);
+    }
+
+    [Fact]
     public void Cells_are_created_only_for_a_grid_that_can_be_understood()
     {
         var (set, task) = NewSet();
