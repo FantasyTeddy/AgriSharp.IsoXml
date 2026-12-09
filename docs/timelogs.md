@@ -172,8 +172,9 @@ double? shown = presentation?.GetDisplayValue(value.Value);   // (raw + Offset) 
 ```
 
 `GetDisplayValue` returns the value as the device presents it, in `presentation.UnitDesignator`. It does not round;
-show it with `presentation.NumberOfDecimals` decimals. It returns `null` if the offset or scale is missing or
-invalid. For the value in the data dictionary's unit, see [DDI data dictionary](ddi-dictionary.md).
+show it with `presentation.NumberOfDecimals` decimals, the same as for a grid (see
+[Showing a value](grids.md#showing-a-value)). It returns `null` if the offset or scale is missing or invalid. For the
+value in the data dictionary's unit, see [DDI data dictionary](ddi-dictionary.md).
 
 The tree is a snapshot; build it again after changing the device. Broken links within the device are listed in
 `tree.Diagnostics`.

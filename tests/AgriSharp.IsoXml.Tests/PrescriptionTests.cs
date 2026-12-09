@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Threading;
@@ -122,6 +123,25 @@ public sealed class PrescriptionTests
         Assert.Null(new IsoValuePresentation { Offset = 0 }.GetDisplayValue(1));
         Assert.Null(new IsoValuePresentation { Offset = 0, Scale = 0 }.GetDisplayValue(1));
     }
+
+    [Fact]
+    public void A_value_is_shown_as_grids_md_formats_it()
+    {
+        var presentation = new IsoValuePresentation { Offset = -100, Scale = 0.5, NumberOfDecimals = 2, UnitDesignator = "kg/ha" };
+
+        Assert.Equal("450.00 kg/ha", Shown(presentation, 1000));
+        // A half: "F0" alone gives 3 on .NET Framework and 2 on .NET, so this guards the Math.Round on .NET Framework only.
+        Assert.Equal("2", Shown(new IsoValuePresentation { Offset = 0, Scale = 0.5, NumberOfDecimals = 0 }, 5));
+        Assert.Equal("5", Shown(new IsoValuePresentation { Offset = 0, Scale = 0, UnitDesignator = "kg/ha" }, 5));
+        Assert.Equal("5", Shown(null, 5));
+    }
+
+    // The example of grids.md, "Showing a value".
+    private static string Shown(IsoValuePresentation? presentation, long raw) =>
+        presentation?.GetDisplayValue(raw) is double shown
+            ? Math.Round(shown, presentation.NumberOfDecimals).ToString("F" + presentation.NumberOfDecimals, CultureInfo.InvariantCulture)
+                + (string.IsNullOrWhiteSpace(presentation.UnitDesignator) ? "" : " " + presentation.UnitDesignator)
+            : raw.ToString(CultureInfo.InvariantCulture);
 
     [Fact]
     public async Task Products_and_value_presentations_can_be_in_external_files()

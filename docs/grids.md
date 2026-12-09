@@ -94,9 +94,26 @@ if (file?.Length > 50_000_000)
 }
 ```
 
+### Showing a value
+
 Values are raw. `IsoValuePresentation.GetDisplayValue` computes (raw + `Offset`) × `Scale` for the variable's value
-presentation, e.g. `value.Variable.ValuePresentation?.Target?.GetDisplayValue(value.Value)`. ISO 11783-10 states this
-formula for the device value presentation; for this element the library follows an implementation.
+presentation. ISO 11783-10 states this formula for the device value presentation; for the task data's value
+presentation (`VPN`) the library follows an implementation. The value is not rounded; to show it with the
+presentation's decimals and unit:
+
+```csharp
+var presentation = value.Variable.ValuePresentation?.Target;
+string text = presentation?.GetDisplayValue(value.Value) is double shown
+    ? Math.Round(shown, presentation.NumberOfDecimals).ToString("F" + presentation.NumberOfDecimals, CultureInfo.InvariantCulture)
+        + (string.IsNullOrWhiteSpace(presentation.UnitDesignator) ? "" : " " + presentation.UnitDesignator)
+    : value.Value.ToString(CultureInfo.InvariantCulture);   // no presentation, or an unusable one: the raw value
+```
+
+Round with `Math.Round` before formatting: the `F` format alone rounds some values differently on .NET Framework
+and .NET (0.125 with two decimals is 0.13 on .NET Framework and 0.12 on .NET). `Math.Round` rounds halves to the
+even digit; pass a `MidpointRounding` to round them otherwise. The culture and the place of the unit are the app's
+choice. A file may state more decimals than the schema's 7, which loading reports but keeps; `Math.Round` throws for
+more than 15.
 
 ## Creating grids
 
