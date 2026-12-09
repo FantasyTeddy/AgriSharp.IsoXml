@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using AgriSharp.IsoXml.Model;
 using AgriSharp.IsoXml.Serialization;
@@ -51,6 +52,26 @@ public sealed class FindTests
         IIsoIdentifiable[] elements = [polygon, polygon.LineStrings[0], polygon.LineStrings[0].Points[0]];
 
         Assert.Equal(["PLN5", "LSG3", "PNT9"], elements.Select(e => e.Id.ToString()));
+    }
+
+    [Fact]
+    public void A_dictionary_of_the_partfields_finds_what_Find_finds()
+    {
+        var data = Read("""<PFD A="PFD1" C="A" D="1"/><PFD A="PFD01" C="B" D="1"/><PFD A="PFD2" C="C" D="1"/><PFD C="D" D="1"/>""");
+
+        // As getting-started.md shows it.
+        var partfields = new Dictionary<IsoId, IsoPartfield>();
+        foreach (var partfield in data.Partfields)
+        {
+            if (partfield.Id is { } id && !partfields.ContainsKey(id))
+            {
+                partfields.Add(id, partfield);   // keep the first of several with one ID, as Find does
+            }
+        }
+
+        Assert.Equal(2, partfields.Count);
+        Assert.All(partfields, p => Assert.Same(data.Find(p.Key), p.Value));
+        Assert.Same(data.Partfields[0], partfields[IsoId.Parse("PFD1")]);
     }
 
     [Fact]

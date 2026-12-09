@@ -98,6 +98,22 @@ var name = task.Customer?.Target?.LastName;
 var customer = set.TaskData.Find<IsoCustomer>(IsoId.Parse("CTR1"));
 ```
 
+Each call of `Find` searches the whole set. To look up many top-level elements by ID, such as every partfield on a map,
+build a dictionary once from their list:
+
+```csharp
+var partfields = new Dictionary<IsoId, IsoPartfield>();
+foreach (var partfield in set.TaskData.Partfields)
+{
+    if (partfield.Id is { } id && !partfields.ContainsKey(id))
+    {
+        partfields.Add(id, partfield);   // keep the first of several with one ID, as Find does
+    }
+}
+```
+
+Build it again after changing the set.
+
 Elements with a designator, the name a user sees, implement `IIsoDesignated`, so an app can show a name for any element
 without a case for each type. A required designator that the file lacks, or that has not been set yet, is empty.
 Customers and workers have a last and a first name instead:
