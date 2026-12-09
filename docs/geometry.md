@@ -103,8 +103,13 @@ foreach (var polygon in partfield.Polygons)
 
 var lines = partfield.LineStrings;                                 // e.g. tram lines and fences
 var patterns = partfield.GuidanceGroups.SelectMany(g => g.Patterns).SelectMany(p => p.LineStrings);
+var guidanceBoundaries = partfield.GuidanceGroups
+    .SelectMany(g => g.Polygons.Concat(g.Patterns.SelectMany(p => p.Polygons)));
 var flags = await set.ReadPointsAsync(partfield.Points);           // points of the partfield, e.g. flags
 ```
+
+Guidance groups and their patterns exist since version 4. Each may have a polygon that the schema notes as
+"BoundaryPolygon"; read its line strings with `ReadPointsAsync` too.
 
 A point list's `Diagnostics` name the points that were left out and the problems found in point files.
 

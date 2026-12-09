@@ -17,8 +17,8 @@ public sealed class GeometryPageTests
 
     // A large field with a hole, an island in that hole with a hole of its own, a small field, a hole outside every field
     // and a "ring" of two positions; the holes are written in another boundary polygon than their outer rings, and the
-    // large field comes before the island. A tram line in the boundary polygon, an obstacle, a tram line and a flag
-    // besides.
+    // large field comes before the island. A tram line in the boundary polygon, an obstacle, a tram line, a flag and a
+    // guidance group with a boundary polygon and a pattern with one besides.
     private static readonly string Partfield =
         """<PFD A="PFD1" C="Field" D="1">"""
         + """<PLN A="1">""" + Ring(1, 47.50, 8.50, 47.52, 8.52) + Ring(1, 47.60, 8.60, 47.61, 8.61) + Ring(1, 47.5052, 8.5052, 47.5058, 8.5058)
@@ -29,6 +29,9 @@ public sealed class GeometryPageTests
         + """<PLN A="6">""" + Ring(1, 47.51, 8.51, 47.5101, 8.5101) + "</PLN>"
         + """<LSG A="3"><PNT A="2" C="47.50" D="8.50"/><PNT A="2" C="47.52" D="8.50"/></LSG>"""
         + """<PNT A="8" C="47.515" D="8.515"/>"""
+        + """<GGP A="GGP1"><GPN A="GPN1" C="1"><LSG A="5"><PNT A="2" C="47.502" D="8.502"/><PNT A="2" C="47.518" D="8.502"/></LSG>"""
+        + """<PLN A="8">""" + Ring(1, 47.501, 8.501, 47.519, 8.503) + "</PLN></GPN>"
+        + """<PLN A="8">""" + Ring(1, 47.50, 8.50, 47.52, 8.52) + "</PLN></GGP>"
         + "</PFD>";
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -122,11 +125,19 @@ public sealed class GeometryPageTests
 
         var lines = partfield.LineStrings;                                 // e.g. tram lines and fences
         var patterns = partfield.GuidanceGroups.SelectMany(g => g.Patterns).SelectMany(p => p.LineStrings);
+        var guidanceBoundaries = partfield.GuidanceGroups
+            .SelectMany(g => g.Polygons.Concat(g.Patterns.SelectMany(p => p.Polygons)));
         var flags = await set.ReadPointsAsync(partfield.Points, Ct);       // points of the partfield, e.g. flags
+        var boundaryRings = new List<PointList>();
+        foreach (var lineString in guidanceBoundaries.SelectMany(p => p.LineStrings))
+        {
+            boundaryRings.Add(await set.ReadPointsAsync(lineString.Points, Ct));
+        }
 
         Assert.Equal([2, 4], rings.Select(r => r.Count));
         Assert.Equal(IsoLineStringType.TramLine, Assert.Single(lines).Type);
-        Assert.Empty(patterns);
+        Assert.Equal(IsoLineStringType.GuidancePattern, Assert.Single(patterns).Type);
+        Assert.Equal([47.50, 47.501], boundaryRings.Select(r => r[0].Latitude));
         Assert.Equal(47.515, Assert.Single(flags).Latitude);
     }
 
