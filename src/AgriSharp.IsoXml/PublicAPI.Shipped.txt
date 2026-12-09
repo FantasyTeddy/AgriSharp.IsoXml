@@ -763,6 +763,7 @@ AgriSharp.IsoXml.Model.IsoDeviceValuePresentation.UnitDesignator.set -> void
 AgriSharp.IsoXml.Model.IsoElement
 AgriSharp.IsoXml.Model.IsoElement.AddUnknownElement(System.Xml.Linq.XElement! element) -> void
 AgriSharp.IsoXml.Model.IsoElement.DeepClone() -> AgriSharp.IsoXml.Model.IsoElement!
+AgriSharp.IsoXml.Model.IsoElement.ElementCode.get -> string!
 AgriSharp.IsoXml.Model.IsoElement.GetUnknownAttributes() -> System.Collections.Generic.IReadOnlyDictionary<System.Xml.Linq.XName!, string!>!
 AgriSharp.IsoXml.Model.IsoElement.GetUnknownElements() -> System.Collections.Generic.IReadOnlyList<System.Xml.Linq.XElement!>!
 AgriSharp.IsoXml.Model.IsoElement.Parent.get -> AgriSharp.IsoXml.Model.IsoElement?
