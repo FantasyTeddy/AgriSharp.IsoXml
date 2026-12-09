@@ -770,8 +770,11 @@ public sealed class TaskDataSetTests : IDisposable
 
         var ex = await Assert.ThrowsAsync<IsoXmlFormatException>(() => set.SaveAsync(Path.Combine(_root, "out"), cancellationToken: Ct));
 
-        // .NET 10 and earlier: the library's length check; .NET 11: the zip reader's own check.
-        Assert.StartsWith("'TLG00001.BIN' is ", ex.Message, StringComparison.Ordinal);
+        // Which check finds it depends on the runtime: the library's length check (.NET Framework, .NET 10.0.15 and
+        // earlier), the zip reader's own check (.NET 11.0.0), or the library's checksum check where the reader stops at
+        // the declared size (.NET 10.0.16). The save wraps each with its hint.
+        Assert.IsType<IsoXmlFormatException>(ex.InnerException);
+        Assert.StartsWith("'TLG00001.BIN' ", ex.Message, StringComparison.Ordinal);
         Assert.Contains("damaged", ex.Message, StringComparison.Ordinal);
         Assert.Contains("LoadOptions.Detach = true", ex.Message, StringComparison.Ordinal);
         Assert.False(Directory.Exists(Path.Combine(_root, "out")));
