@@ -263,7 +263,7 @@ public sealed partial class TaskDataSet
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or IsoXmlLimitExceededException)
         {
             var path = FindReferencedFile(name)?.RelativePath ?? name;
-            diagnostics.Add(Diagnostic.Create(IsoXmlDiagnostics.PointFileNotRead, new DiagnosticLocation(path), path, e.Message.TrimEnd('.')));
+            diagnostics.Add(Diagnostic.Create(IsoXmlDiagnostics.PointFileNotRead, FileLocation(path), path, e.Message.TrimEnd('.')));
             validation.Incomplete();
             return [];
         }
@@ -294,10 +294,10 @@ public sealed partial class TaskDataSet
     {
         var name = point.FileName + ".BIN";
         var file = FindReferencedFile(name)
-            ?? throw new IsoXmlFormatException($"The set does not contain the point file '{name}'.", new DiagnosticLocation(name));
+            ?? throw new IsoXmlFormatException($"The set does not contain the point file '{name}'.", FileLocation(name));
         if (!file.IsAvailable)
         {
-            throw new IsoXmlFormatException($"The point file '{file.RelativePath}' cannot be read: {file.UnavailableReason}", new DiagnosticLocation(file.RelativePath));
+            throw new IsoXmlFormatException($"The point file '{file.RelativePath}' cannot be read: {file.UnavailableReason}", FileLocation(file.RelativePath));
         }
 
         ArraySegment<byte> content;
@@ -315,11 +315,11 @@ public sealed partial class TaskDataSet
         if (content.Count % size != 0)
         {
             diagnostics.Add(Diagnostic.Create(
-                IsoXmlDiagnostics.PointFileTruncated, new DiagnosticLocation(file.RelativePath), file.RelativePath, content.Count, size, content.Count % size));
+                IsoXmlDiagnostics.PointFileTruncated, FileLocation(file.RelativePath), file.RelativePath, content.Count, size, content.Count % size));
         }
 
         var points = PointFileFormat.Decode(content.AsSpan(), fields, template);
-        ReportValuesOutOfRange(file.RelativePath, points, offset, fields, diagnostics);
+        ReportValuesOutOfRange(file.RelativePath, FileLocation(file.RelativePath), points, offset, fields, diagnostics);
         return points;
     }
 
@@ -448,7 +448,8 @@ public sealed partial class TaskDataSet
     };
 
     /// <summary>Reports, once per value, the points of a file whose value is outside the schema's range.</summary>
-    private static void ReportValuesOutOfRange(string path, List<PointRecord> points, int offset, PointFileFields fields, List<Diagnostic> diagnostics)
+    private static void ReportValuesOutOfRange(
+        string path, DiagnosticLocation location, List<PointRecord> points, int offset, PointFileFields fields, List<Diagnostic> diagnostics)
     {
         foreach (var (field, _, _) in PointFileFormat.Layout)
         {
@@ -462,7 +463,7 @@ public sealed partial class TaskDataSet
             {
                 diagnostics.Add(Diagnostic.Create(
                     IsoXmlDiagnostics.PointFileValueOutOfRange,
-                    new DiagnosticLocation(path),
+                    location,
                     path,
                     outside.Count,
                     field,

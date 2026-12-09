@@ -60,10 +60,11 @@ from 0. The root has no position:
 | An external file, e.g. `PFD00001.XML` | `XFC/PFD[2]/PLN[0]`: `XFC` is the root of an external file; `PFD[2]` is the third partfield in that file, not the third in `set.TaskData.Partfields` |
 | `LINKLIST.XML` | `ISO11783LinkList/LGP[0]/LNK[2]` |
 
-For an element, `FilePath` names its XML file as loading found it in the source: e.g. `TASKDATA/TASKDATA.XML` and
-`TASKDATA/PFD00001.XML` for a zip that holds the set in a folder, or the name of a single XML file such as `Field1.xml`;
-`TASKDATA.XML` for a set built in code. Saving names the files as they are named next to `TASKDATA.XML`, e.g.
-`PFD00001.XML`, also when it writes them into a folder of the source.
+`FilePath` names a file, for an element its XML file, in the folder of `TASKDATA.XML` in the source, as loading names
+it: e.g. `TASKDATA/TASKDATA.XML`, `TASKDATA/PFD00001.XML` and `TASKDATA/GRD00001.BIN` for a zip that holds the set in a
+folder, or the name of a single XML file such as `Field1.xml`; `TASKDATA.XML` and the names next to it for a set built
+in code. Saving names the files as they are named next to `TASKDATA.XML`, e.g. `PFD00001.XML`, also when it writes them
+into a folder of the source.
 
 Every operation of a set locates an element this way: loading, validating, saving, converting and reading point files,
 regions, grids and TimeLogs. `IsoDevice.GetElementTree()` has no set to ask, so for a device from an external file its

@@ -573,6 +573,9 @@ public sealed partial class TaskDataSet
 
     /// <summary>The folder of <see cref="TaskDataPath"/>, with a trailing <c>/</c>, or empty: where its external files are.</summary>
     private string TaskDataFolder => FolderOf(TaskDataPath);
+
+    /// <summary>A file of the set, located as loading names it: in the folder of <see cref="TaskDataPath"/>.</summary>
+    private DiagnosticLocation FileLocation(string relativePath) => new(TaskDataFolder + relativePath);
 }
 
 /// <summary>

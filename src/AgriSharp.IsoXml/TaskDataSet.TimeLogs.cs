@@ -5,7 +5,6 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using AgriSharp.IsoXml.Diagnostics;
 using AgriSharp.IsoXml.Internal;
 using AgriSharp.IsoXml.Model;
 using AgriSharp.IsoXml.TimeLogs;
@@ -59,7 +58,7 @@ public sealed partial class TaskDataSet
         var headerFile = TimeLogFile(timeLog.FileName + ".XML");
         var binaryName = timeLog.FileName + ".BIN";
         var binary = TimeLogFile(binaryName);
-        var binaryPath = binary.RelativePath;
+        var binaryPath = TaskDataFolder + binary.RelativePath;
         var binaryLength = Describe(binary).Length;
         ArraySegment<byte> content;
         var stream = await OpenContentAsync(headerFile, session: null, budget: null, cancellationToken).ConfigureAwait(false);
@@ -72,7 +71,7 @@ public sealed partial class TaskDataSet
             await stream.DisposeAsync().ConfigureAwait(false);
         }
 
-        var (header, diagnostics) = TimeLogHeaderParser.Parse(content, headerFile.RelativePath);
+        var (header, diagnostics) = TimeLogHeaderParser.Parse(content, TaskDataFolder + headerFile.RelativePath);
         return new TimeLogReader(
             timeLog.FileName,
             header,
@@ -168,9 +167,9 @@ public sealed partial class TaskDataSet
     private SetFile TimeLogFile(string name)
     {
         var file = FindReferencedFile(name)
-            ?? throw new IsoXmlFormatException($"The set does not contain the TimeLog file '{name}'.", new DiagnosticLocation(name));
+            ?? throw new IsoXmlFormatException($"The set does not contain the TimeLog file '{name}'.", FileLocation(name));
         return file.IsAvailable
             ? file
-            : throw new IsoXmlFormatException($"The TimeLog file '{file.RelativePath}' cannot be read: {file.UnavailableReason}", new DiagnosticLocation(file.RelativePath));
+            : throw new IsoXmlFormatException($"The TimeLog file '{file.RelativePath}' cannot be read: {file.UnavailableReason}", FileLocation(file.RelativePath));
     }
 }

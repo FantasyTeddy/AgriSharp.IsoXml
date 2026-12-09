@@ -537,7 +537,7 @@ public sealed partial class TaskDataSet
                     sizeBudget.Restore(remainingBefore);
                     file.MarkUnavailable(ex.Message);
                     diagnostics.Add(Diagnostic.Create(
-                        IsoXmlDiagnostics.FileUnavailable, new DiagnosticLocation(file.RelativePath), file.RelativePath, ex.Message));
+                        IsoXmlDiagnostics.FileUnavailable, new DiagnosticLocation(file.SourcePath), file.RelativePath, ex.Message));
                 }
             }
         }

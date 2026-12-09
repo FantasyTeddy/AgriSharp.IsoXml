@@ -148,14 +148,14 @@ public sealed partial class TaskDataSet
     {
         foreach (var file in _placement.Files.Where(f => !f.IsReadable))
         {
-            plan.Refuse(null, new DiagnosticLocation(file.FileName), $"The external file '{file.FileName}'", ConversionRefusal.ExternalFileUnreadable);
+            plan.Refuse(null, FileLocation(file.FileName), $"The external file '{file.FileName}'", ConversionRefusal.ExternalFileUnreadable);
         }
 
         var removesLinkList = plan.Target < IsoVersion.V4 && (_linkList is not null || _linkListUnreadable is not null);
         if (removesLinkList)
         {
             var path = LinkListPath();
-            plan.Report(IsoXmlDiagnostics.RemovedByConversion, new DiagnosticLocation(path), $"The link list '{path}'", (int)plan.Target);
+            plan.Report(IsoXmlDiagnostics.RemovedByConversion, FileLocation(path), $"The link list '{path}'", (int)plan.Target);
             plan.Add(() => LinkList = null);
         }
 

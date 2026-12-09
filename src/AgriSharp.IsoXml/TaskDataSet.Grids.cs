@@ -57,15 +57,15 @@ public sealed partial class TaskDataSet
         var expected = ExpectedFileSize(layout, grid);
         var name = grid.FileName + ".BIN";
         var file = FindReferencedFile(name)
-            ?? throw new IsoXmlFormatException($"The set does not contain the grid file '{name}'.", new DiagnosticLocation(name));
+            ?? throw new IsoXmlFormatException($"The set does not contain the grid file '{name}'.", FileLocation(name));
         if (!file.IsAvailable)
         {
-            throw new IsoXmlFormatException($"The grid file '{file.RelativePath}' cannot be read: {file.UnavailableReason}", new DiagnosticLocation(file.RelativePath));
+            throw new IsoXmlFormatException($"The grid file '{file.RelativePath}' cannot be read: {file.UnavailableReason}", FileLocation(file.RelativePath));
         }
 
         if (file.Length is { } known && known < expected)
         {
-            throw WrongSize(file.RelativePath, known, layout, expected);
+            throw WrongSize(file.RelativePath, FileLocation(file.RelativePath), known, layout, expected);
         }
 
         ArraySegment<byte> content;
@@ -81,14 +81,14 @@ public sealed partial class TaskDataSet
 
         if (content.Count < expected)
         {
-            throw WrongSize(file.RelativePath, content.Count, layout, expected);
+            throw WrongSize(file.RelativePath, FileLocation(file.RelativePath), content.Count, layout, expected);
         }
 
         if (content.Count > expected)
         {
             diagnostics.Add(Diagnostic.Create(
                 IsoXmlDiagnostics.GridFileTooLong,
-                new DiagnosticLocation(file.RelativePath),
+                FileLocation(file.RelativePath),
                 file.RelativePath,
                 content.Count,
                 layout.Rows,
@@ -231,7 +231,7 @@ public sealed partial class TaskDataSet
         return (layout, new byte[ExpectedFileSize(layout, grid)]);
     }
 
-    private static IsoXmlFormatException WrongSize(string path, long size, GridLayout layout, int expected) =>
+    private static IsoXmlFormatException WrongSize(string path, DiagnosticLocation location, long size, GridLayout layout, int expected) =>
         new(
             string.Format(
                 CultureInfo.InvariantCulture,
@@ -242,7 +242,7 @@ public sealed partial class TaskDataSet
                 layout.Columns,
                 layout.CellSize,
                 expected),
-            new DiagnosticLocation(path));
+            location);
 
     /// <summary>Checks that a grid's file can be written without touching a file that belongs to something else.</summary>
     private void CheckGridFileName(GridCells cells, string fileName)

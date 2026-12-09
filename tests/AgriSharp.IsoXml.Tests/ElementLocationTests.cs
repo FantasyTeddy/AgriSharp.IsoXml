@@ -96,6 +96,54 @@ public sealed class ElementLocationTests
     }
 
     [Fact]
+    public async Task Every_operation_names_a_file_of_a_set_in_a_folder_as_loading_does()
+    {
+        var store = new MemoryTaskDataStore();
+        store.SetFile("TASKDATA/TASKDATA.XML", Encoding.UTF8.GetBytes(
+            Root + """<XFR A="FRM00001" B="1"/><TSK A="TSK1" G="1"><GRD A="47" B="8" C="0.0001" D="0.0002" E="3" F="2" G="GRD00001" H="6" I="1"/><TLG A="TLG00001" C="1"/></TSK>"""
+            + """<PFD A="PFD1" C="F" D="1"><PNT A="2" C="" D="" J="PNT00001"/></PFD></ISO11783_TaskData>"""));
+        store.SetFile("TASKDATA/FRM00001.XML", Encoding.UTF8.GetBytes("""<XFC><FRM A="FRM1" B="Farm"></XFC>"""));
+        store.SetFile("TASKDATA/PNT00001.BIN", new byte[24]);
+        var load = await TaskDataSet.LoadAsync(store, cancellationToken: Ct);
+        var set = load.TaskDataSet;
+        var task = set.TaskData.Tasks[0];
+
+        var validation = await set.ValidateAsync(cancellationToken: Ct);
+        var points = await set.ReadPointsAsync(set.TaskData.Partfields[0].Points, Ct);
+        var grid = await Assert.ThrowsAsync<IsoXmlFormatException>(() => set.ReadGridCellsAsync(task.Grids[0], Ct));
+        var timeLog = await Assert.ThrowsAsync<IsoXmlFormatException>(() => set.OpenTimeLogAsync(task.TimeLogs[0], Ct));
+
+        var unreadable = Assert.Single(load.Diagnostics, d => d.Descriptor == IsoXmlDiagnostics.ExternalFileUnreadable);
+        Assert.Equal("TASKDATA/FRM00001.XML", unreadable.Location.FilePath);
+        var validated = Assert.Single(validation.Diagnostics, d => d.Descriptor == IsoXmlDiagnostics.ExternalFileUnreadable);
+        Assert.Equal(unreadable.Location, validated.Location);
+        Assert.Equal("TASKDATA/PNT00001.BIN", Assert.Single(points.Diagnostics, d => d.Descriptor == IsoXmlDiagnostics.PointFileTruncated).Location.FilePath);
+        Assert.Equal("TASKDATA/GRD00001.BIN", grid.Location!.FilePath);
+        Assert.Equal("TASKDATA/TLG00001.XML", timeLog.Location!.FilePath);
+    }
+
+    [Fact]
+    public async Task A_timelog_header_and_a_grid_file_of_a_set_in_a_folder_are_named_with_the_folder()
+    {
+        var store = new MemoryTaskDataStore();
+        store.SetFile("TASKDATA/TASKDATA.XML", Encoding.UTF8.GetBytes(
+            Root + """<TSK A="TSK1" G="1"><GRD A="47" B="8" C="0.0001" D="0.0002" E="3" F="2" G="GRD00001" H="6" I="1"/><TLG A="TLG00001" C="1"/></TSK></ISO11783_TaskData>"""));
+        store.SetFile("TASKDATA/GRD00001.BIN", [0, 0]);
+        store.SetFile("TASKDATA/TLG00001.XML", Encoding.UTF8.GetBytes("<TIM"));
+        store.SetFile("TASKDATA/TLG00001.BIN", System.Array.Empty<byte>());
+        var set = (await TaskDataSet.LoadAsync(store, cancellationToken: Ct)).TaskDataSet;
+        var task = set.TaskData.Tasks[0];
+
+        var grid = await Assert.ThrowsAsync<IsoXmlFormatException>(() => set.ReadGridCellsAsync(task.Grids[0], Ct));
+        var header = await Assert.ThrowsAsync<IsoXmlFormatException>(() => set.OpenTimeLogAsync(task.TimeLogs[0], Ct));
+
+        Assert.Equal("TASKDATA/GRD00001.BIN", grid.Location!.FilePath);
+        Assert.StartsWith("The grid file 'GRD00001.BIN' has 2 bytes", grid.Message, System.StringComparison.Ordinal);
+        Assert.Equal("TASKDATA/TLG00001.XML", header.Location!.FilePath);
+        Assert.Contains("'TASKDATA/TLG00001.XML'", header.Message, System.StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_single_xml_file_keeps_its_name_in_later_operations()
     {
         var folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "isoxml-location-" + System.Guid.NewGuid().ToString("N"));

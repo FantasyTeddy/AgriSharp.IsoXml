@@ -121,7 +121,7 @@ public sealed partial class TaskDataSet
         foreach (var file in _files.Where(f => !f.IsAvailable))
         {
             diagnostics.Add(Diagnostic.Create(
-                IsoXmlDiagnostics.FileUnavailable, new DiagnosticLocation(file.RelativePath), file.RelativePath, file.UnavailableReason));
+                IsoXmlDiagnostics.FileUnavailable, FileLocation(file.RelativePath), file.RelativePath, file.UnavailableReason));
         }
 
         await SemanticRules.CheckAsync(
@@ -151,7 +151,7 @@ public sealed partial class TaskDataSet
             else if (file.UnreadableReason is { } reason)
             {
                 diagnostics.Add(Diagnostic.Create(
-                    IsoXmlDiagnostics.ExternalFileUnreadable, new DiagnosticLocation(file.FileName), file.FileName, reason.TrimEnd('.'), FileOutcome.Kept));
+                    IsoXmlDiagnostics.ExternalFileUnreadable, FileLocation(file.FileName), file.FileName, reason.TrimEnd('.'), FileOutcome.Kept));
             }
         }
     }
