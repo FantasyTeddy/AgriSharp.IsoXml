@@ -42,6 +42,9 @@ var set = (await TaskDataSet.LoadAsync(buffer)).TaskDataSet; // keep buffer as l
 
 A zip source reads the archive's directory again for each file. To read many files one by one, load with `Detach`.
 
+Only the library's .NET 10 build checks each zip entry against its stored checksum while reading it. The .NET Standard
+2.0 build, which .NET Framework and .NET 8 and 9 use, reads a damaged entry of the right size without noticing.
+
 ## Saving
 
 | Call | Writes |

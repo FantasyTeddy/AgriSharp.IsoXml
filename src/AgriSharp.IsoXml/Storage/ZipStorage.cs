@@ -12,8 +12,8 @@ namespace AgriSharp.IsoXml.Storage;
 /// Reads a task data set from a zip archive, either a file or a stream. A zip file is not kept open
 /// between operations. A stream must stay open, readable and seekable for as long as files of the set are
 /// read: by every save and every read of a TimeLog or other file, unless the set was loaded with
-/// <see cref="LoadOptions.Detach"/>. On .NET (not .NET Framework), entries are checked against their stored
-/// checksum while they are read.
+/// <see cref="LoadOptions.Detach"/>. Only the library's .NET 10 build checks entries against their stored checksum
+/// while they are read; the .NET Standard 2.0 build, which .NET Framework and .NET 8 and 9 use, does not.
 /// </summary>
 /// <remarks>
 /// Each call reads the archive's directory again, because the archive is not kept open. A save reads all files with one
