@@ -132,17 +132,8 @@ public sealed class TimeLogHeader
                 }
             }
 
-            // Schema: fractionDigits 9 for PTN.A and B. A created header was rounded to them; a read one may have more.
-            if (Position.Latitude.FixedValue is { } latitude && !TimeLogFormat.HasFractionDigits(latitude, 9))
-            {
-                return $"The fixed latitude {latitude.ToString(CultureInfo.InvariantCulture)} has more than the schema's nine fraction digits.";
-            }
-
-            if (Position.Longitude.FixedValue is { } longitude && !TimeLogFormat.HasFractionDigits(longitude, 9))
-            {
-                return $"The fixed longitude {longitude.ToString(CultureInfo.InvariantCulture)} has more than the schema's nine fraction digits.";
-            }
-
+            // A fixed latitude or longitude read with more than the schema's nine fraction digits is written rounded to
+            // them (FixedText), as a created header holds it.
             return PositionProblem(Position);
         }
     }
@@ -164,7 +155,8 @@ public sealed class TimeLogHeader
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <exception cref="InvalidOperationException">
     /// The header was read from a file and breaks the schema, e.g. a value definition without a valid DDI, a position
-    /// without the latitude, longitude or status, or a fixed latitude with more than nine fraction digits.
+    /// without the latitude, longitude or status. A fixed latitude or longitude read with more than nine fraction digits
+    /// is written rounded to nine, as the schema allows.
     /// </exception>
     public async Task WriteXmlAsync(Stream stream, CancellationToken cancellationToken = default)
     {

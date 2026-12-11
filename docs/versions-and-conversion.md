@@ -63,7 +63,8 @@ Converting to version 4 rounds coordinates read with more than 9 fraction digits
 
 In the task data and external XML files of a version-4 set, coordinates with more than 9 fraction digits are not
 reported: many exporters write them so. Loading, validation and saving keep them as read; a save with
-`SaveOptions.Normalize` rounds them to 9. A TimeLog header with such a fixed position cannot be written again.
+`SaveOptions.Normalize` rounds them to 9. A save copies TimeLog headers as they are; a header read from a file and
+written for a new TimeLog has its fixed latitude and longitude rounded to 9.
 
 A change made to many elements is reported once, at the first of them, with their number. What is refused is
 reported for each element.

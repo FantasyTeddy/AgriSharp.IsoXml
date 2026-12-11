@@ -65,13 +65,6 @@ internal static class TimeLogFormat
     public static double AsWritten(double value, int fractionDigits = 28) =>
         double.Parse(DecimalText(value, fractionDigits), NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture);
 
-    /// <summary>Whether a value has at most <paramref name="fractionDigits"/> fraction digits as the header writes it.</summary>
-    public static bool HasFractionDigits(double value, int fractionDigits)
-    {
-        var written = DecimalOf.Double(value);
-        return written == Math.Round(written, fractionDigits, MidpointRounding.AwayFromZero);
-    }
-
     /// <summary>Whether an altitude in millimetres fits the binary field: int32.</summary>
     public static bool IsAltitude(long millimetres) => millimetres is >= int.MinValue and <= int.MaxValue;
 

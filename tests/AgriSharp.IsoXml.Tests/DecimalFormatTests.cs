@@ -44,18 +44,6 @@ public sealed class DecimalFormatTests
     }
 
     [Theory]
-    [InlineData(0.0001, 4, true)]
-    [InlineData(47.123456789, 9, true)]
-    [InlineData(-8.987654321, 9, true)]
-    [InlineData(47.1234567891, 9, false)]
-    // 15 digits: 48.8887419639999; the cast of .NET 10 gave 48.888741964.
-    [InlineData(48.88874196399995, 9, false)]
-    public void Fraction_digits_are_counted_on_the_written_text(double value, int fractionDigits, bool expected)
-    {
-        Assert.Equal(expected, TimeLogFormat.HasFractionDigits(value, fractionDigits));
-    }
-
-    [Theory]
     [InlineData(47.123456789, 9, "47.123456789")]
     [InlineData(0.1, 28, "0.1")]
     [InlineData(1.5, 28, "1.5")]

@@ -549,7 +549,6 @@ public sealed class TimeLogWriterTests
     [InlineData("""<PTN A="" B=""/>""")]
     [InlineData("""<PTN A="" B="" D=""/><DLV A="43" B="" C="DET1"/>""")]
     [InlineData("""<PTN A="" B="" D=""/><DLV A="0043" B="" C="DVC1"/>""")]
-    [InlineData("""<PTN A="52.123456789012" B="" D=""/>""")]
     public async Task A_read_header_that_breaks_the_schema_is_not_written(string content)
     {
         var (set, header) = await ReadHeaderAsync($"""<TIM A="" D="4">{content}</TIM>""");
@@ -559,6 +558,22 @@ public sealed class TimeLogWriterTests
         _ = Assert.Throws<ArgumentException>(() => set.CreateTimeLog(set.TaskData.Tasks[0], header));
         _ = await Assert.ThrowsAsync<InvalidOperationException>(() => header.WriteXmlAsync(stream, Ct));
         Assert.Equal(0, stream.Length);
+    }
+
+    [Fact]
+    public async Task A_fixed_position_read_with_more_than_nine_fraction_digits_is_written_rounded()
+    {
+        var (set, header) = await ReadHeaderAsync("""<TIM A="" D="4"><PTN A="52.123456789512" B="-7.0000000004" D=""/></TIM>""");
+
+        await using (var log = set.CreateTimeLog(set.TaskData.Tasks[0], header))
+        {
+            _ = await log.CommitAsync(Ct);
+        }
+
+        using var stream = new MemoryStream();
+        await header.WriteXmlAsync(stream, Ct);
+        Assert.Contains("""<PTN A="52.12345679" B="-7" D="" />""", Encoding.UTF8.GetString(stream.ToArray()), StringComparison.Ordinal);
+        Assert.Equal(52.123456789512, header.Position.Latitude.FixedValue);
     }
 
     [Fact]
