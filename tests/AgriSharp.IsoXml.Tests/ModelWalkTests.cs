@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 using System.Threading.Tasks;
 using AgriSharp.IsoXml.Diagnostics;
 using AgriSharp.IsoXml.Model;
@@ -18,7 +17,7 @@ public sealed class ModelWalkTests
     public async Task Every_element_that_references_a_file_is_found_wherever_the_model_allows_it()
     {
         var set = new TaskDataSet(IsoVersion.V4, IsoDataTransferOrigin.Fmis);
-        Fill(set.TaskData, []);
+        TestModels.FillEveryChild(set.TaskData);
         var number = 0;
         var expected = set.TaskData.GetDescendantElements().OfType<IStatesFileLength>().Cast<IsoElement>().ToList();
         foreach (var element in expected)
@@ -50,31 +49,6 @@ public sealed class ModelWalkTests
         var reported = result.Diagnostics.Where(d => d.Descriptor == IsoXmlDiagnostics.ReferencedFileMissing).Select(d => d.Element);
         Assert.Equal(references.Select(Describe).OrderBy(s => s, StringComparer.Ordinal), reported.Select(Describe).OrderBy(s => s, StringComparer.Ordinal));
         Assert.Contains(expected, e => e is IsoPoint);
-    }
-
-    /// <summary>Adds one element of each child kind, recursively, without repeating a type on its own path.</summary>
-    private static void Fill(IsoElement element, HashSet<Type> path)
-    {
-        path.Add(element.GetType());
-        foreach (var property in element.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance))
-        {
-            if (property.PropertyType is not { IsGenericType: true } list || list.GetGenericTypeDefinition() != typeof(IsoList<>))
-            {
-                continue;
-            }
-
-            var childType = list.GetGenericArguments()[0];
-            if (path.Contains(childType))
-            {
-                continue;
-            }
-
-            var child = (IsoElement)Activator.CreateInstance(childType)!;
-            list.GetMethod("Add")!.Invoke(property.GetValue(element), [child]);
-            Fill(child, path);
-        }
-
-        path.Remove(element.GetType());
     }
 
     /// <summary>The element's path of codes, e.g. <c>PFD/GGP/GPN/PLN/LSG/PNT</c>.</summary>
