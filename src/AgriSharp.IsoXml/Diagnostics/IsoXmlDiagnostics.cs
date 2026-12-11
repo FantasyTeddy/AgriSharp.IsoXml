@@ -794,7 +794,8 @@ public static class IsoXmlDiagnostics
 
     /// <summary>
     /// ISOX5031: a binary point file cannot be read from storage, e.g. because it was removed or locked after loading,
-    /// access to it is denied, or it is larger than <see cref="LoadOptions.MaxSetSize"/> allows. Reported by
+    /// access to it is denied, it is larger than <see cref="LoadOptions.MaxSetSize"/> allows, or its zip entry is
+    /// damaged or does not match its stated size or checksum. Reported by
     /// <see cref="TaskDataSet.ValidateAsync"/>, which then does not check the points of the file and continues; reading
     /// the points throws instead. A file the set does not contain or cannot use is reported as
     /// <see cref="ReferencedFileMissing"/> or <see cref="FileUnavailable"/>.

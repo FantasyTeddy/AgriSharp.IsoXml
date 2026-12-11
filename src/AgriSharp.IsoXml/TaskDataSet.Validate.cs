@@ -54,7 +54,7 @@ public sealed partial class TaskDataSet
     /// polygons state agree with them (<see cref="IsoXmlDiagnostics.StatedAreaDiffers"/>,
     /// <see cref="IsoXmlDiagnostics.StatedAreaZero"/>). What reading the point files finds is reported as reading them
     /// reports it (e.g. <see cref="IsoXmlDiagnostics.PointFileTruncated"/>); a point file that cannot be read from
-    /// storage is reported (<see cref="IsoXmlDiagnostics.PointFileNotRead"/>), and validation continues. No other file
+    /// storage or is damaged is reported (<see cref="IsoXmlDiagnostics.PointFileNotRead"/>), and validation continues. No other file
     /// content is read: neither grid cells nor TimeLog records.
     /// </para>
     /// </remarks>

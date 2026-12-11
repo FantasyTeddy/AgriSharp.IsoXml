@@ -942,7 +942,7 @@ Arguments:
 
 **Point file not read**: Error, category Files, `IsoXmlDiagnostics.PointFileNotRead`
 
-A binary point file cannot be read from storage, e.g. because it was removed or locked after loading, access to it is denied, or it is larger than `LoadOptions.MaxSetSize` allows. Reported by `TaskDataSet.ValidateAsync`, which then does not check the points of the file and continues; reading the points throws instead. A file the set does not contain or cannot use is reported as `IsoXmlDiagnostics.ReferencedFileMissing` or `IsoXmlDiagnostics.FileUnavailable`.
+A binary point file cannot be read from storage, e.g. because it was removed or locked after loading, access to it is denied, it is larger than `LoadOptions.MaxSetSize` allows, or its zip entry is damaged or does not match its stated size or checksum. Reported by `TaskDataSet.ValidateAsync`, which then does not check the points of the file and continues; reading the points throws instead. A file the set does not contain or cannot use is reported as `IsoXmlDiagnostics.ReferencedFileMissing` or `IsoXmlDiagnostics.FileUnavailable`.
 
 Message: `The point file '{0}' cannot be read ({1}); its points are not checked`
 

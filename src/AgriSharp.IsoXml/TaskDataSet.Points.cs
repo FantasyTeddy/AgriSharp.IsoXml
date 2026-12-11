@@ -236,8 +236,8 @@ public sealed partial class TaskDataSet
 
     /// <summary>
     /// Reads a point's file for validation: a file the set lacks or cannot use is left to the diagnostics about the set's
-    /// files, one that cannot be read is reported (<see cref="IsoXmlDiagnostics.PointFileNotRead"/>); either gives no
-    /// points. A file that ends within a point or holds a position out of range leaves the positions incomplete.
+    /// files, one that cannot be read or is damaged is reported (<see cref="IsoXmlDiagnostics.PointFileNotRead"/>);
+    /// either gives no points. A file that ends within a point or holds a position out of range leaves the positions incomplete.
     /// </summary>
     private async Task<List<PointRecord>> DecodeForValidationAsync(
         IsoPoint point,
@@ -248,22 +248,22 @@ public sealed partial class TaskDataSet
         PointValidation validation,
         CancellationToken cancellationToken)
     {
-        var name = point.FileName + ".BIN";
+        if (FindReferencedFile(point.FileName + ".BIN") is not { IsAvailable: true } file)
+        {
+            validation.Incomplete();
+            return [];
+        }
+
         var reported = diagnostics.Count;
         List<PointRecord> points;
         try
         {
             points = await DecodePointFileAsync(point, fields, template, offset, diagnostics, cancellationToken).ConfigureAwait(false);
         }
-        catch (IsoXmlFormatException)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or IsoXmlLimitExceededException or IsoXmlFormatException)
         {
-            validation.Incomplete();
-            return [];
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or IsoXmlLimitExceededException)
-        {
-            var path = FindReferencedFile(name)?.RelativePath ?? name;
-            diagnostics.Add(Diagnostic.Create(IsoXmlDiagnostics.PointFileNotRead, FileLocation(path), path, e.Message.TrimEnd('.')));
+            // A format error here is in the content: a damaged zip entry, or a size or checksum that does not match.
+            diagnostics.Add(Diagnostic.Create(IsoXmlDiagnostics.PointFileNotRead, FileLocation(file.RelativePath), file.RelativePath, e.Message.TrimEnd('.')));
             validation.Incomplete();
             return [];
         }

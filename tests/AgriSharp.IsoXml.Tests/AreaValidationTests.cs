@@ -1,5 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+#if NET
+using System.IO.Compression;
+#endif
 using System.Linq;
 using System.Text;
 using System.Threading;
@@ -196,6 +200,55 @@ public sealed class AreaValidationTests
     }
 
     [Fact]
+    public async Task A_point_file_shorter_than_its_source_declares_is_reported_and_validation_continues()
+    {
+        var xml = Encoding.UTF8.GetBytes(Partfield(900000, """<PLN A="1"><LSG A="1"><PNT A="2" C="" D="" J="PNT00001"/></LSG></PLN>""", $"""<PLN A="1" C="1">{BoxRing}</PLN>"""));
+        var set = (await TaskDataSet.LoadAsync(new DeclaringSource(xml, BoxFile(), BoxFile().Length + 1), cancellationToken: Ct)).TaskDataSet;
+
+        var validation = await set.ValidateAsync(cancellationToken: Ct);
+
+        var diagnostic = Assert.Single(validation.Diagnostics, d => d.Descriptor == IsoXmlDiagnostics.PointFileNotRead);
+        Assert.Equal("PNT00001.BIN", diagnostic.Location.FilePath);
+        Assert.Contains("shorter than it declares", diagnostic.Message, StringComparison.Ordinal);
+        var compared = Assert.Single(validation.Diagnostics, d => d.Descriptor == IsoXmlDiagnostics.StatedAreaDiffers);
+        Assert.Equal("ISO11783_TaskData/PFD[0]/PLN[1]", compared.Location.ElementPath);
+    }
+
+#if NET
+    // Only .NET checks the checksum of a zip entry.
+    [Fact]
+    public async Task A_damaged_point_file_in_a_zip_is_reported_and_validation_continues()
+    {
+        var xml = Partfield(900000, """<PLN A="1"><LSG A="1"><PNT A="2" C="" D="" J="PNT00001"/></LSG></PLN>""", $"""<PLN A="1" C="1">{BoxRing}</PLN>""");
+        var points = BoxFile();
+        using var buffer = new MemoryStream();
+        using (var archive = new ZipArchive(buffer, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            foreach (var (name, content) in new[] { ("TASKDATA.XML", Encoding.UTF8.GetBytes(xml)), ("PNT00001.BIN", points) })
+            {
+                using var entry = archive.CreateEntry(name, CompressionLevel.NoCompression).Open();
+                entry.Write(content, 0, content.Length);
+            }
+        }
+
+        // The entry is stored, so its bytes are in the zip as they are: changing one breaks its checksum.
+        var zip = buffer.ToArray();
+        var start = Enumerable.Range(0, zip.Length - points.Length).Single(i => zip.Skip(i).Take(points.Length).SequenceEqual(points));
+        zip[start] ^= 0xFF;
+        var set = (await TaskDataSet.LoadAsync(new MemoryStream(zip), cancellationToken: Ct)).TaskDataSet;
+
+        var validation = await set.ValidateAsync(cancellationToken: Ct);
+
+        var diagnostic = Assert.Single(validation.Diagnostics, d => d.Descriptor == IsoXmlDiagnostics.PointFileNotRead);
+        Assert.Equal("PNT00001.BIN", diagnostic.Location.FilePath);
+        Assert.Contains("checksum", diagnostic.Message, StringComparison.Ordinal);
+        var compared = Assert.Single(validation.Diagnostics, d => d.Descriptor == IsoXmlDiagnostics.StatedAreaDiffers);
+        Assert.Equal("ISO11783_TaskData/PFD[0]/PLN[1]", compared.Location.ElementPath);
+        await Assert.ThrowsAsync<IsoXmlFormatException>(() => set.ReadPointsAsync(set.TaskData.Partfields[0].Polygons[0].LineStrings[0].Points, Ct));
+    }
+#endif
+
+    [Fact]
     public async Task A_point_file_that_cannot_be_read_from_storage_is_reported_and_validation_continues()
     {
         var folder = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "isoxml-area-" + Guid.NewGuid().ToString("N")));
@@ -299,5 +352,15 @@ public sealed class AreaValidationTests
         }
 
         return (await TaskDataSet.LoadAsync(store, cancellationToken: Ct)).TaskDataSet;
+    }
+
+    /// <summary>A source of TASKDATA.XML and PNT00001.BIN that declares the point file's length as given.</summary>
+    private sealed class DeclaringSource(byte[] taskData, byte[] points, long declaredLength) : ITaskDataSource
+    {
+        public ValueTask<IReadOnlyList<TaskDataFile>> ListFilesAsync(CancellationToken cancellationToken = default) =>
+            new([new TaskDataFile("TASKDATA.XML", taskData.Length), new TaskDataFile("PNT00001.BIN", declaredLength)]);
+
+        public ValueTask<Stream> OpenReadAsync(string path, CancellationToken cancellationToken = default) =>
+            new(new MemoryStream(path == "TASKDATA.XML" ? taskData : points));
     }
 }
