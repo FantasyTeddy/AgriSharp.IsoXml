@@ -20,10 +20,10 @@ internal interface IStructureReporter
     bool IsWriting { get; }
 
     /// <summary>
-    /// Whether a decimal attribute is written as its typed value, rounded to its fraction digits, so that it is checked
-    /// rounded: not when it is read, nor when it is written as it was read.
+    /// Whether an attribute is written as its typed value (a decimal rounded to its fraction digits), so that it is
+    /// checked and named that way: not when it is read, nor when it is written as it was read.
     /// </summary>
-    bool WritesRounded(IsoElement element, string attribute);
+    bool WritesTypedValue(IsoElement element, string attribute);
 
     void Report(IsoElement element, DiagnosticDescriptor descriptor, params object?[] args);
 }
@@ -47,7 +47,7 @@ internal static class StructureCheck
     /// <summary>The range check of a decimal, which is checked as it is written: rounded to its fraction digits, if it is.</summary>
     public static void Range(IStructureReporter report, IsoElement e, string attribute, double value, double min, double max, int fractionDigits)
     {
-        if ((value < min || value > max) && report.WritesRounded(e, attribute))
+        if ((value < min || value > max) && report.WritesTypedValue(e, attribute))
         {
             value = double.Parse(ValueFormat.Format(value, fractionDigits), NumberStyles.Float, CultureInfo.InvariantCulture);
         }

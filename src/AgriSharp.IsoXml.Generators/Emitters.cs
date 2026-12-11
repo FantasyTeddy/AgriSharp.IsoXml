@@ -515,10 +515,12 @@ internal static class ElementEmitter
                 : null;
             if (isEnum)
             {
-                // An undefined value is reported as such, once: reading reports it where it parses it.
+                // An undefined value is reported as such, once: reading reports it where it parses it. Writing names it
+                // as it is written, which is the text that was read where it is written so.
                 c.Open("if (!global::" + a.Converter + ".IsDefined(" + v + "))");
                 c.Open("if (report.IsWriting)");
-                c.Line("report.Report(this, global::AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.UndefinedEnumValue, global::" + a.Converter + ".Format(" + v + "), \"" + Named(e, a) + "\");");
+                c.Line("var text = report.WritesTypedValue(this, \"" + a.XmlName + "\") ? global::" + a.Converter + ".Format(" + v + ") : GetRawValue(\"" + a.XmlName + "\");");
+                c.Line("report.Report(this, global::AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.UndefinedEnumValue, text, \"" + Named(e, a) + "\");");
                 c.Close();
                 c.Close();
                 if (range is not null)

@@ -131,10 +131,16 @@ internal static class TaskDataXml
     /// </summary>
     public static IReadOnlyList<Diagnostic> Check(IsoElement root, XmlWriteOptions options) => Write(root, Stream.Null, options);
 
+    /// <summary>
+    /// Writes task data as a string, with the diagnostics a save reports for it: those of writing it, and those of the
+    /// references and the links within devices, as <see cref="ModelReferences.Check"/> adds them.
+    /// </summary>
     public static string WriteToString(IsoTaskData root, XmlWriteOptions? options, out IReadOnlyList<Diagnostic> diagnostics)
     {
         using var stream = new MemoryStream();
-        diagnostics = Write(root, stream, options);
+        var written = new List<Diagnostic>(Write(root, stream, options));
+        ModelReferences.Check(root, written, options?.FilePath, options?.Placement, other: null, preserve: !(options?.Normalize ?? false));
+        diagnostics = written;
         return Encoding.UTF8.GetString(stream.ToArray());
     }
 

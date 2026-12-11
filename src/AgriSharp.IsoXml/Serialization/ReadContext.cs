@@ -36,7 +36,7 @@ internal sealed class ReadContext(string? filePath, IsoVersion version = IsoVers
 
     public bool IsWriting => false;
 
-    public bool WritesRounded(IsoElement element, string attribute) => false;
+    public bool WritesTypedValue(IsoElement element, string attribute) => false;
 
     // The checks of an element run before it is left, so the current position is the element's.
     void IStructureReporter.Report(IsoElement element, DiagnosticDescriptor descriptor, params object?[] args) => Report(descriptor, args);

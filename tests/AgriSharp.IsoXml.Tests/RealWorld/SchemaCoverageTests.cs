@@ -17,8 +17,10 @@ namespace AgriSharp.IsoXml.Tests.RealWorld;
 /// attribute exists there with the same required status per version and since the typed version; every value of a typed
 /// integer enumeration is a value of each version that defines values, since the typed version and, for a value
 /// typed as removed, only up to its last version (values listed as reserved count as typed); every range, string
-/// length and pattern the schemas give is typed for the structural checks, and so is every child count their content
-/// models enforce; and every element and attribute the schemas define is typed or listed in <c>schema-not-typed.txt</c>.
+/// length and pattern the schemas give is typed for the structural checks, and so are every decimal's fraction digits,
+/// the version since which an attribute may be empty, the child kinds each content model lists (both ways) and every
+/// child count it enforces; and every element and attribute the schemas define is typed or listed in
+/// <c>schema-not-typed.txt</c>.
 /// Not compared: attribute types (except whether a duration is signed), and the hexadecimal and ID patterns, which their
 /// types check.
 /// </summary>
@@ -60,7 +62,7 @@ public sealed class SchemaCoverageTests
                 problems.Add($"{code}: typed since {element.Since}, the schemas define it since {since}");
             }
 
-            CheckChildren(code, type, contentV3.TryGetValue(code, out var childrenV3) ? childrenV3 : null, contentV4.TryGetValue(code, out var childrenV4) ? childrenV4 : null, problems);
+            CheckChildren(code, type, since, contentV3.TryGetValue(code, out var childrenV3) ? childrenV3 : null, contentV4.TryGetValue(code, out var childrenV4) ? childrenV4 : null, problems);
 
             var attributes = type.GetProperties(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)
                 .Select(p => (Property: p, Attr: p.GetCustomAttribute<IsoAttrAttribute>()))
@@ -195,7 +197,9 @@ public sealed class SchemaCoverageTests
                         Facet(a, "minInclusive"),
                         Facet(a, "maxInclusive"),
                         int.Parse(Facet(a, "maxLength") ?? Facet(a, "length") ?? "0", CultureInfo.InvariantCulture),
-                        Facet(a, "pattern")),
+                        Facet(a, "pattern"),
+                        Facet(a, "fractionDigits") is { } digits ? int.Parse(digits, CultureInfo.InvariantCulture) : null,
+                        a.Descendants(Xs + "union").Any(u => ((string?)u.Attribute("memberTypes") ?? string.Empty).Split(' ').Contains("emptyString"))),
                     StringComparer.Ordinal);
                 var code = (string)element.Attribute("name")!;
                 if (result.ContainsKey(code))
@@ -258,9 +262,32 @@ public sealed class SchemaCoverageTests
         return (emptiable ? 0 : content.ChoiceMin * child.Min, content.ChoiceRepeats ? -1 : child.Max);
     }
 
+    /// <summary>
+    /// The child kinds the model types for an element against those each version's content model lists, both ways: a
+    /// kind is typed exactly when a version lists it, except that a kind whose element version 3 lacks may be typed for
+    /// a version 3 parent (writing and conversion leave it out by its element's version), and their counts.
+    /// </summary>
     private static void CheckChildren(
-        string code, Type type, SchemaContent? inV3, SchemaContent? inV4, List<string> problems)
+        string code, Type type, IsoVersion elementSince, SchemaContent? inV3, SchemaContent? inV4, List<string> problems)
     {
+        var typed = type.GetProperties(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)
+            .Where(p => p.GetCustomAttribute<IsoChildAttribute>() is not null)
+            .Select(p => p.PropertyType.GetGenericArguments()[0].GetCustomAttribute<IsoElementAttribute>()!)
+            .ToList();
+        foreach (var (version, content) in new[] { (IsoVersion.V3, inV3), (IsoVersion.V4, inV4) })
+        {
+            if (version < elementSince)
+            {
+                continue;
+            }
+
+            var listed = content?.Children.Select(c => c.Code).ToHashSet(StringComparer.Ordinal) ?? [];
+            problems.AddRange(listed.Where(c => typed.All(t => t.Code != c)).Select(c => $"{code}/{c}: {version} lists it as a child, the model does not type it"));
+            problems.AddRange(typed
+                .Where(t => !listed.Contains(t.Code) && !(version == IsoVersion.V3 && t.Since == IsoVersion.V4))
+                .Select(t => $"{code}/{t.Code}: typed as a child, {version} does not list it"));
+        }
+
         foreach (var property in type.GetProperties(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance))
         {
             if (property.GetCustomAttribute<IsoChildAttribute>() is not { } child)
@@ -297,7 +324,29 @@ public sealed class SchemaCoverageTests
         var name = $"{code}.{attr.Name}";
         var schema = inV4 ?? inV3;
         var type = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
-        if (schema is null || type == typeof(IsoId) || type.IsGenericType)
+        if (schema is null)
+        {
+            return;
+        }
+
+        // The empty string: allowed since the first version whose type is a union with it.
+        var emptySince = inV3 is { AllowsEmpty: true } ? IsoVersion.V3 : inV4 is { AllowsEmpty: true } ? IsoVersion.V4 : default;
+        if (attr.EmptySince != emptySince)
+        {
+            problems.Add($"{name}: typed as empty since {attr.EmptySince}, the schemas allow the empty string since {emptySince} (0: never)");
+        }
+
+        // A decimal's fraction digits are version 4's, or any where it gives none; a double has none.
+        if (type == typeof(double))
+        {
+            var digits = schema.BaseType == "xs:decimal" ? schema.FractionDigits ?? IsoAttrAttribute.AnyFractionDigits : -1;
+            if (attr.FractionDigits != digits)
+            {
+                problems.Add($"{name}: typed with FractionDigits {attr.FractionDigits}, the schema's {schema.BaseType} gives {digits} (-1: a double)");
+            }
+        }
+
+        if (type == typeof(IsoId) || type.IsGenericType)
         {
             return;
         }
@@ -350,7 +399,8 @@ public sealed class SchemaCoverageTests
             .Where(l => l.Length > 0),
         StringComparer.Ordinal);
 
-    private sealed record SchemaAttribute(bool Required, string? BaseType, List<long> Values, string? Min, string? Max, int MaxLength, string? Pattern);
+    private sealed record SchemaAttribute(
+        bool Required, string? BaseType, List<long> Values, string? Min, string? Max, int MaxLength, string? Pattern, int? FractionDigits, bool AllowsEmpty);
 
     /// <summary>An element's content model: whether the choice repeats, its minimum, and each child's occurrences.</summary>
     private sealed record SchemaContent(int ChoiceMin, bool ChoiceRepeats, List<(string Code, int Min, int Max)> Children);

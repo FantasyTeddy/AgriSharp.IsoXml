@@ -40,7 +40,7 @@ internal sealed class WriteContext(IsoVersion version, XmlWriteOptions options, 
 
     public bool Preserve => !Options.Normalize;
 
-    public bool WritesRounded(IsoElement element, string attribute) => ValueWriter.KeptRaw(element, attribute, Preserve) is null;
+    public bool WritesTypedValue(IsoElement element, string attribute) => ValueWriter.KeptRaw(element, attribute, Preserve) is null;
 
     public List<Diagnostic> Diagnostics { get; } = [];
 
