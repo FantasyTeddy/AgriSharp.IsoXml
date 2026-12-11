@@ -234,12 +234,12 @@ public sealed class TimeLogWriter : IAsyncDisposable
             var position = entry.Position ?? throw Invalid("The entry has no position, which the header logs.");
             if ((logged & TimeLogPositionFields.North) != 0)
             {
-                WriteInt32(buffer, ref at, Degrees(position.Latitude, 90, "latitude"));
+                WriteInt32(buffer, ref at, Degrees(position.Latitude, TimeLogFormat.IsLatitude(position.Latitude), 90, "latitude"));
             }
 
             if ((logged & TimeLogPositionFields.East) != 0)
             {
-                WriteInt32(buffer, ref at, Degrees(position.Longitude, 180, "longitude"));
+                WriteInt32(buffer, ref at, Degrees(position.Longitude, TimeLogFormat.IsLongitude(position.Longitude), 180, "longitude"));
             }
         }
 
@@ -327,8 +327,8 @@ public sealed class TimeLogWriter : IAsyncDisposable
 
     // Degrees are stored in units of 1e-7, rounded half away from zero as isoxml-go does; the standard does not say
     // whether to round or truncate.
-    private static int Degrees(double degrees, double limit, string name) =>
-        degrees >= -limit && degrees <= limit
+    private static int Degrees(double degrees, bool inRange, double limit, string name) =>
+        inRange
             ? (int)Math.Round(degrees * 1e7, MidpointRounding.AwayFromZero)
             : throw Invalid($"The {name} {Format(degrees)} is outside -{Format(limit)} to {Format(limit)}.");
 

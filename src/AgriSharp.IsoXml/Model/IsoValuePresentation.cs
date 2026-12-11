@@ -51,5 +51,5 @@ public sealed partial class IsoValuePresentation : IsoElement, IIsoIdentifiable
     /// (the schema requires at least 0.000000001).
     /// </returns>
     public double? GetDisplayValue(long raw) =>
-        HasOffset && HasScale && Scale > 0 ? ((double)raw + Offset) * Scale : null;
+        PresentedValue.Of(raw, HasOffset, Offset, HasScale, Scale);
 }
