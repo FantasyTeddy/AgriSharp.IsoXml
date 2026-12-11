@@ -141,6 +141,12 @@ with `DateTimeKind.Utc`.
 The file holds whole units. Times are truncated to whole milliseconds; latitude and longitude are rounded to 1e-7
 degrees, and the dilutions of precision to tenths.
 
+The standard sets no rule for the order of the times, but readers that follow isoxml-go, this library's included, skip a
+record whose time is on an earlier day than the previous record's, more than an hour earlier on the same day, or more
+than three days later, as damaged data. Writing such a record throws `ArgumentException` and writes nothing. Start a
+new TimeLog after a pause of more than three days, or when the clock was set back by more than an hour or to an earlier
+day.
+
 ## Writing to a stream
 
 For logs that should reach a file as they are written, e.g. on a task controller, use `TimeLogWriter` on a stream.

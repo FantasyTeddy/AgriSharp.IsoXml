@@ -502,6 +502,41 @@ public sealed class TimeLogWriterTests
         Assert.Equal(new DateTime(2159, 6, 5, 23, 59, 59, 999, DateTimeKind.Utc), late.GpsUtcTime);
     }
 
+    [Theory]
+    [InlineData(12 * 60, -1 * 24 * 60)] // a day earlier
+    [InlineData(30, -40)] // 40 minutes earlier, but on the day before
+    [InlineData(12 * 60, -60 - 1)] // more than an hour earlier, by a minute
+    [InlineData(12 * 60, 4 * 24 * 60)] // four days later
+    public async Task A_time_readers_would_skip_after_the_previous_one_is_refused(int firstMinute, int minutes)
+    {
+        var header = new TimeLogHeader([], Gnss);
+        using var stream = new MemoryStream();
+        await using var writer = new TimeLogWriter(stream, header, leaveOpen: true, bufferSize: 0);
+        var first = Day.AddMinutes(firstMinute);
+        await writer.WriteAsync(Entry(first), Ct);
+        var written = writer.BytesWritten;
+
+        var ex = Assert.Throws<ArgumentException>(() => { _ = writer.WriteAsync(Entry(first.AddMinutes(minutes)), Ct).AsTask(); });
+
+        Assert.Contains("Start a new TimeLog", ex.Message, StringComparison.Ordinal);
+        Assert.Equal(written, writer.BytesWritten);
+
+        // The next record still follows the first one.
+        await writer.WriteAsync(Entry(first.AddDays(3)), Ct);
+        Assert.True(writer.BytesWritten > written);
+    }
+
+    [Fact]
+    public async Task Times_readers_accept_after_the_previous_one_are_written_and_read_back()
+    {
+        var first = Day.AddHours(12);
+        DateTime[] times = [first, first, first.AddMinutes(-60), first.AddDays(3), first.AddDays(3).AddMinutes(-30), first.AddDays(6)];
+
+        var records = await RoundTripAsync(new TimeLogHeader([], Gnss), [.. times.Select(Entry)]);
+
+        Assert.Equal(times, records.Select(r => r.Time));
+    }
+
     [Fact]
     public async Task An_entry_refused_when_the_buffer_is_full_writes_nothing()
     {

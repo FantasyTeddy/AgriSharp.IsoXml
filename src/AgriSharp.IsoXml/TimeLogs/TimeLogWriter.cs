@@ -19,10 +19,12 @@ namespace AgriSharp.IsoXml.TimeLogs;
 /// power loss loses little. Disposing flushes too. A writer is not safe for use from several threads at once.
 /// </para>
 /// <para>
-/// Each record is written as given. The writer does not check the order of the times; the standard sets no rule, but
-/// readers that follow isoxml-go, as <see cref="TimeLogReader"/> does, skip a record whose time is more than an hour
-/// earlier than the previous one, on an earlier day or more than three days later as damaged data (see
-/// <see cref="TimeLogIssue.SkippedBytes"/>).
+/// Each record is written as given, except a time that readers would not accept after the previous record's. The
+/// standard sets no rule for the order of the times, but readers that follow isoxml-go, as <see cref="TimeLogReader"/>
+/// does, skip a record whose time is more than an hour earlier than the previous one, on an earlier day or more than
+/// three days later as damaged data (see <see cref="TimeLogIssue.SkippedBytes"/>); the writer refuses such a record, so
+/// that what it writes can be read back. Start a new TimeLog after a pause of more than three days, or when the clock was
+/// set back by more than an hour or to an earlier day. Only the records this writer wrote count as previous ones.
 /// </para>
 /// <para>
 /// A header read from a file can be used too, if it follows the schema, but only its first 256 value definitions can
@@ -41,6 +43,9 @@ public sealed class TimeLogWriter : IAsyncDisposable
     private readonly byte[] _buffer;
     private byte[]? _scratch;
     private int _length;
+    private bool _hasLast;
+    private int _lastMilliseconds;
+    private int _lastDays;
     private bool _faulted;
     private bool _disposed;
 
@@ -95,7 +100,9 @@ public sealed class TimeLogWriter : IAsyncDisposable
     /// The entry cannot be stored as it is: its time does not have <see cref="DateTimeKind.Unspecified"/> or is outside
     /// the file's range; it lacks a position field the header logs, or one is outside the field's range; its GPS time
     /// does not have <see cref="DateTimeKind.Utc"/>; it has more than 255 values, or a value of a definition that is not
-    /// part of the header or that a record cannot refer to (a header read from a file can define more than 256).
+    /// part of the header or that a record cannot refer to (a header read from a file can define more than 256); or its
+    /// time cannot follow the previous record's: it is on an earlier day, more than an hour earlier on the same day, or
+    /// more than three days later.
     /// </exception>
     /// <exception cref="ObjectDisposedException">The writer was disposed.</exception>
     /// <exception cref="InvalidOperationException">An earlier write to the stream failed (see <see cref="FlushAsync"/>).</exception>
@@ -109,12 +116,14 @@ public sealed class TimeLogWriter : IAsyncDisposable
             var end = Encode(entry, _buffer, _length);
             BytesWritten += end - _length;
             _length = end;
+            Remember(entry.Time);
             return default;
         }
 
         // The buffer is full: encode into scratch space, which checks the entry before anything is written.
         _scratch ??= new byte[MaxRecordSize];
         var size = Encode(entry, _scratch, 0);
+        Remember(entry.Time);
         return FlushThenAppendAsync(size, cancellationToken);
     }
 
@@ -186,6 +195,14 @@ public sealed class TimeLogWriter : IAsyncDisposable
         }
     }
 
+    /// <summary>Remembers the time of the record just written, as the reader compares the next one with it.</summary>
+    private void Remember(DateTime time)
+    {
+        _hasLast = true;
+        _lastMilliseconds = (int)TimeLogFormat.Milliseconds(time.TimeOfDay);
+        _lastDays = (int)TimeLogFormat.DaysOf(time);
+    }
+
     /// <summary>Encodes a record at <paramref name="start"/>; returns where it ends. Throws before anything counts if the entry cannot be stored.</summary>
     private int Encode(TimeLogEntry entry, byte[] buffer, int start)
     {
@@ -201,8 +218,17 @@ public sealed class TimeLogWriter : IAsyncDisposable
             throw Invalid($"The time {Format(time)} is outside the range of a TimeLog, 1980-01-01 to {Format(TimeLogFormat.TimeOf(TimeLogFormat.MaxDays, 0))} (end of day).");
         }
 
+        var milliseconds = (int)TimeLogFormat.Milliseconds(time.TimeOfDay);
+        if (_hasLast && !TimeLogFormat.CanFollow(milliseconds, (int)days, _lastMilliseconds, _lastDays))
+        {
+            throw Invalid(
+                $"The time {Format(time)} cannot follow the previous record's {Format(TimeLogFormat.TimeOf(_lastDays, _lastMilliseconds))}: readers "
+                + "skip a time on an earlier day, more than an hour earlier on the same day, or more than three days later as damaged data. "
+                + "Start a new TimeLog for it.");
+        }
+
         var at = start;
-        WriteInt32(buffer, ref at, (int)TimeLogFormat.Milliseconds(time.TimeOfDay));
+        WriteInt32(buffer, ref at, milliseconds);
         WriteUInt16(buffer, ref at, (ushort)days);
 
         var logged = Header.LoggedFields;

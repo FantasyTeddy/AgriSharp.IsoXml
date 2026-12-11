@@ -11,6 +11,19 @@ namespace AgriSharp.IsoXml.TimeLogs;
 /// </summary>
 internal static class TimeLogFormat
 {
+    private const int MaxEarlierMilliseconds = 3_600_000;
+    private const int MaxLaterDays = 3;
+
+    /// <summary>
+    /// Whether a record's time can follow the previous record's, as readers that follow isoxml-go (which states that it
+    /// reproduces IO-Tool) decide: on the same day at most an hour earlier, or up to three days later. A reader skips a
+    /// time that cannot as damaged data; the writer refuses it. Int32 arithmetic that wraps, as the reference decoders'
+    /// does.
+    /// </summary>
+    public static bool CanFollow(int milliseconds, int days, int lastMilliseconds, int lastDays) =>
+        days >= lastDays && days <= lastDays + MaxLaterDays
+        && (days != lastDays || milliseconds >= unchecked(lastMilliseconds - MaxEarlierMilliseconds));
+
     /// <summary>The size of a record's time.</summary>
     public const int TimeSize = 6;
 

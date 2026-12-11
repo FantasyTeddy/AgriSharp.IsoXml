@@ -20,9 +20,6 @@ namespace AgriSharp.IsoXml.TimeLogs;
 /// </remarks>
 internal sealed class TimeLogDecoder(Stream stream, TimeLogHeader header)
 {
-    private const int MaxEarlierMilliseconds = 3_600_000;
-    private const int MaxLaterDays = 3;
-
     // The largest record: the time, every position field, the count and 255 pairs. Records are decoded without
     // awaiting while that much is buffered, or the rest of the file.
     private const int MaxRecordSize = TimeLogFormat.TimeSize + 24 + 1 + (255 * TimeLogFormat.PairSize);
@@ -69,7 +66,7 @@ internal sealed class TimeLogDecoder(Stream stream, TimeLogHeader header)
 
             milliseconds = buffer.Int32(0);
             days = buffer.UInt16(4);
-            if (!_hasLast || IsPlausible(milliseconds, days, _lastMilliseconds, _lastDays))
+            if (!_hasLast || TimeLogFormat.CanFollow(milliseconds, days, _lastMilliseconds, _lastDays))
             {
                 break;
             }
@@ -158,11 +155,6 @@ internal sealed class TimeLogDecoder(Stream stream, TimeLogHeader header)
         IsDone = truncated;
         return true;
     }
-
-    // Int32 arithmetic that wraps, as the reference decoders' does.
-    private static bool IsPlausible(int milliseconds, int days, int lastMilliseconds, int lastDays) =>
-        days >= lastDays && days <= lastDays + MaxLaterDays
-        && (days != lastDays || milliseconds >= unchecked(lastMilliseconds - MaxEarlierMilliseconds));
 
     /// <summary>The position fields of one record, logged or fixed by the header.</summary>
     /// <remarks>One field per value rather than a copy of <see cref="FixedPositionValues"/> for each field read.</remarks>
