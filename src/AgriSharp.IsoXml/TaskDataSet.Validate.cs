@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using AgriSharp.IsoXml.Devices;
 using AgriSharp.IsoXml.Diagnostics;
 using AgriSharp.IsoXml.Model;
 using AgriSharp.IsoXml.Serialization;
@@ -109,14 +108,13 @@ public sealed partial class TaskDataSet
                 _linkList, new XmlWriteOptions(options.Normalize, DropUnknownContent: false, IsoVersion.V4, linkListPath)));
         }
 
-        ReferenceChecker.Check(
+        ModelReferences.Check(
             TaskData,
             diagnostics,
             TaskDataPath,
             snapshot,
             _linkList is null ? null : (_linkList, linkListPath),
             preserve: !options.Normalize);
-        DeviceElementTreeBuilder.Check(TaskData, element => ElementLocation.For(element, TaskDataPath, snapshot), diagnostics);
 
         ReportMissingFiles(diagnostics, TaskDataPath, snapshot);
         ReportLengthMismatches(diagnostics, TaskDataPath, snapshot);

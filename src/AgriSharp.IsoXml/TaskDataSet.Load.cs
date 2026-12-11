@@ -4,7 +4,6 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using AgriSharp.IsoXml.Devices;
 using AgriSharp.IsoXml.Diagnostics;
 using AgriSharp.IsoXml.Internal;
 using AgriSharp.IsoXml.Serialization;
@@ -222,13 +221,12 @@ public sealed partial class TaskDataSet
 
         // References are resolved once for the whole set, so that all its XML files take part.
         var snapshot = placement.Snapshot(folderOfTaskData);
-        ReferenceResolver.Resolve(
+        ModelReferences.Resolve(
             parsed.Root,
             diagnostics,
             taskDataFile.Path,
             snapshot,
             linkList is null ? null : (linkList, files.First(f => f.IsHidden).SourcePath));
-        DeviceElementTreeBuilder.Check(parsed.Root, element => ElementLocation.For(element, taskDataFile.Path, snapshot), diagnostics);
 
         // The link list was read already: detaching keeps those bytes instead of reading it again.
         var preloaded = linkListBytes is { } read ? (files.First(f => f.IsHidden), read) : ((SetFile, ArraySegment<byte>)?)null;

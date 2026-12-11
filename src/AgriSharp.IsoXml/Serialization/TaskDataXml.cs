@@ -40,7 +40,7 @@ internal static class TaskDataXml
     {
         var result = Parse(input, filePath);
         var diagnostics = new List<Diagnostic>(result.Diagnostics);
-        ReferenceResolver.Resolve(result.Root, diagnostics, filePath);
+        ModelReferences.Resolve(result.Root, diagnostics, filePath);
         return new XmlReadResult(result.Root, diagnostics);
     }
 
