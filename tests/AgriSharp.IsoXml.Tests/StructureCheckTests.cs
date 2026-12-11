@@ -242,6 +242,30 @@ public sealed class StructureCheckTests
     }
 
     [Fact]
+    public async Task A_decimal_kept_as_read_is_checked_as_read_by_loading_validation_and_saving()
+    {
+        var store = new MemoryTaskDataStore();
+        store.SetFile("TASKDATA.XML", Encoding.UTF8.GetBytes(Root(4) + Field("""<LSG A="1"><PNT A="2" C="90.0000000001" D="7.5"/>""" + Point(2) + "</LSG>") + "</ISO11783_TaskData>"));
+        const string message = "The value 90.0000000001 of IsoPoint.Latitude (PNT.C) is out of range; the schema allows -90 to 90";
+
+        var loaded = await TaskDataSet.LoadAsync(store, cancellationToken: Ct);
+        var validated = await loaded.TaskDataSet.ValidateAsync(cancellationToken: Ct);
+        var target = new MemoryTaskDataStore();
+        var saved = await loaded.TaskDataSet.SaveAsync(target, cancellationToken: Ct);
+        var normalizedTarget = new MemoryTaskDataStore();
+        var normalized = await loaded.TaskDataSet.SaveAsync(normalizedTarget, new SaveOptions { Normalize = true }, Ct);
+        var validatedNormalized = await loaded.TaskDataSet.ValidateAsync(new ValidationOptions { Normalize = true }, Ct);
+
+        Assert.Equal([message], Messages(loaded.Diagnostics, IsoXmlDiagnostics.ValueOutOfRange));
+        Assert.Equal([message], Messages(validated.Diagnostics, IsoXmlDiagnostics.ValueOutOfRange));
+        Assert.Equal([message], Messages(saved.Diagnostics, IsoXmlDiagnostics.ValueOutOfRange));
+        Assert.Contains("C=\"90.0000000001\"", Encoding.UTF8.GetString(target.GetFile("TASKDATA.XML")), StringComparison.Ordinal);
+        Assert.Empty(Messages(normalized.Diagnostics, IsoXmlDiagnostics.ValueOutOfRange));
+        Assert.Empty(Messages(validatedNormalized.Diagnostics, IsoXmlDiagnostics.ValueOutOfRange));
+        Assert.Contains("C=\"90\"", Encoding.UTF8.GetString(normalizedTarget.GetFile("TASKDATA.XML")), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void An_attribute_the_written_version_does_not_define_is_not_checked()
     {
         var root = TaskDataXml.Read(Root(4) + Field("""<LSG A="1">""" + Point(1) + Point(2) + "</LSG>") + "</ISO11783_TaskData>").Root;

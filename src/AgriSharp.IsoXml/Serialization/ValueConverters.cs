@@ -380,8 +380,7 @@ internal static class ValueWriter
         // A raw value exists only while the property still holds the value that was read (see IsoElement).
         // With no typed value it is an invalid value that must not be lost; otherwise it is an alternative
         // spelling of the typed value, used in Preserve mode.
-        var raw = e.GetRawValue(attribute);
-        var text = formatted is null ? raw : (context.Preserve && raw is not null ? raw : formatted);
+        var text = formatted is null ? e.GetRawValue(attribute) : KeptRaw(e, attribute, context.Preserve) ?? formatted;
         if (text is null)
         {
             if (required)
@@ -416,13 +415,18 @@ internal static class ValueWriter
         }
         else
         {
-            var raw = context.Preserve ? e.GetRawValue(attribute) : null;
-            text = raw ?? reference.Id!.Value.ToString();
+            text = KeptRaw(e, attribute, context.Preserve) ?? reference.Id!.Value.ToString();
         }
 
         writer.WriteAttributeString(attribute, text);
         return true;
     }
+
+    /// <summary>
+    /// The text read from the file that is written instead of the typed value's canonical text: in Preserve mode, while
+    /// the element keeps it (see IsoElement).
+    /// </summary>
+    public static string? KeptRaw(IsoElement e, string attribute, bool preserve) => preserve ? e.GetRawValue(attribute) : null;
 
     /// <summary>
     /// The text a resolved reference is written with, or <see langword="null"/> if its target has no ID. The spelling
@@ -431,7 +435,7 @@ internal static class ValueWriter
     /// </summary>
     public static string? ReferenceText(IsoElement owner, string attribute, IsoElement target, bool preserve)
     {
-        var raw = preserve ? owner.GetRawValue(attribute) : null;
+        var raw = KeptRaw(owner, attribute, preserve);
         return raw is not null && target.ReferenceId is { } targetId && IsoId.TryParse(raw, out var rawId) && rawId == targetId
             ? raw
             : target.FormatIdForReference(preserve);

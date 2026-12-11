@@ -155,7 +155,7 @@ Arguments:
 
 **Value out of range**: Error, category Structure, `IsoXmlDiagnostics.ValueOutOfRange`
 
-A number is outside the range the schema allows, e.g. a latitude of 95 or a colour of 255. Numbers are compared in the unit of the file (a duration in its seconds or milliseconds, a GPS date in days since 1980-01-01), which the message names; a decimal is checked on save as it is written, rounded to its fraction digits. The ranges of version 4 apply; where version 3 allows less, the values it does not define are reported as not defined in the version on save. Reported when loading, on every save and by `TaskDataSet.ValidateAsync`; the value is kept and written.
+A number is outside the range the schema allows, e.g. a latitude of 95 or a colour of 255. Numbers are compared in the unit of the file (a duration in its seconds or milliseconds, a GPS date in days since 1980-01-01), which the message names; a decimal is checked as it is written: rounded to its fraction digits, unless a save keeps the text that was read (without Normalize). The ranges of version 4 apply; where version 3 allows less, the values it does not define are reported as not defined in the version on save. Reported when loading, on every save and by `TaskDataSet.ValidateAsync`; the value is kept and written.
 
 Message: `The value {1} of {0} is out of range; the schema allows {2} to {3}{4}`
 

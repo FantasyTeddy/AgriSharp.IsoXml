@@ -15,9 +15,15 @@ internal interface IStructureReporter
 
     /// <summary>
     /// Whether the element is being written: then undefined enumeration values are reported (reading reports them where
-    /// it parses them), and decimals are checked as they are written, rounded to their fraction digits.
+    /// it parses them).
     /// </summary>
     bool IsWriting { get; }
+
+    /// <summary>
+    /// Whether a decimal attribute is written as its typed value, rounded to its fraction digits, so that it is checked
+    /// rounded: not when it is read, nor when it is written as it was read.
+    /// </summary>
+    bool WritesRounded(IsoElement element, string attribute);
 
     void Report(IsoElement element, DiagnosticDescriptor descriptor, params object?[] args);
 }
@@ -38,10 +44,10 @@ internal static class StructureCheck
         }
     }
 
-    /// <summary>The range check of a decimal, which when written is checked as written, rounded to its fraction digits.</summary>
+    /// <summary>The range check of a decimal, which is checked as it is written: rounded to its fraction digits, if it is.</summary>
     public static void Range(IStructureReporter report, IsoElement e, string attribute, double value, double min, double max, int fractionDigits)
     {
-        if ((value < min || value > max) && report.IsWriting)
+        if ((value < min || value > max) && report.WritesRounded(e, attribute))
         {
             value = double.Parse(ValueFormat.Format(value, fractionDigits), NumberStyles.Float, CultureInfo.InvariantCulture);
         }
