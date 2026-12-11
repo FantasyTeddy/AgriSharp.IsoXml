@@ -88,6 +88,20 @@ public sealed class ValidationTests
     }
 
     [Fact]
+    public async Task A_strict_save_that_fails_leaves_the_stated_file_length_as_it_was()
+    {
+        // The task references a customer the set does not have: an error, so a strict save refuses.
+        var (set, _) = await Load("""<AFE A="HANDBOOK.PDF" B="2" C="" D="1" F="05"/><TSK A="TSK1" C="CTR9" G="1"/>""", ("HANDBOOK.PDF", [1, 2, 3]));
+
+        await Assert.ThrowsAsync<IsoXmlDiagnosticsException>(() => set.SaveAsync(new MemoryTaskDataStore(), new SaveOptions { Strict = true }, Ct));
+        var result = await set.ValidateAsync(cancellationToken: Ct);
+
+        Assert.Equal(5u, set.TaskData.AttachedFiles[0].FileLength);
+        Assert.Equal("05", set.TaskData.AttachedFiles[0].GetRawValue("F"));
+        Assert.Contains(result.Diagnostics, d => d.Descriptor == IsoXmlDiagnostics.FileLengthMismatch);
+    }
+
+    [Fact]
     public async Task A_stated_file_length_the_schema_does_not_allow_is_reported_although_a_save_corrects_it()
     {
         var (set, _) = await Load("""<AFE A="HANDBOOK.PDF" B="2" C="" D="1" F="4294967295"/>""", ("HANDBOOK.PDF", [1, 2, 3]));

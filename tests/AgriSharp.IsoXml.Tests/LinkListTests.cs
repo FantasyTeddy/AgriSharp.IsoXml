@@ -345,6 +345,24 @@ public sealed class LinkListTests
         Assert.Equal(withId, Serialization.LinkTargets.LinkableCodes.OrderBy(c => c, StringComparer.Ordinal));
     }
 
+    [Fact]
+    public async Task A_strict_save_that_fails_keeps_the_link_list_length_in_step_with_its_file()
+    {
+        // The task references a customer the set does not have: an error, so a strict save refuses.
+        var length = Encoding.UTF8.GetByteCount(LinkList);
+        var taskData = Root
+            + $"""<AFE A="LINKLIST.XML" B="2" C="" D="1" F="{length}"/>"""
+            + """<PFD A="PFD1" C="North" D="1000"><PNT A="2" C="52.1" D="7.1" G="PNT1"/></PFD>"""
+            + """<XFR A="CTR00001" B="1"/><TSK A="TSK1" C="CTR9" G="1"/>"""
+            + "</ISO11783_TaskData>";
+        var set = (await TaskDataSet.LoadAsync(Store(taskData), cancellationToken: Ct)).TaskDataSet;
+        Assert.DoesNotContain((await set.ValidateAsync(cancellationToken: Ct)).Diagnostics, d => d.Descriptor == IsoXmlDiagnostics.FileLengthMismatch);
+
+        await Assert.ThrowsAsync<IsoXmlDiagnosticsException>(() => set.SaveAsync(new MemoryTaskDataStore(), new SaveOptions { Strict = true }, Ct));
+
+        Assert.DoesNotContain((await set.ValidateAsync(cancellationToken: Ct)).Diagnostics, d => d.Descriptor == IsoXmlDiagnostics.FileLengthMismatch);
+    }
+
     private static MemoryTaskDataStore Store(string taskData = TaskData, string linkList = LinkList, string linkListName = "LINKLIST.XML")
     {
         var store = new MemoryTaskDataStore();

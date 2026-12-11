@@ -429,7 +429,7 @@ public sealed partial class TaskDataSet
     private (SavePlan Plan, List<Diagnostic> Diagnostics) PrepareSave(SaveOptions options, bool xmlOnly, bool keepsUnavailable)
     {
         var linkListDiagnostics = PrepareLinkList(options, xmlOnly, keepsUnavailable);
-        CorrectStatedLengths();
+        var restoreStatedLengths = CorrectStatedLengths();
         var plan = new SavePlan();
         try
         {
@@ -445,6 +445,9 @@ public sealed partial class TaskDataSet
         }
         catch
         {
+            // A save refused by Strict, or failing while it is prepared, leaves the lengths the model states (so ISOX5014
+            // still reports a mismatch). One that fails later, while writing, leaves them corrected.
+            restoreStatedLengths();
             plan.Dispose();
             throw;
         }

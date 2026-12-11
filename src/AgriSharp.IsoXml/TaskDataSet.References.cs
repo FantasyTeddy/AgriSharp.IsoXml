@@ -139,16 +139,38 @@ public sealed partial class TaskDataSet
         }
     }
 
-    /// <summary>Sets each stated length to the actual length of its file, where it is known and can be stated.</summary>
-    private void CorrectStatedLengths()
+    /// <summary>
+    /// Sets each stated length to the actual length of its file, where it is known and can be stated. Returns a function
+    /// that undoes this, for a save that fails while it is prepared. The link list's length is kept: the save has
+    /// written the link list into its file already, and the length must match that.
+    /// </summary>
+    private Action CorrectStatedLengths()
     {
+        var undo = new List<Action>();
         foreach (var (reference, _, actual) in StatedLengths().ToList())
         {
             if (actual is { } length && length != reference.LengthOf!.FileLength && length <= MaxStatedLength)
             {
-                reference.LengthOf.FileLength = (uint)length;
+                var lengthOf = reference.LengthOf;
+                if (_linkList is not null && IsLinkListName(reference.FileName))
+                {
+                    lengthOf.FileLength = (uint)length;
+                    continue;
+                }
+
+                var stated = lengthOf.FileLength;
+                var raw = reference.Element.RememberRawValues();
+                lengthOf.FileLength = (uint)length;
+                undo.Add(() =>
+                {
+                    lengthOf.FileLength = stated;
+                    raw();
+                });
             }
         }
+
+        undo.Reverse();
+        return () => undo.ForEach(u => u());
     }
 
     /// <summary>The largest length the standard allows in a file length attribute.</summary>

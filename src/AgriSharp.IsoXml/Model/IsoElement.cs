@@ -335,6 +335,13 @@ public abstract class IsoElement
         _rawValues?.Remove(attribute);
     }
 
+    /// <summary>Returns a function that puts the raw values back as they are now, e.g. to undo a change of the model.</summary>
+    internal Action RememberRawValues()
+    {
+        var saved = _rawValues is null ? null : new Dictionary<string, string>(_rawValues, StringComparer.Ordinal);
+        return () => _rawValues = saved is null ? null : new Dictionary<string, string>(saved, StringComparer.Ordinal);
+    }
+
     internal IReadOnlyList<UnknownAttribute> UnknownAttributes => (IReadOnlyList<UnknownAttribute>?)_unknownAttributes ?? Array.Empty<UnknownAttribute>();
 
     internal void AddUnknownAttribute(UnknownAttribute attribute)
