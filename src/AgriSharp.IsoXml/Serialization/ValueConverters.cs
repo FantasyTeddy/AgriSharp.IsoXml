@@ -73,18 +73,6 @@ internal static class ValueReader
         return null;
     }
 
-    public static ulong? ReadUInt64(IsoElement e, string attribute, string text, ReadContext context)
-    {
-        if (ulong.TryParse(text, IntegerStyle, CultureInfo.InvariantCulture, out var value))
-        {
-            ReadContext.KeepRawIfDifferent(e, attribute, text, ValueFormat.Format(value));
-            return value;
-        }
-
-        context.ReportInvalid(e, attribute, text, "unsignedLong");
-        return null;
-    }
-
     public static IsoDdi? ReadDdi(IsoElement e, string attribute, string text, ReadContext context) =>
         IsoDdi.TryParse(text, out var value) ? Parsed(e, attribute, text, value, value.ToString()) : Invalid<IsoDdi>(e, attribute, text, context, "hexBinary (2 bytes)");
 
@@ -208,8 +196,6 @@ internal static class ValueFormat
     public static string Format(uint value) => value.ToString(CultureInfo.InvariantCulture);
 
     public static string Format(long value) => value.ToString(CultureInfo.InvariantCulture);
-
-    public static string Format(ulong value) => value.ToString(CultureInfo.InvariantCulture);
 
     public static string Format(IsoDdi value) => value.ToString();
 

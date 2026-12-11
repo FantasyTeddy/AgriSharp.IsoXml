@@ -19,7 +19,6 @@ internal enum AttrKind
     Int32,
     UInt32,
     Int64,
-    UInt64,
     Double,
     Id,
     Ref,

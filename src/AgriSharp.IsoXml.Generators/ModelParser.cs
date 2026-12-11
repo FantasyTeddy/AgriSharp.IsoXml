@@ -170,7 +170,6 @@ internal static class ModelParser
                 case SpecialType.System_Int32: kind = AttrKind.Int32; break;
                 case SpecialType.System_UInt32: kind = AttrKind.UInt32; break;
                 case SpecialType.System_Int64: kind = AttrKind.Int64; break;
-                case SpecialType.System_UInt64: kind = AttrKind.UInt64; break;
                 case SpecialType.System_Double: kind = AttrKind.Double; break;
                 default:
                     diagnostics.Add(Error("ISOXGEN003", $"Property '{property.Name}' has unsupported type '{propertyType}'.", property));
@@ -227,7 +226,7 @@ internal static class ModelParser
         var max = data.NamedArguments.FirstOrDefault(a => a.Key == "Max").Value.Value is double high ? high : double.NaN;
         var pattern = data.NamedArguments.FirstOrDefault(a => a.Key == "Pattern").Value.Value as string;
         var collapse = data.NamedArguments.FirstOrDefault(a => a.Key == "CollapseWhiteSpace").Value.Value is true;
-        var numeric = kind is AttrKind.Byte or AttrKind.UInt16 or AttrKind.Int32 or AttrKind.UInt32 or AttrKind.Int64 or AttrKind.UInt64
+        var numeric = kind is AttrKind.Byte or AttrKind.UInt16 or AttrKind.Int32 or AttrKind.UInt32 or AttrKind.Int64
             or AttrKind.Double or AttrKind.Enum or AttrKind.Duration or AttrKind.GpsDate;
         if ((!double.IsNaN(min) || !double.IsNaN(max)) && !numeric)
         {
@@ -339,7 +338,7 @@ internal static class ModelParser
                 || reservedNumbers.Distinct().Count() != reservedNumbers.Count
                 || reservedNumbers.Any(v => v < min || v > max || memberValues.Contains(v.ToString(CultureInfo.InvariantCulture)))))
         {
-            diagnostics.Add(Error("ISOXGEN012", $"Enum '{type.Name}': IsoReservedValues applies only to an enum that is not a flags enum, and lists distinct values without a member that the underlying type holds.", property));
+            diagnostics.Add(Error("ISOXGEN015", $"Enum '{type.Name}': IsoReservedValues applies only to an enum that is not a flags enum, and lists distinct values without a member that the underlying type holds.", property));
             return null;
         }
 

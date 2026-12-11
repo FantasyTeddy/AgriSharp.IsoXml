@@ -302,7 +302,7 @@ public abstract class IsoElement
     internal string AttributeName(string attribute) => DescribeAttribute(attribute) ?? ElementCode + "." + attribute;
 
     /// <summary>The name of a defined attribute (see <see cref="AttributeName"/>), or <see langword="null"/>.</summary>
-    internal virtual string? DescribeAttribute(string attribute) => null;
+    internal abstract string? DescribeAttribute(string attribute);
 
     /// <summary>Removes a child element from the list that holds it; whether it was a child.</summary>
     internal abstract bool RemoveChild(IsoElement child);
