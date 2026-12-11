@@ -142,10 +142,10 @@ internal static class TimeLogHeaderParser
         var culture = CultureInfo.InvariantCulture;
         switch (field)
         {
-            case TimeLogPositionFields.North when double.TryParse(text, Decimal, culture, out var north) && north is >= -90 and <= 90:
+            case TimeLogPositionFields.North when double.TryParse(text, Decimal, culture, out var north) && TimeLogFormat.IsLatitude(north):
                 values = values with { North = north };
                 return true;
-            case TimeLogPositionFields.East when double.TryParse(text, Decimal, culture, out var east) && east is >= -180 and <= 180:
+            case TimeLogPositionFields.East when double.TryParse(text, Decimal, culture, out var east) && TimeLogFormat.IsLongitude(east):
                 values = values with { East = east };
                 return true;
             case TimeLogPositionFields.Up when long.TryParse(text, Integer, culture, out var up):

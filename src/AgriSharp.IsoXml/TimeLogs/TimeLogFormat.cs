@@ -83,6 +83,12 @@ internal static class TimeLogFormat
 
     // The ranges below are the schema's (TimeLog V4-3 XSD, PTN attributes).
 
+    /// <summary>Whether a latitude is in the schema's range -90 to 90 degrees.</summary>
+    public static bool IsLatitude(double degrees) => degrees is >= -90 and <= 90;
+
+    /// <summary>Whether a longitude is in the schema's range -180 to 180 degrees.</summary>
+    public static bool IsLongitude(double degrees) => degrees is >= -180 and <= 180;
+
     /// <summary>Whether a position status is one of the schema's values 0 to 15.</summary>
     public static bool IsStatus(byte status) => status <= 15;
 

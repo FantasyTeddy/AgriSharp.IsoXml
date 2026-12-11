@@ -258,8 +258,8 @@ public sealed class TimeLogHeader
 
         return position switch
         {
-            { Latitude.FixedValue: { } latitude } when latitude is not (>= -90 and <= 90) => OutOfRange("latitude", latitude),
-            { Longitude.FixedValue: { } longitude } when longitude is not (>= -180 and <= 180) => OutOfRange("longitude", longitude),
+            { Latitude.FixedValue: { } latitude } when !TimeLogFormat.IsLatitude(latitude) => OutOfRange("latitude", latitude),
+            { Longitude.FixedValue: { } longitude } when !TimeLogFormat.IsLongitude(longitude) => OutOfRange("longitude", longitude),
             { PositionStatus.FixedValue: { } status } when !TimeLogFormat.IsStatus((byte)status) => OutOfRange("status", (byte)status),
             { Pdop.FixedValue: { } pdop } when !TimeLogFormat.IsDop(pdop) => OutOfRange("PDOP", pdop),
             { Hdop.FixedValue: { } hdop } when !TimeLogFormat.IsDop(hdop) => OutOfRange("HDOP", hdop),

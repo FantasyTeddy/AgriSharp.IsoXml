@@ -269,7 +269,7 @@ public sealed partial class TaskDataSet
         }
 
         if (diagnostics.Skip(reported).Any(d => d.Descriptor == IsoXmlDiagnostics.PointFileTruncated)
-            || points.Any(p => p.Latitude is < -90 or > 90 || p.Longitude is < -180 or > 180))
+            || points.Any(p => !IsInRange(p, PointFileFields.Latitude) || !IsInRange(p, PointFileFields.Longitude)))
         {
             validation.Incomplete();
         }
@@ -425,19 +425,28 @@ public sealed partial class TaskDataSet
     }
 
     /// <summary>Whether a stated value is in the schema's range.</summary>
-    private static bool IsInRange(PointRecord point, PointFileFields field) => field switch
+    private static bool IsInRange(PointRecord point, PointFileFields field)
     {
-        PointFileFields.Type => IsoPointTypeConverter.IsDefined(point.Type!.Value),
-        PointFileFields.Latitude => ValueFormat.IsFinite(point.Latitude) && point.Latitude is >= -90 and <= 90,
-        PointFileFields.Longitude => ValueFormat.IsFinite(point.Longitude) && point.Longitude is >= -180 and <= 180,
-        PointFileFields.Height => point.Height is >= -2147483647 and <= 2147483647,
-        PointFileFields.Colour => point.Colour is not 255,
-        PointFileFields.HorizontalAccuracy => point.HorizontalAccuracy is { } h && ValueFormat.IsFinite(h) && h is >= 0 and <= 65,
-        _ => point.VerticalAccuracy is { } v && ValueFormat.IsFinite(v) && v is >= 0 and <= 65,
-    };
+        if (field == PointFileFields.Type)
+        {
+            return IsoPointTypeConverter.IsDefined(point.Type!.Value);
+        }
 
-    /// <summary>The schema's range of a value.</summary>
-    private static (long Minimum, long Maximum) RangeOf(PointFileFields field) => field switch
+        double? value = field switch
+        {
+            PointFileFields.Latitude => point.Latitude,
+            PointFileFields.Longitude => point.Longitude,
+            PointFileFields.Height => point.Height,
+            PointFileFields.Colour => point.Colour,
+            PointFileFields.HorizontalAccuracy => point.HorizontalAccuracy,
+            _ => point.VerticalAccuracy,
+        };
+        var (minimum, maximum) = RangeOf(field);
+        return value is { } v && ValueFormat.IsFinite(v) && v >= minimum && v <= maximum;
+    }
+
+    /// <summary>The schema's range of a value; a test ties it to the point's attributes.</summary>
+    internal static (long Minimum, long Maximum) RangeOf(PointFileFields field) => field switch
     {
         PointFileFields.Type => (1, 11),
         PointFileFields.Latitude => (-90, 90),
