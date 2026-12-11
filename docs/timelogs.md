@@ -162,12 +162,15 @@ using (var xml = File.Create("TLG00001.XML"))
 A value definition names a DDI and a device element ID. `IsoDevice.GetElementTree()` builds a `DeviceElementTree`
 (namespace `AgriSharp.IsoXml.Devices`); `FindElement(id)` finds the element, and `FindProcessData(ddi)` the process
 data it references, with its value presentation. IDs are unique within the task data, not per device, so ask the
-tree of each device until one has the element:
+tree of each device until one has the element. A definition's DDI or element ID is `null` if the header does not give a
+valid one, so check both:
 
 ```csharp
 var trees = set.TaskData.Devices.Select(d => d.GetElementTree()).ToList();
-var element = trees.Select(t => t.FindElement(value.Definition.DeviceElementId!.Value)).FirstOrDefault(e => e is not null);
-var presentation = element?.FindProcessData(value.Definition.Ddi!.Value)?.ValuePresentation;
+var element = value.Definition.DeviceElementId is { } id
+    ? trees.Select(t => t.FindElement(id)).FirstOrDefault(e => e is not null)
+    : null;
+var presentation = value.Definition.Ddi is { } ddi ? element?.FindProcessData(ddi)?.ValuePresentation : null;
 double? shown = presentation?.GetDisplayValue(value.Value);   // (raw + Offset) × Scale
 ```
 

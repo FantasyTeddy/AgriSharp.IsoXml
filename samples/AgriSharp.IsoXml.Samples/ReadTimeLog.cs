@@ -78,8 +78,9 @@ public static class ReadTimeLog
             foreach (var value in record.Values)
             {
                 // The definition names the DDI and the device element; the element's process data says how to show it.
-                var element = device.FindElement(value.Definition.DeviceElementId!.Value);
-                var presentation = element?.FindProcessData(value.Definition.Ddi!.Value)?.ValuePresentation;
+                // Either is null if the header's is not valid.
+                var element = value.Definition.DeviceElementId is { } id ? device.FindElement(id) : null;
+                var presentation = value.Definition.Ddi is { } ddi ? element?.FindProcessData(ddi)?.ValuePresentation : null;
                 var shown = presentation?.GetDisplayValue(value.Value) is { } display
                     ? display.ToString("F" + presentation.NumberOfDecimals, CultureInfo.InvariantCulture) + " " + presentation.UnitDesignator
                     : value.Value.ToString(CultureInfo.InvariantCulture);

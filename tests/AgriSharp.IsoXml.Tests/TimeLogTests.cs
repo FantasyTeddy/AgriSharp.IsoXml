@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using AgriSharp.IsoXml.Devices;
 using AgriSharp.IsoXml.Geometry;
 using AgriSharp.IsoXml.Model;
 using AgriSharp.IsoXml.Storage;
@@ -576,6 +577,27 @@ public sealed class TimeLogTests
         Assert.Equal(8, Assert.Single(await ReadAsync(log)).Values[0].Value);
         Assert.True(log.HasErrors);
         _ = Assert.Throws<IsoXmlDiagnosticsException>(() => log.ThrowIfErrors());
+    }
+
+    [Fact]
+    public async Task Relating_a_value_as_timelogs_md_shows_it_skips_a_definition_without_element()
+    {
+        var log = await OpenAsync(
+            """<TIM A="2026-01-01T00:00:00" D="4"><PTN A="" B="" C="" D=""/><DLV A="0074" C=""/></TIM>""",
+            [.. Record(Day, [(0, 8)], 1, 2, 3, 4)]);
+        var value = Assert.Single(Assert.Single(await ReadAsync(log)).Values);
+        List<DeviceElementTree> trees = [new IsoDevice().GetElementTree()];
+
+        // As timelogs.md shows it.
+        var element = value.Definition.DeviceElementId is { } id
+            ? trees.Select(t => t.FindElement(id)).FirstOrDefault(e => e is not null)
+            : null;
+        var presentation = value.Definition.Ddi is { } ddi ? element?.FindProcessData(ddi)?.ValuePresentation : null;
+        double? shown = presentation?.GetDisplayValue(value.Value);
+
+        Assert.Null(value.Definition.DeviceElementId);
+        Assert.Null(shown);
+        Assert.Equal(8, value.Value);
     }
 
     [Fact]
