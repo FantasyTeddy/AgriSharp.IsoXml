@@ -45,6 +45,14 @@ var problems = result.Diagnostics.Where(d => d.Severity != DiagnosticSeverity.In
 The codes are grouped by category: `ISOX1xxx` structure, `ISOX2xxx` references, `ISOX3xxx` semantics, `ISOX5xxx`
 the files of a set, `ISOX6xxx` the DDI data dictionary, `ISOX7xxx` conversion.
 
+An error means the data violates the standard or could not be processed; a warning, a likely problem that does not
+make the data invalid; information, something worth knowing, such as preserved unknown content or a lossless change.
+Damaged binary files are graded by kind. A grid or point file that does not match the task data that describes it
+(too long, or ending within a point) is an error: such files are planned and written whole, so the file is corrupt
+(a grid file that is too short cannot be read at all). A TimeLog that ends within a record, or holds bytes that are
+skipped or not read, is only a warning: a task controller that loses power while logging can leave such a file, and
+the records before the damage, and after skipped bytes, are still read.
+
 `Descriptor.HelpLink` is the code's entry in [the catalog](diagnostics.md) at the version of the library the app
 uses, so an app can link a diagnostic to its explanation. A prerelease version links to the catalog on the main branch.
 
