@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Linq;
 using AgriSharp.IsoXml.Internal;
 
 namespace AgriSharp.IsoXml.TimeLogs;
@@ -46,6 +47,12 @@ internal static class TimeLogFormat
         ("H", TimeLogPositionFields.GpsUtcTime, 4),
         ("I", TimeLogPositionFields.GpsUtcDate, 2),
     ];
+
+    /// <summary>
+    /// The size of the largest record: the time, every position field, the count of values, and as many pairs as one
+    /// byte counts. Declared after <see cref="Layout"/>, which it is computed from.
+    /// </summary>
+    public static readonly int MaxRecordSize = TimeSize + Layout.Sum(f => f.Size) + 1 + (byte.MaxValue * PairSize);
 
     /// <summary>The largest number of days since 1980-01-01 a record's time can hold.</summary>
     public const int MaxDays = ushort.MaxValue;

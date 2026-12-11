@@ -20,10 +20,6 @@ namespace AgriSharp.IsoXml.TimeLogs;
 /// </remarks>
 internal sealed class TimeLogDecoder(Stream stream, TimeLogHeader header)
 {
-    // The largest record: the time, every position field, the count and 255 pairs. Records are decoded without
-    // awaiting while that much is buffered, or the rest of the file.
-    private const int MaxRecordSize = TimeLogFormat.TimeSize + 24 + 1 + (255 * TimeLogFormat.PairSize);
-
     private readonly Buffer _buffer = new(stream);
     private bool _hasLast;
     private int _lastMilliseconds;
@@ -38,7 +34,7 @@ internal sealed class TimeLogDecoder(Stream stream, TimeLogHeader header)
 
     /// <summary>Reads from the file until the largest possible record is buffered, or the rest of the file.</summary>
     public async ValueTask FillAsync(CancellationToken cancellationToken) =>
-        _ = await _buffer.EnsureAsync(MaxRecordSize, cancellationToken).ConfigureAwait(false);
+        _ = await _buffer.EnsureAsync(TimeLogFormat.MaxRecordSize, cancellationToken).ConfigureAwait(false);
 
     /// <summary>
     /// Decodes the next record from the buffer; <see langword="false"/> when the buffer needs <see cref="FillAsync"/>
@@ -48,7 +44,7 @@ internal sealed class TimeLogDecoder(Stream stream, TimeLogHeader header)
     {
         record = null;
         var buffer = _buffer;
-        if (IsDone || (buffer.Available < MaxRecordSize && !buffer.AtEnd))
+        if (IsDone || (buffer.Available < TimeLogFormat.MaxRecordSize && !buffer.AtEnd))
         {
             return false;
         }
@@ -73,7 +69,7 @@ internal sealed class TimeLogDecoder(Stream stream, TimeLogHeader header)
 
             buffer.Skip(1);
             _skipped++;
-            if (buffer.Available < MaxRecordSize && !buffer.AtEnd)
+            if (buffer.Available < TimeLogFormat.MaxRecordSize && !buffer.AtEnd)
             {
                 return false;
             }

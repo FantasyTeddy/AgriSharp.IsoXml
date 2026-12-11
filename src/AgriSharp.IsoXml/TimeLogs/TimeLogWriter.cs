@@ -33,9 +33,6 @@ namespace AgriSharp.IsoXml.TimeLogs;
 /// </remarks>
 public sealed class TimeLogWriter : IAsyncDisposable
 {
-    // The time, every position field, the count and the most values a header can define.
-    private const int MaxRecordSize = TimeLogFormat.TimeSize + 24 + 1 + (TimeLogHeader.MaxValueDefinitions * TimeLogFormat.PairSize);
-
     private const int DefaultBufferSize = 64 * 1024;
 
     private readonly Stream _stream;
@@ -77,7 +74,7 @@ public sealed class TimeLogWriter : IAsyncDisposable
         _stream = stream;
         Header = header;
         _leaveOpen = leaveOpen;
-        _buffer = new byte[Math.Max(bufferSize, MaxRecordSize)];
+        _buffer = new byte[Math.Max(bufferSize, TimeLogFormat.MaxRecordSize)];
     }
 
     /// <summary>The header of the TimeLog.</summary>
@@ -111,7 +108,7 @@ public sealed class TimeLogWriter : IAsyncDisposable
         Guard.NotNull(entry);
         ThrowIfUnusable();
         cancellationToken.ThrowIfCancellationRequested();
-        if (_buffer.Length - _length >= MaxRecordSize)
+        if (_buffer.Length - _length >= TimeLogFormat.MaxRecordSize)
         {
             var end = Encode(entry, _buffer, _length);
             BytesWritten += end - _length;
@@ -121,7 +118,7 @@ public sealed class TimeLogWriter : IAsyncDisposable
         }
 
         // The buffer is full: encode into scratch space, which checks the entry before anything is written.
-        _scratch ??= new byte[MaxRecordSize];
+        _scratch ??= new byte[TimeLogFormat.MaxRecordSize];
         var size = Encode(entry, _scratch, 0);
         Remember(entry.Time);
         return FlushThenAppendAsync(size, cancellationToken);
