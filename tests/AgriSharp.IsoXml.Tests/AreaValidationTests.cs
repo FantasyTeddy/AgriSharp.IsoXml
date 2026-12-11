@@ -321,6 +321,31 @@ public sealed class AreaValidationTests
         Assert.Empty(await AreaDiagnosticsAsync(set));
     }
 
+    // Validation computes a partfield's area from its polygons' rings itself; it must count the rings ReadRegionAsync reads.
+    [Theory]
+    [InlineData("""<PLN A="1">{box}{hole}</PLN>""")]
+    [InlineData("""<PLN A="1">{box}</PLN><PLN A="1">{far}{hole}</PLN>""")]
+    [InlineData("""<PLN A="1">{box}</PLN><PLN A="1">{hole}</PLN>""")]
+    [InlineData("""<PLN A="1">{box}</PLN><PLN A="3">{far}</PLN><PLN A="6">{far}</PLN>""")]
+    [InlineData("""<PLN A="1">{box}<LSG A="7">{farPoints}</LSG><LSG A="9">{farPoints}</LSG></PLN>""")]
+    [InlineData("""<PLN A="1"><LSG A="1"><PNT A="2" C="" D="" J="PNT00001"/></LSG>{hole}</PLN><PLN A="1">{far}</PLN>""")]
+    [InlineData("""<PLN A="1">{box}</PLN><LSG A="1">{farPoints}</LSG>""")]
+    [InlineData("""<PLN A="1">{box}</PLN><PLN A="1"><LSG A="7">{farPoints}</LSG></PLN>""")]
+    public async Task A_partfield_area_is_compared_with_the_area_of_the_region_read(string polygons)
+    {
+        const string farPoints =
+            """<PNT A="2" C="47.52" D="8.5"/><PNT A="2" C="47.52" D="8.52"/><PNT A="2" C="47.53" D="8.52"/><PNT A="2" C="47.53" D="8.5"/>""";
+        var xml = new StringBuilder(polygons).Replace("{box}", BoxRing).Replace("{hole}", HoleRing).Replace("{farPoints}", farPoints)
+            .Replace("{far}", $"<LSG A=\"1\">{farPoints}</LSG>").ToString();
+        var set = await LoadAsync(Partfield(1, xml), ("PNT00001.BIN", BoxFile()));
+        var partfield = Assert.Single(set.TaskData.Partfields);
+
+        var region = await set.ReadRegionAsync(partfield, Ct);
+        var computed = Assert.Single(await AreaDiagnosticsAsync(set), d => d.Element == partfield).Arguments[3];
+
+        Assert.Equal(Math.Round(GeoMeasure.Area(region)), computed);
+    }
+
     private static string Partfield(uint area, params string[] polygons) =>
         Root4 + $"""<PFD A="PFD1" C="F" D="{area}">{string.Concat(polygons)}</PFD></ISO11783_TaskData>""";
 
