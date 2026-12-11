@@ -294,7 +294,7 @@ var folder = used.Substring(0, used.LastIndexOf('/') + 1); // "" or e.g. "TASKDA
 
 | Option | Default | Limits |
 |---|---|---|
-| `LoadOptions.MaxXmlFileSize` | 512 MB | Each XML file. A larger `TASKDATA.XML` cannot be loaded; a larger external file is reported as unreadable (ISOX5016). |
+| `LoadOptions.MaxXmlFileSize` | 512 MB | Each XML file of the task data, including the link list (TimeLog headers count against `MaxSetSize`). A larger `TASKDATA.XML` cannot be loaded; a larger external file is reported as unreadable (ISOX5016), a larger link list too (ISOX5030). |
 | `LoadOptions.MaxSetSize` | 4 GB | Bytes read from the set's files in one operation: loading with `Detach`, a later save, and `Files.SetAsync` |
 
 Only bytes actually read count; sizes that a zip or custom source declares are not trusted. Exceeding a limit throws

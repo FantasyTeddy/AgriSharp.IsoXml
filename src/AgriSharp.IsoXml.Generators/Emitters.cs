@@ -483,7 +483,7 @@ internal static class ElementEmitter
                 continue;
             }
 
-            // An attribute the version does not define is reported as such, and not written.
+            // An attribute the version does not define is reported as such when it is written, and not range-checked.
             var since = a.Since > 3 ? "(int)report.Version >= " + Int(a.Since) + " && " : string.Empty;
             c.Open(a.NonNullable
                 ? "if (" + since + present + " && " + a.FieldName + " is var " + v + ")"

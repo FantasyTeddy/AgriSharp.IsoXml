@@ -194,7 +194,8 @@ type, rows, columns or treatment zone code, or the template zone's variables, ch
 ## Validation
 
 `ValidateAsync` checks each grid against the length of its file, without reading its cells: a file size that does
-not match the layout (ISOX3001) and an unusable treatment zone (ISOX3002, with a `GridZoneProblem` argument). A grid
-that passes can still be too large to read into memory.
+not match the layout (ISOX3001), an unusable treatment zone (ISOX3002, with a `GridZoneProblem` argument) and
+treatment zones of the task that share a code (ISOX2012). A grid that passes can still be too large to read into
+memory.
 
 See [ReadGrid.cs](../samples/AgriSharp.IsoXml.Samples/ReadGrid.cs) for a runnable prescription map.

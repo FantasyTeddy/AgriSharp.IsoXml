@@ -101,7 +101,7 @@ Arguments:
 
 **Not defined in this version**: Error, category Structure, `IsoXmlDiagnostics.NotDefinedInVersion`
 
-An element, attribute or value does not exist in the target version.
+An element, attribute or value does not exist in the target version. Reported on every save and by `TaskDataSet.ValidateAsync`, for the version the set is written in; loading does not report it, so a file can load with `LoadOptions.Strict` and then fail a strict save.
 
 Message: `{0} is not defined in ISOXML version {1} (introduced in version {2})`
 
@@ -115,7 +115,7 @@ Arguments:
 
 **Point without position**: Error, category Structure, `IsoXmlDiagnostics.PointWithoutPosition`
 
-A point has no readable position: its latitude or longitude is missing, invalid, or empty without a binary point file that holds it. Reported by `TaskDataSet.ReadPointsAsync`, which leaves the point out.
+A point has no readable position: its latitude or longitude is missing, invalid, or empty without a binary point file that holds it. Reported by `TaskDataSet.ReadPointsAsync` and `TaskDataSet.ReadRegionAsync`, which leave the point out, and by `TaskDataSet.ConvertAsync` and `TaskDataSet.PreviewConversionAsync` when converting to version 3, for point lists that name a binary point file. `TaskDataSet.ValidateAsync` reports the missing or invalid attribute itself.
 
 Message: `{0} has no readable {1} and is left out, with the points of its file if it names one`
 
@@ -128,7 +128,7 @@ Arguments:
 
 **Point file layout unknown**: Error, category Structure, `IsoXmlDiagnostics.PointFileLayoutUnknown`
 
-A point names a binary point file but writes no attribute empty, so what the file holds is unknown. Reported by `TaskDataSet.ReadPointsAsync`, which leaves the point and the points of its file out, and by `TaskDataSet.ValidateAsync` for the rings of polygons.
+A point names a binary point file but writes no attribute empty, so what the file holds is unknown. Reported by `TaskDataSet.ReadPointsAsync` and `TaskDataSet.ReadRegionAsync`, which leave the point and the points of its file out, by `TaskDataSet.ValidateAsync` for the rings of polygons, and by `TaskDataSet.ConvertAsync` and `TaskDataSet.PreviewConversionAsync` when converting to version 3, for point lists that name a binary point file.
 
 Message: `{0} names the point file '{1}' but writes no attribute empty, so what the file holds is unknown; the point and the points of its file are left out`
 
@@ -141,7 +141,7 @@ Arguments:
 
 **Removed in this version**: Error, category Structure, `IsoXmlDiagnostics.RemovedInVersion`
 
-A value does not exist any more in the target version.
+A value does not exist any more in the target version. Reported on every save and by `TaskDataSet.ValidateAsync`, for the version the set is written in; loading does not report it.
 
 Message: `{0} is not defined in ISOXML version {1} (only up to version {2})`
 
@@ -233,7 +233,7 @@ Arguments:
 
 **Unresolved reference**: Error, category Reference, `IsoXmlDiagnostics.UnresolvedReference`
 
-A reference points to an ID that does not exist. The ID is kept and written. Reported when loading and on every save, also for references into an external file that is missing or cannot be read: its elements are not part of the set, even where the file itself is kept.
+A reference points to an ID that does not exist. The ID is kept and written. Reported when loading, on every save and by `TaskDataSet.ValidateAsync`, also for references into an external file that is missing or cannot be read: its elements are not part of the set, even where the file itself is kept.
 
 Message: `{0} references '{1}', which does not exist`
 

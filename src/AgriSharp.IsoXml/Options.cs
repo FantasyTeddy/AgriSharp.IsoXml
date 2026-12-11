@@ -12,7 +12,9 @@ public sealed record LoadOptions
     /// </summary>
     /// <remarks>
     /// A value outside the schema's restrictions (range, length, pattern, number of child elements) is an error, so a
-    /// file that is readable but not valid by its schema fails to load with this setting.
+    /// file that is readable but not valid by its schema fails to load with this setting. Loading does not check the
+    /// content against the file's version: an element, attribute or value the version does not define (ISOX1006,
+    /// ISOX1009) is reported only when the set is saved or validated.
     /// </remarks>
     public bool Strict { get; init; }
 
@@ -24,8 +26,9 @@ public sealed record LoadOptions
     public bool Detach { get; init; }
 
     /// <summary>
-    /// The maximum size of a single XML file in bytes. The default is 512 MB. A <c>TASKDATA.XML</c> above
-    /// the limit cannot be loaded.
+    /// The maximum size of a single XML file of the task data (<c>TASKDATA.XML</c>, its external files and
+    /// <c>LINKLIST.XML</c>) in bytes. The default is 512 MB. A <c>TASKDATA.XML</c> above the limit cannot be loaded.
+    /// TimeLog headers count against <see cref="MaxSetSize"/> instead.
     /// </summary>
     public long MaxXmlFileSize { get; init; } = 512L * 1024 * 1024;
 
@@ -39,11 +42,12 @@ public sealed record LoadOptions
     public long MaxSetSize { get; init; } = 4L * 1024 * 1024 * 1024;
 
     /// <summary>
-    /// The encoding of XML files that are not valid UTF-8 although they state no encoding or claim UTF-8,
-    /// e.g. files from a terminal known to write Windows-1250. Files that are valid UTF-8, or that declare
-    /// another supported encoding, are read as usual; a file that declares exactly this encoding is read with it
-    /// even if the library does not support that code page itself. By default, files that are not valid UTF-8
-    /// are read as UTF-8 with each invalid place replaced by U+FFFD, and an error is reported.
+    /// The encoding of XML files of the task data (<c>TASKDATA.XML</c>, its external files and <c>LINKLIST.XML</c>; not
+    /// TimeLog headers) that are not valid UTF-8 although they state no encoding or claim UTF-8, e.g. files from a
+    /// terminal known to write Windows-1250. Files that are valid UTF-8, or that declare another supported encoding,
+    /// are read as usual; a file that declares exactly this encoding is read with it even if the library does not
+    /// support that code page itself. By default, files that are not valid UTF-8 are read as UTF-8 with each invalid
+    /// place replaced by U+FFFD, and an error is reported.
     /// </summary>
     /// <remarks>
     /// On .NET (not .NET Framework), code pages other than Latin-1 are available only after registering

@@ -5,8 +5,9 @@ namespace AgriSharp.IsoXml.Generators;
 
 /// <summary>
 /// Generates the XML serializer for the hand-written ISOXML model: property implementations,
-/// attribute reading and writing, child handling, reference visiting and cloning, plus one
-/// converter per enumeration. The output is reflection-free and AOT-friendly.
+/// attribute reading and writing, child handling, reference visiting and cloning, the structural
+/// checks and the version conversion, plus one converter per enumeration. The output is
+/// reflection-free and AOT-friendly.
 /// </summary>
 [Generator(LanguageNames.CSharp)]
 public sealed class SerializerGenerator : IIncrementalGenerator

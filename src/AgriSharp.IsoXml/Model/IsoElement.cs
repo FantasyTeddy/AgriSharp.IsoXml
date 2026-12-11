@@ -16,10 +16,12 @@ namespace AgriSharp.IsoXml.Model;
 /// <remarks>
 /// <para>
 /// Optional attributes are nullable properties: <see langword="null"/> means the attribute is absent.
-/// Required attributes are non-nullable. If a file lacks one or holds an invalid value, the property keeps
-/// its default value (<c>0</c>, <c>""</c>, an undefined enumeration value, or the start of the year 1 for a date and
-/// time), a diagnostic is reported, and the attribute is written back as it was read. On an element created in code,
-/// required attributes count as missing until they are set, and saving reports them.
+/// Required attributes are non-nullable, except those a point may write empty for its binary point file (its type,
+/// latitude and longitude), which are <see langword="null"/> when empty, missing or invalid. If a file lacks another
+/// required attribute or holds an invalid value, the property keeps its default value (<c>0</c>, <c>""</c>, an
+/// undefined enumeration value, or the start of the year 1 for a date and time). Either way a diagnostic is reported,
+/// and the attribute is written back as it was read. On an element created in code, required attributes count as
+/// missing until they are set, and saving reports them.
 /// </para>
 /// <para>
 /// IDs and references are always nullable: a new element has no ID until it is given one, and there is no empty

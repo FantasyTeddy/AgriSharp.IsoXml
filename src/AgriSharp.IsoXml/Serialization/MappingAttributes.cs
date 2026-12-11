@@ -3,8 +3,9 @@ using System;
 namespace AgriSharp.IsoXml.Serialization;
 
 // The attributes in this file describe how the hand-written model maps to ISOXML.
-// They drive the serializer generator, and they will drive the structural validation rules
-// and the XSD coverage test. They are internal: the mapping is not part of the public API.
+// They drive the serializer generator, which also emits the structural checks and the version
+// conversion from them, and the schema coverage test compares them with the XSD. They are
+// internal: the mapping is not part of the public API.
 
 /// <summary>Marks a model class as the ISOXML element with the given code.</summary>
 [AttributeUsage(AttributeTargets.Class, Inherited = false)]

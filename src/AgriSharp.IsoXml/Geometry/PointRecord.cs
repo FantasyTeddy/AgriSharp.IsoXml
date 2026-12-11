@@ -81,7 +81,8 @@ public sealed class PointList : IReadOnlyList<PointRecord>
 
     /// <summary>
     /// What was found while reading: a binary point file that ends within a point or holds values outside the
-    /// schema's range, or a point without a position (left out).
+    /// schema's range, a point without a position (left out), or a point whose point file has an unknown layout (left
+    /// out, with the points of its file).
     /// </summary>
     public IReadOnlyList<Diagnostic> Diagnostics { get; }
 

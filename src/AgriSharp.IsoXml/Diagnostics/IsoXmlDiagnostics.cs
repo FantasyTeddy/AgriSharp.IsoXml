@@ -66,7 +66,11 @@ public static class IsoXmlDiagnostics
         DiagnosticSeverity.Error,
         DiagnosticCategory.Structure);
 
-    /// <summary>ISOX1006: an element, attribute or value does not exist in the target version.</summary>
+    /// <summary>
+    /// ISOX1006: an element, attribute or value does not exist in the target version. Reported on every save and by
+    /// <see cref="TaskDataSet.ValidateAsync"/>, for the version the set is written in; loading does not report it, so a
+    /// file can load with <see cref="LoadOptions.Strict"/> and then fail a strict save.
+    /// </summary>
     /// <remarks>Arguments: {0} what is not defined (an element, attribute or value, as text), {1} the version, {2} the version that introduced it.</remarks>
     public static DiagnosticDescriptor NotDefinedInVersion { get; } = BuiltIn(
         "ISOX1006",
@@ -77,8 +81,10 @@ public static class IsoXmlDiagnostics
 
     /// <summary>
     /// ISOX1007: a point has no readable position: its latitude or longitude is missing, invalid, or empty without a
-    /// binary point file that holds it. Reported by
-    /// <see cref="TaskDataSet.ReadPointsAsync"/>, which leaves the point out.
+    /// binary point file that holds it. Reported by <see cref="TaskDataSet.ReadPointsAsync"/> and
+    /// <see cref="TaskDataSet.ReadRegionAsync"/>, which leave the point out, and by <see cref="TaskDataSet.ConvertAsync"/>
+    /// and <see cref="TaskDataSet.PreviewConversionAsync"/> when converting to version 3, for point lists that name a
+    /// binary point file. <see cref="TaskDataSet.ValidateAsync"/> reports the missing or invalid attribute itself.
     /// </summary>
     /// <remarks>Arguments: {0} the point (code and ID), {1} the value it lacks: <see cref="Model.PointFileFields.Latitude"/> or <see cref="Model.PointFileFields.Longitude"/>.</remarks>
     public static DiagnosticDescriptor PointWithoutPosition { get; } = BuiltIn(
@@ -90,8 +96,10 @@ public static class IsoXmlDiagnostics
 
     /// <summary>
     /// ISOX1008: a point names a binary point file but writes no attribute empty, so what the file holds is unknown.
-    /// Reported by <see cref="TaskDataSet.ReadPointsAsync"/>, which leaves the point and the points of its file out, and by
-    /// <see cref="TaskDataSet.ValidateAsync"/> for the rings of polygons.
+    /// Reported by <see cref="TaskDataSet.ReadPointsAsync"/> and <see cref="TaskDataSet.ReadRegionAsync"/>, which leave
+    /// the point and the points of its file out, by <see cref="TaskDataSet.ValidateAsync"/> for the rings of polygons,
+    /// and by <see cref="TaskDataSet.ConvertAsync"/> and <see cref="TaskDataSet.PreviewConversionAsync"/> when
+    /// converting to version 3, for point lists that name a binary point file.
     /// </summary>
     /// <remarks>Arguments: {0} the point (code and ID), {1} the name of the point file.</remarks>
     public static DiagnosticDescriptor PointFileLayoutUnknown { get; } = BuiltIn(
@@ -101,7 +109,10 @@ public static class IsoXmlDiagnostics
         DiagnosticSeverity.Error,
         DiagnosticCategory.Structure);
 
-    /// <summary>ISOX1009: a value does not exist any more in the target version.</summary>
+    /// <summary>
+    /// ISOX1009: a value does not exist any more in the target version. Reported on every save and by
+    /// <see cref="TaskDataSet.ValidateAsync"/>, for the version the set is written in; loading does not report it.
+    /// </summary>
     /// <remarks>Arguments: {0} what is not defined (an element, attribute or value, as text), {1} the version, {2} the last version that defines it.</remarks>
     public static DiagnosticDescriptor RemovedInVersion { get; } = BuiltIn(
         "ISOX1009",
@@ -166,9 +177,9 @@ public static class IsoXmlDiagnostics
         DiagnosticCategory.Structure);
 
     /// <summary>
-    /// ISOX2001: a reference points to an ID that does not exist. The ID is kept and written. Reported when loading and
-    /// on every save, also for references into an external file that is missing or cannot be read: its elements are not
-    /// part of the set, even where the file itself is kept.
+    /// ISOX2001: a reference points to an ID that does not exist. The ID is kept and written. Reported when loading, on
+    /// every save and by <see cref="TaskDataSet.ValidateAsync"/>, also for references into an external file that is
+    /// missing or cannot be read: its elements are not part of the set, even where the file itself is kept.
     /// </summary>
     /// <remarks>Arguments: {0} the attribute, e.g. <c>IsoTask.Status (TSK.G)</c>, {1} the ID referenced.</remarks>
     public static DiagnosticDescriptor UnresolvedReference { get; } = BuiltIn(
