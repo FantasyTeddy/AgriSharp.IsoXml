@@ -120,7 +120,7 @@ public sealed partial class TaskDataSet
 
     /// <summary>The name for a new TimeLog (the schema's pattern is TLG and five digits).</summary>
     private string FreeTimeLogName() =>
-        FreeNumberedName("TLG", TaskData.Tasks.SelectMany(t => t.TimeLogs).Select(t => t.FileName), ".XML", ".BIN");
+        FreeNumberedName("TLG", ReferencingElements<IsoTimeLog>().Select(t => t.FileName), ".XML", ".BIN");
 
     /// <summary>
     /// A name of the prefix and five digits for new files with the given extensions: one above the highest number that an
@@ -189,7 +189,7 @@ public sealed partial class TaskDataSet
         IReadSession? session = null;
         try
         {
-            foreach (var timeLog in TaskData.Tasks.SelectMany(t => t.TimeLogs).Where(t => t.FileName.Length > 0 && t.Type == IsoTimeLogType.Binary))
+            foreach (var timeLog in ReferencingElements<IsoTimeLog>().Where(t => t.Type == IsoTimeLogType.Binary))
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (FindReferencedFile(timeLog.FileName + ".XML") is not { IsAvailable: true } file || !read.Add(file))

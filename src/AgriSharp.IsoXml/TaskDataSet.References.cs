@@ -47,6 +47,11 @@ public sealed partial class TaskDataSet
         }
     }
 
+    /// <summary>The elements of a type that reference files, each once, in the order of <see cref="FileReferencesOf"/>.</summary>
+    private IEnumerable<T> ReferencingElements<T>()
+        where T : IsoElement =>
+        FileReferencesOf(TaskData).Select(r => r.Element).OfType<T>().Distinct();
+
     /// <summary>
     /// Every point of the model: those of the treatment zones' polygons, then each partfield's (in its polygons, line
     /// strings and own points, then in its guidance groups' polygons and their patterns' line strings and polygons).

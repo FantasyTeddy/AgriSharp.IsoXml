@@ -448,5 +448,5 @@ public sealed partial class TaskDataSet
 
     /// <summary>The name for a new grid file (the schema's pattern is GRD and five digits), chosen as for TimeLogs.</summary>
     private string FreeGridName() =>
-        FreeNumberedName("GRD", TaskData.Tasks.SelectMany(t => t.Grids).Select(g => g.FileName), ".BIN");
+        FreeNumberedName("GRD", ReferencingElements<IsoGrid>().Select(g => g.FileName), ".BIN");
 }
