@@ -1,8 +1,11 @@
 using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
 using AgriSharp.IsoXml.Devices;
 using AgriSharp.IsoXml.Diagnostics;
 using AgriSharp.IsoXml.Model;
 using AgriSharp.IsoXml.Serialization;
+using AgriSharp.IsoXml.Storage;
 
 namespace AgriSharp.IsoXml.Tests;
 
@@ -166,7 +169,7 @@ public sealed class DeviceElementTreeTests
         Assert.Equal(["Sprayer", "Boom"], tree.Roots.Select(n => n.Element.Designator));
         Assert.Empty(tree.FindElement(2)!.ProcessData);
         Assert.Empty(tree.FindElement(3)!.ProcessData);
-        Assert.Equal(["ISOX2007", "ISOX2007", "ISOX2007"], tree.Diagnostics.Select(p => p.Code));   // DOR 0, DOR 12 twice
+        Assert.Equal(["ISOX2007", "ISOX2007"], tree.Diagnostics.Select(p => p.Code));   // DOR 12 twice; DOR 0 is out of range (ISOX1010)
     }
 
     [Fact]
@@ -259,6 +262,63 @@ public sealed class DeviceElementTreeTests
         Assert.Empty(tree.Roots);
         Assert.Empty(tree.Elements);
         Assert.Empty(tree.Diagnostics);
+    }
+
+    [Fact]
+    public async Task Loading_validation_and_saving_report_broken_links_where_the_device_lies()
+    {
+        var store = new MemoryTaskDataStore();
+        store.SetFile("TASKDATA/TASKDATA.XML", Encoding.UTF8.GetBytes(Root + "<XFR A=\"DVC00001\" B=\"1\"/></ISO11783_TaskData>"));
+        store.SetFile("TASKDATA/DVC00001.XML", Encoding.UTF8.GetBytes("<XFC>" + Sprayer.With("F=\"30\"/>", "F=\"99\"/>") + "</XFC>"));
+
+        var load = await TaskDataSet.LoadAsync(store, cancellationToken: TestContext.Current.CancellationToken);
+        var set = load.TaskDataSet;
+        var validation = await set.ValidateAsync(cancellationToken: TestContext.Current.CancellationToken);
+        var save = await set.SaveAsync(new MemoryTaskDataStore(), cancellationToken: TestContext.Current.CancellationToken);
+
+        var expected = new DiagnosticLocation("TASKDATA/DVC00001.XML", ElementPath: "XFC/DVC[0]/DPD[0]");
+        Assert.Equal(expected, Assert.Single(load.Diagnostics, d => d.Code == "ISOX2007").Location);
+        Assert.Equal(expected, Assert.Single(validation.Diagnostics, d => d.Code == "ISOX2007").Location);
+        Assert.Equal(expected with { FilePath = "DVC00001.XML" }, Assert.Single(save.Diagnostics, d => d.Code == "ISOX2007").Location);
+        Assert.Same(set.TaskData.Devices[0].ProcessData[0], validation.Diagnostics.Single(d => d.Code == "ISOX2007").Element);
+
+        // The tree of the device alone has no set to ask, so its path starts at the task data.
+        Assert.Equal("ISO11783_TaskData/DVC[0]/DPD[0]", Assert.Single(set.TaskData.Devices[0].GetElementTree().Diagnostics).Location.ElementPath);
+        _ = await Assert.ThrowsAsync<IsoXmlDiagnosticsException>(
+            () => set.SaveAsync(new MemoryTaskDataStore(), new SaveOptions { Strict = true }, TestContext.Current.CancellationToken));
+        _ = await Assert.ThrowsAsync<IsoXmlDiagnosticsException>(
+            () => TaskDataSet.LoadAsync(store, new LoadOptions { Strict = true }, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task A_merging_save_reports_a_broken_link_in_TASKDATA_XML_with_the_element_ID()
+    {
+        var store = new MemoryTaskDataStore();
+        store.SetFile("TASKDATA.XML", Encoding.UTF8.GetBytes(Root + "<XFR A=\"DVC00001\" B=\"1\"/></ISO11783_TaskData>"));
+        store.SetFile("DVC00001.XML", Encoding.UTF8.GetBytes("<XFC>" + Sprayer.With("D=\"Tank\" E=\"4\" F=\"1\"", "D=\"Tank\" E=\"4\" F=\"77\"") + "</XFC>"));
+        var set = (await TaskDataSet.LoadAsync(store, cancellationToken: TestContext.Current.CancellationToken)).TaskDataSet;
+
+        var save = await set.SaveAsync(
+            new MemoryTaskDataStore(), new SaveOptions { ExternalFiles = ExternalFilesMode.Merge }, TestContext.Current.CancellationToken);
+
+        Assert.Equal(
+            new DiagnosticLocation("TASKDATA.XML", ElementPath: "ISO11783_TaskData/DVC[0]/DET[4]", ElementId: IsoId.Parse("DET5")),
+            Assert.Single(save.Diagnostics, d => d.Code == "ISOX2007").Location);
+    }
+
+    [Theory]
+    [InlineData("F=\"30\"/>", "F=\"65535\"/>")]
+    [InlineData("<DOR A=\"11\"/>", "<DOR A=\"0\"/>")]
+    [InlineData("D=\"Tank\" E=\"4\" F=\"1\"", "D=\"Tank\" E=\"4\" F=\"65535\"")]
+    public async Task An_object_ID_out_of_range_is_reported_once_and_links_nothing(string from, string to)
+    {
+        var store = new MemoryTaskDataStore();
+        store.SetFile("TASKDATA.XML", Encoding.UTF8.GetBytes(Root + Sprayer.With(from, to) + "</ISO11783_TaskData>"));
+
+        var load = await TaskDataSet.LoadAsync(store, cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal(["ISOX1010"], load.Diagnostics.Select(d => d.Code));
+        Assert.Empty(load.TaskDataSet.TaskData.Devices[0].GetElementTree().Diagnostics);
     }
 
     private static IsoDevice Device(string dvc) => TaskDataXml.Read(Root + dvc + "</ISO11783_TaskData>").Root.Devices[0];

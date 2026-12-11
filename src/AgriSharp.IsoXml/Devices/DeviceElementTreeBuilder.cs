@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using AgriSharp.IsoXml.Diagnostics;
@@ -12,6 +13,7 @@ internal sealed class DeviceElementTreeBuilder
     private static readonly IEqualityComparer<IsoElement> ByReference = PlacementSnapshot.ReferenceComparer.Instance;
 
     private readonly IsoDevice _device;
+    private readonly Func<IsoElement, DiagnosticLocation> _locate;
     private readonly string _deviceName;
     private readonly Dictionary<ushort, IsoElement> _objects = [];
     private readonly Dictionary<ushort, DeviceElementNode> _elementsByObjectId = [];
@@ -20,13 +22,31 @@ internal sealed class DeviceElementTreeBuilder
     private readonly Dictionary<IsoElement, IsoDeviceValuePresentation?> _presentations = new(ByReference);
     private readonly List<Diagnostic> _diagnostics = [];
 
-    private DeviceElementTreeBuilder(IsoDevice device)
+    private DeviceElementTreeBuilder(IsoDevice device, Func<IsoElement, DiagnosticLocation> locate)
     {
         _device = device;
+        _locate = locate;
         _deviceName = ElementLocation.Describe(device);
     }
 
-    public static DeviceElementTree Build(IsoDevice device) => new DeviceElementTreeBuilder(device).Build();
+    /// <summary>Builds the tree of a device on its own: its diagnostics locate elements from the root of the model.</summary>
+    public static DeviceElementTree Build(IsoDevice device) => Build(device, element => ElementLocation.For(element));
+
+    /// <summary>Builds the tree of a device, locating the elements of its diagnostics with <paramref name="locate"/>.</summary>
+    public static DeviceElementTree Build(IsoDevice device, Func<IsoElement, DiagnosticLocation> locate) =>
+        new DeviceElementTreeBuilder(device, locate).Build();
+
+    /// <summary>
+    /// Reports the broken links within each device of the task data (ISOX2007 to ISOX2010), as loading, validation and
+    /// saving do, locating the elements with <paramref name="locate"/>.
+    /// </summary>
+    public static void Check(IsoTaskData taskData, Func<IsoElement, DiagnosticLocation> locate, List<Diagnostic> diagnostics)
+    {
+        foreach (var device in taskData.Devices)
+        {
+            diagnostics.AddRange(Build(device, locate).Diagnostics);
+        }
+    }
 
     private DeviceElementTree Build()
     {
@@ -74,7 +94,9 @@ internal sealed class DeviceElementTreeBuilder
             {
                 _elementsById[id] = node;
             }
-            if (element.HasObjectId && _objects.TryGetValue(element.ObjectId, out var first) && ReferenceEquals(first, element))
+            if (element.HasObjectId
+                && _objects.TryGetValue(element.ObjectId, out var first)
+                && ReferenceEquals(first, element))
             {
                 _elementsByObjectId[element.ObjectId] = node;
             }
@@ -99,8 +121,9 @@ internal sealed class DeviceElementTreeBuilder
 
     private void AddObject(IsoElement element, bool hasObjectId, ushort objectId)
     {
-        if (!hasObjectId)
+        if (!hasObjectId || !IsObjectId(objectId))
         {
+            // Missing, invalid or out of range: reported when read or written.
             return;
         }
 
@@ -121,9 +144,9 @@ internal sealed class DeviceElementTreeBuilder
         {
             var element = node.Element;
             var parentId = element.ParentObjectId;
-            if (!element.HasParentObjectId)
+            if (!element.HasParentObjectId || (parentId != 0 && !IsObjectId(parentId)))
             {
-                // Missing or invalid: reported when read or written; the element cannot be placed.
+                // Missing, invalid or out of range: reported when read or written; the element cannot be placed.
                 orphans.Add(node);
             }
             else if (parentId == 0)
@@ -223,9 +246,9 @@ internal sealed class DeviceElementTreeBuilder
     {
         foreach (var reference in node.Element.ObjectReferences)
         {
-            if (!reference.HasObjectId)
+            if (!reference.HasObjectId || !IsObjectId(reference.ObjectId))
             {
-                // Missing or invalid: reported when read or written.
+                // Missing, invalid or out of range: reported when read or written.
                 continue;
             }
 
@@ -251,8 +274,9 @@ internal sealed class DeviceElementTreeBuilder
 
     private IsoDeviceValuePresentation? Presentation(IsoElement owner, string attribute, ushort? objectId)
     {
-        if (objectId is not { } id)
+        if (objectId is not { } id || !IsObjectId(id))
         {
+            // None, or out of range: reported when read or written.
             return null;
         }
 
@@ -272,7 +296,10 @@ internal sealed class DeviceElementTreeBuilder
     }
 
     private void Report(DiagnosticDescriptor descriptor, IsoElement element, params object?[] args) =>
-        _diagnostics.Add(Diagnostic.Create(descriptor, element, ElementLocation.For(element), args));
+        _diagnostics.Add(Diagnostic.Create(descriptor, element, _locate(element), args));
 
     private static string Text(ushort value) => value.ToString(CultureInfo.InvariantCulture);
+
+    // The schema's range of object IDs; 0 and 65535 are outside it (ISOX1010).
+    private static bool IsObjectId(ushort value) => value is >= 1 and <= 65534;
 }

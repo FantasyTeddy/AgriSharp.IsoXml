@@ -311,7 +311,7 @@ Arguments:
 
 **Unresolved object ID**: Error, category Reference, `IsoXmlDiagnostics.UnresolvedObjectId`
 
-A reference by object ID within a device points to an object that does not exist. Reported by `IsoDevice.GetElementTree`.
+A reference by object ID within a device points to an object that does not exist. Reported by loading, validation and saving, and by `IsoDevice.GetElementTree`. The schema does not define how object IDs link up; the rule follows implementations (isoxml-go, ISOv4Plugin).
 
 Message: `{0} references object ID {1}, which does not exist in {2}`
 
@@ -325,7 +325,7 @@ Arguments:
 
 **Reference to wrong object type**: Error, category Reference, `IsoXmlDiagnostics.ObjectTypeMismatch`
 
-A reference by object ID within a device points to an object of the wrong type. Reported by `IsoDevice.GetElementTree`.
+A reference by object ID within a device points to an object of the wrong type. Reported by loading, validation and saving, and by `IsoDevice.GetElementTree`. The schema does not define how object IDs link up; the rule follows implementations (isoxml-go, ISOv4Plugin).
 
 Message: `{0} references object ID {1}, which in {2} is a {3}, not a {4}`
 
@@ -341,7 +341,7 @@ Arguments:
 
 **Duplicate object ID**: Error, category Reference, `IsoXmlDiagnostics.DuplicateObjectId`
 
-Two objects of a device have the same object ID. The first object keeps it, taking the lists in the order device elements, properties, process data, value presentations. Reported by `IsoDevice.GetElementTree`.
+Two objects of a device have the same object ID. The first object keeps it, taking the lists in the order device elements, properties, process data, value presentations. Reported by loading, validation and saving, and by `IsoDevice.GetElementTree`. The schema does not define how object IDs link up; the rule follows implementations (isoxml-go, ISOv4Plugin).
 
 Message: `The object ID {0} is used more than once in {1}; references resolve to the first object`
 
@@ -354,7 +354,7 @@ Arguments:
 
 **Device element cycle**: Error, category Reference, `IsoXmlDiagnostics.DeviceElementCycle`
 
-Device elements whose parents form a cycle; reported once per cycle, at the element where the tree cuts it. Reported by `IsoDevice.GetElementTree`.
+Device elements whose parents form a cycle; reported once per cycle, at the element where the tree cuts it. Reported by loading, validation and saving, and by `IsoDevice.GetElementTree`. The schema does not define how object IDs link up; the rule follows implementations (isoxml-go, ISOv4Plugin).
 
 Message: `{0} closes a cycle of parent object IDs in {1}; the element tree treats it as a top-level element`
 

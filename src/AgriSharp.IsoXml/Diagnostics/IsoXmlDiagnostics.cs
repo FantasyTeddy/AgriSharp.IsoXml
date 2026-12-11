@@ -244,8 +244,9 @@ public static class IsoXmlDiagnostics
         DiagnosticCategory.Reference);
 
     /// <summary>
-    /// ISOX2007: a reference by object ID within a device points to an object that does not exist. Reported by
-    /// <see cref="Model.IsoDevice.GetElementTree"/>.
+    /// ISOX2007: a reference by object ID within a device points to an object that does not exist. Reported by loading,
+    /// validation and saving, and by <see cref="Model.IsoDevice.GetElementTree"/>.
+    /// The schema does not define how object IDs link up; the rule follows implementations (isoxml-go, ISOv4Plugin).
     /// </summary>
     /// <remarks>Arguments: {0} the attribute, e.g. <c>IsoTask.Status (TSK.G)</c>, {1} the object ID, {2} the device (code and ID).</remarks>
     public static DiagnosticDescriptor UnresolvedObjectId { get; } = BuiltIn(
@@ -256,8 +257,9 @@ public static class IsoXmlDiagnostics
         DiagnosticCategory.Reference);
 
     /// <summary>
-    /// ISOX2008: a reference by object ID within a device points to an object of the wrong type. Reported by
-    /// <see cref="Model.IsoDevice.GetElementTree"/>.
+    /// ISOX2008: a reference by object ID within a device points to an object of the wrong type. Reported by loading,
+    /// validation and saving, and by <see cref="Model.IsoDevice.GetElementTree"/>.
+    /// The schema does not define how object IDs link up; the rule follows implementations (isoxml-go, ISOv4Plugin).
     /// </summary>
     /// <remarks>Arguments: {0} the attribute, e.g. <c>IsoTask.Status (TSK.G)</c>, {1} the object ID, {2} the device (code and ID), {3} the code of the object found, {4} the code expected (several separated by <c>/</c>).</remarks>
     public static DiagnosticDescriptor ObjectTypeMismatch { get; } = BuiltIn(
@@ -269,8 +271,9 @@ public static class IsoXmlDiagnostics
 
     /// <summary>
     /// ISOX2009: two objects of a device have the same object ID. The first object keeps it, taking the lists in the
-    /// order device elements, properties, process data, value presentations. Reported by
-    /// <see cref="Model.IsoDevice.GetElementTree"/>.
+    /// order device elements, properties, process data, value presentations. Reported by loading, validation and
+    /// saving, and by <see cref="Model.IsoDevice.GetElementTree"/>.
+    /// The schema does not define how object IDs link up; the rule follows implementations (isoxml-go, ISOv4Plugin).
     /// </summary>
     /// <remarks>Arguments: {0} the object ID, {1} the device (code and ID).</remarks>
     public static DiagnosticDescriptor DuplicateObjectId { get; } = BuiltIn(
@@ -282,7 +285,8 @@ public static class IsoXmlDiagnostics
 
     /// <summary>
     /// ISOX2010: device elements whose parents form a cycle; reported once per cycle, at the element where the tree
-    /// cuts it. Reported by <see cref="Model.IsoDevice.GetElementTree"/>.
+    /// cuts it. Reported by loading, validation and saving, and by <see cref="Model.IsoDevice.GetElementTree"/>.
+    /// The schema does not define how object IDs link up; the rule follows implementations (isoxml-go, ISOv4Plugin).
     /// </summary>
     /// <remarks>Arguments: {0} the device element (code and ID), {1} the device (code and ID).</remarks>
     public static DiagnosticDescriptor DeviceElementCycle { get; } = BuiltIn(

@@ -5,7 +5,9 @@
 
 [isoxml-dotnet/ExternalFiles/AFE.zip]
 load ISOX1001 Invalid attribute value x7  # LINKLIST.XML links GRD and TLG names, which the pattern of LNK.A does not list; kept as written
+load ISOX2007 Unresolved object ID x13  # DPD.F names value presentation 65534, which device DVC-3 does not have (65534 lies within the schema's range of object IDs, 1 to 65534)
 load ISOX5018 Invalid external file name  # XFR names AFE00000; no agreed schema copy allows AFE external files
+save ISOX2007 Unresolved object ID x13  # saved as it is
 timelog ISOX5022 TimeLog records with the same time x3  # records repeat a time, as real recordings do
 
 [isoxml-dotnet/ExternalFiles/MissingExternals]
@@ -143,6 +145,10 @@ save ISOX2001 Unresolved reference  # still unresolved when saving
 timelog refused IsoXmlFormatException  # TLG00003's header is not well-formed
 
 [isoxml-dotnet/TimeLogs/DuplicatedTimeLog]
+load ISOX2008 Reference to wrong object type x3  # DPD.F names object 2, which is a DET because a DET and a DVP of DVC-1 share it
+load ISOX2009 Duplicate object ID  # a DET and a DVP of DVC-1 both have object ID 2
+save ISOX2008 Reference to wrong object type x3  # saved as it is
+save ISOX2009 Duplicate object ID  # saved as it is
 
 [isoxml-dotnet/TimeLogs/MissingTimeLogs]
 load ISOX5013 Referenced file missing x4  # deliberately broken: TimeLog files are missing
@@ -154,8 +160,16 @@ timelog refused IsoXmlFormatException x4  # the TimeLogs with a missing file
 [isoxml-dotnet/TimeLogs/TotalsTests/TASKDATA.zip]
 
 [isoxml-dotnet/TimeLogs/ValidTimeLogs]
+load ISOX2008 Reference to wrong object type x3  # DPD.F names object 2, which is a DET because a DET and a DVP of DVC-1 share it
+load ISOX2009 Duplicate object ID  # a DET and a DVP of DVC-1 both have object ID 2
+save ISOX2008 Reference to wrong object type x3  # saved as it is
+save ISOX2009 Duplicate object ID  # saved as it is
 
 [isoxml-dotnet/TimeLogs/ValidTimeLogs_NoTIM]
+load ISOX2008 Reference to wrong object type x3  # DPD.F names object 2, which is a DET because a DET and a DVP of DVC-1 share it
+load ISOX2009 Duplicate object ID  # a DET and a DVP of DVC-1 both have object ID 2
+save ISOX2008 Reference to wrong object type x3  # saved as it is
+save ISOX2009 Duplicate object ID  # saved as it is
 
 [isoxml-dotnet/devices/DeviceOnly.xml]
 load refused IsoXmlFormatException  # a device description without the ISO11783_TaskData root
@@ -212,8 +226,10 @@ load ISOX1003 Unknown attribute x21  # vendor attributes; kept
 load ISOX1005 Missing required attribute  # the LGP of LINKLIST.XML has no LinkGroupId (A)
 load ISOX1003 Unknown attribute x11  # vendor attributes; kept
 load ISOX1004 Unknown element x2  # vendor elements; kept
+load ISOX2007 Unresolved object ID x11  # DPD.F names value presentation 65534, which device DVC-3 does not have (65534 lies within the schema's range of object IDs, 1 to 65534)
 load ISOX5018 Invalid external file name  # XFR names TCC00000; the schema's name pattern has no TCC (real Deutz-Fahr export)
 save ISOX1005 Missing required attribute  # the LGP still has no LinkGroupId
+save ISOX2007 Unresolved object ID x11  # saved as it is
 
 [isoxml-py/v4/farmdoc/fertilizer_map_1]
 

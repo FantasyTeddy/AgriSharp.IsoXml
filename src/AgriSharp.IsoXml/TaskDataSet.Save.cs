@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using AgriSharp.IsoXml.Devices;
 using AgriSharp.IsoXml.Diagnostics;
 using AgriSharp.IsoXml.Internal;
 using AgriSharp.IsoXml.Model;
@@ -440,6 +441,8 @@ public sealed partial class TaskDataSet
             // The link list is checked with the task data when it is written: PrepareLinkList gave it its file.
             var linkList = !xmlOnly && _linkList is not null && LinkListFile() is { } file ? (_linkList, file.RelativePath) : ((IsoElement, string)?)null;
             ReferenceChecker.Check(TaskData, diagnostics, TaskDataFileName, merge ? null : snapshot, linkList, preserve: !options.Normalize);
+            DeviceElementTreeBuilder.Check(
+                TaskData, element => ElementLocation.For(element, TaskDataFileName, merge ? null : snapshot), diagnostics);
             FinishPrepare(diagnostics, merge ? null : snapshot, options, xmlOnly, keepsUnavailable);
             return (plan, diagnostics);
         }

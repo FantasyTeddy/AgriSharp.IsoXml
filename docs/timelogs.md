@@ -180,7 +180,7 @@ show it with `presentation.NumberOfDecimals` decimals, the same as for a grid (s
 value in the data dictionary's unit, see [DDI data dictionary](ddi-dictionary.md).
 
 The tree is a snapshot; build it again after changing the device. Broken links within the device are listed in
-`tree.Diagnostics`.
+`tree.Diagnostics`; loading, validation and saving report them too.
 
 ## Samples
 

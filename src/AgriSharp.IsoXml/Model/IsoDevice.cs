@@ -66,7 +66,8 @@ public sealed partial class IsoDevice : IsoElement, IIsoIdentifiable, IIsoDesign
     /// <summary>
     /// Builds the tree of the device's elements: each element with its parent and children, and the process data and
     /// properties it references, each with its value presentation. Broken links are listed in
-    /// <see cref="DeviceElementTree.Diagnostics"/>.
+    /// <see cref="DeviceElementTree.Diagnostics"/>; loading, validation and saving report them too, located in the set's
+    /// files.
     /// </summary>
     /// <returns>A snapshot of the device; build it again after changing the device.</returns>
     public DeviceElementTree GetElementTree() => DeviceElementTreeBuilder.Build(this);

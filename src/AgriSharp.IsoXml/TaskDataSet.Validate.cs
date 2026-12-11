@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using AgriSharp.IsoXml.Devices;
 using AgriSharp.IsoXml.Diagnostics;
 using AgriSharp.IsoXml.Model;
 using AgriSharp.IsoXml.Serialization;
@@ -22,9 +23,10 @@ public sealed partial class TaskDataSet
     /// The structure is checked against the schema of the set's version (<see cref="IsoTaskData.VersionMajor"/>): ranges,
     /// lengths, patterns, child counts, required attributes, enumeration values and what the version defines. References
     /// are checked as a save writes them: unresolved, to another element type, to an element outside the set, and IDs
-    /// used twice or spelled differently. The check is that of a save that writes each external file on its own and keeps
-    /// the files that are missing or cannot be read, as a save back to the set's source does; merging external files, or
-    /// saving a single XML file, places the same problems in <c>TASKDATA.XML</c>.
+    /// used twice or spelled differently; so are the links by object ID within each device (ISOX2007 to ISOX2010). The
+    /// check is that of a save that writes each external file on its own and keeps the files that are missing or cannot
+    /// be read, as a save back to the set's source does; merging external files, or saving a single XML file, places the
+    /// same problems in <c>TASKDATA.XML</c>.
     /// </para>
     /// <para>
     /// The set's files are reported as loading reports them: external files and a link list that are missing or cannot
@@ -114,6 +116,7 @@ public sealed partial class TaskDataSet
             snapshot,
             _linkList is null ? null : (_linkList, linkListPath),
             preserve: !options.Normalize);
+        DeviceElementTreeBuilder.Check(TaskData, element => ElementLocation.For(element, TaskDataPath, snapshot), diagnostics);
 
         ReportMissingFiles(diagnostics, TaskDataPath, snapshot);
         ReportLengthMismatches(diagnostics, TaskDataPath, snapshot);

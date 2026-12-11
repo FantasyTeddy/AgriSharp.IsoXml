@@ -130,7 +130,7 @@ invalid calls throw the usual .NET exceptions.
 | `TaskDataSet.OpenTimeLogAsync` | `TimeLogReader.Diagnostics` | Problems in the TimeLog header; after reading, problems in the records |
 | `TaskDataSet.ReadGridCellsAsync` | `GridCells.Diagnostics` | Missing or duplicate treatment zones (ISOX2011, ISOX2012), a file too long (ISOX5027) |
 | `TaskDataSet.ReadPointsAsync` | `PointList.Diagnostics` | Problems with points and binary point files |
-| `IsoDevice.GetElementTree` | `DeviceElementTree.Diagnostics` | Broken object ID links within a device (ISOX2007 to ISOX2010) |
+| `IsoDevice.GetElementTree` | `DeviceElementTree.Diagnostics` | Broken object ID links within the device (ISOX2007 to ISOX2010); loading, validation and saving report them too |
 | `DdiDictionary.LoadIsobusNetExportAsync` | `DdiLoadResult` | Problems in the export (ISOX6xxx) |
 
 ## Validating
