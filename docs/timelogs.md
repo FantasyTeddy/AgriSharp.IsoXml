@@ -78,12 +78,15 @@ read damaged data; the reader follows other implementations.
 
 `reader.Diagnostics` lists the problems found in the header when the TimeLog is opened. When the enumeration ends
 or the reader is disposed, it is replaced by a list that also sums up the problems in the records, one diagnostic
-per kind (ISOX5019 to ISOX5026). `reader.ThrowIfErrors()` throws if there are errors.
+per kind (ISOX5021 to ISOX5026). `reader.ThrowIfErrors()` throws if there are errors.
 
 `OpenTimeLogAsync` throws `IsoXmlFormatException` if the TimeLog has no file name, if its type is not 1 (binary), if
 the set lacks the header or the binary file, or if the header does not describe the records. It throws
 `IsoXmlLimitExceededException` if the header is larger than `LoadOptions.MaxSetSize`, and `ArgumentException` only for
 a TimeLog that is not part of the set.
+
+`ValidateAsync` reads the header of every binary TimeLog, even without its binary file, and reports what opening it
+would find (ISOX5019, ISOX5020), or that opening it would fail for the header (ISOX5032). It does not read the records.
 
 ## Writing into a set
 

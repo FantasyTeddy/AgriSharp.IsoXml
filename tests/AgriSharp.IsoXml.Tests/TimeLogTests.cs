@@ -6,6 +6,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using AgriSharp.IsoXml.Devices;
+using AgriSharp.IsoXml.Diagnostics;
 using AgriSharp.IsoXml.Geometry;
 using AgriSharp.IsoXml.Model;
 using AgriSharp.IsoXml.Storage;
@@ -837,6 +838,68 @@ public sealed class TimeLogTests
         {
             Directory.Delete(folder, recursive: true);
         }
+    }
+
+    [Fact]
+    public async Task Validation_reports_what_opening_finds_in_the_header()
+    {
+        var set = await LoadAsync("""<TIM A="" D="4"><PTN A="" B=""/><DLV A="43" B="" C="DET1"/></TIM>""", []);
+
+        var validation = await set.ValidateAsync(cancellationToken: Ct);
+        await using var reader = await set.OpenTimeLogAsync(set.TaskData.Tasks[0].TimeLogs[0], Ct);
+
+        var reported = Assert.Single(validation.Diagnostics, d => d.Descriptor == IsoXmlDiagnostics.InvalidTimeLogValueDefinition);
+        Assert.Equal(Assert.Single(reader.Diagnostics).Message, reported.Message);
+        Assert.Equal("TLG00001.XML", reported.Location.FilePath);
+    }
+
+    [Theory]
+    [InlineData("<TIM A=\"\" D=\"4\"><PTN A=\"\"", "not well-formed XML")]
+    [InlineData("<TLG/>", "root element 'TLG' instead of TIM")]
+    [InlineData("<TIM A=\"\" D=\"4\"><PTN A=\"\" Z=\"\"/></TIM>", "PTN.Z, whose size in a record is not known")]
+    public async Task Validation_reports_a_header_that_opening_refuses(string header, string reason)
+    {
+        var set = await LoadAsync(header, []);
+
+        var validation = await set.ValidateAsync(cancellationToken: Ct);
+
+        var reported = Assert.Single(validation.Diagnostics, d => d.Descriptor == IsoXmlDiagnostics.TimeLogHeaderNotRead);
+        Assert.Equal(DiagnosticSeverity.Error, reported.Severity);
+        Assert.Equal("TLG00001.XML", reported.Location.FilePath);
+        Assert.StartsWith("The TimeLog header 'TLG00001.XML' cannot be read (", reported.Message, StringComparison.Ordinal);
+        Assert.Contains(reason, reported.Message, StringComparison.Ordinal);
+        await Assert.ThrowsAsync<IsoXmlFormatException>(() => set.OpenTimeLogAsync(set.TaskData.Tasks[0].TimeLogs[0], Ct));
+    }
+
+    [Fact]
+    public async Task Validation_names_a_header_in_a_folder_as_loading_does()
+    {
+        var store = new MemoryTaskDataStore();
+        store.SetFile("TASKDATA/TASKDATA.XML", Encoding.UTF8.GetBytes(TaskData));
+        store.SetFile("TASKDATA/TLG00001.XML", Encoding.UTF8.GetBytes("<TLG/>"));
+        store.SetFile("TASKDATA/TLG00001.BIN", Array.Empty<byte>());
+        var set = (await TaskDataSet.LoadAsync(store, cancellationToken: Ct)).TaskDataSet;
+
+        var validation = await set.ValidateAsync(cancellationToken: Ct);
+
+        var reported = Assert.Single(validation.Diagnostics, d => d.Descriptor == IsoXmlDiagnostics.TimeLogHeaderNotRead);
+        Assert.Equal("TASKDATA/TLG00001.XML", reported.Location.FilePath);
+        Assert.Equal(
+            "The TimeLog header 'TLG00001.XML' cannot be read (The file has the root element 'TLG' instead of TIM (without a namespace)); its TimeLog cannot be opened",
+            reported.Message);
+    }
+
+    [Fact]
+    public async Task Validation_leaves_a_missing_header_to_the_missing_file()
+    {
+        var store = new MemoryTaskDataStore();
+        store.SetFile("TASKDATA.XML", Encoding.UTF8.GetBytes(TaskData));
+        store.SetFile("TLG00001.BIN", Array.Empty<byte>());
+        var set = (await TaskDataSet.LoadAsync(store, cancellationToken: Ct)).TaskDataSet;
+
+        var validation = await set.ValidateAsync(cancellationToken: Ct);
+
+        Assert.Equal(["ISOX5013"], validation.Diagnostics.Select(d => d.Code));
     }
 
     private static async Task<TaskDataSet> LoadAsync(string header, byte[] binary)

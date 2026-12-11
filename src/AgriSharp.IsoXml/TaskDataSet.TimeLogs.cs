@@ -5,8 +5,10 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using AgriSharp.IsoXml.Diagnostics;
 using AgriSharp.IsoXml.Internal;
 using AgriSharp.IsoXml.Model;
+using AgriSharp.IsoXml.Storage;
 using AgriSharp.IsoXml.TimeLogs;
 
 namespace AgriSharp.IsoXml;
@@ -60,18 +62,7 @@ public sealed partial class TaskDataSet
         var binary = TimeLogFile(binaryName);
         var binaryPath = TaskDataFolder + binary.RelativePath;
         var binaryLength = Describe(binary).Length;
-        ArraySegment<byte> content;
-        var stream = await OpenContentAsync(headerFile, session: null, budget: null, cancellationToken).ConfigureAwait(false);
-        try
-        {
-            content = await ReadIntoMemoryAsync(headerFile.RelativePath, stream, cancellationToken).ConfigureAwait(false);
-        }
-        finally
-        {
-            await stream.DisposeAsync().ConfigureAwait(false);
-        }
-
-        var (header, diagnostics) = TimeLogHeaderParser.Parse(content, TaskDataFolder + headerFile.RelativePath);
+        var (header, diagnostics) = await ReadTimeLogHeaderAsync(headerFile, session: null, subject: null, cancellationToken).ConfigureAwait(false);
         return new TimeLogReader(
             timeLog.FileName,
             header,
@@ -163,6 +154,78 @@ public sealed partial class TaskDataSet
             : 0;
 
     private bool IsFreeFileName(string name) => FindFile(name) is null && FileNameProblem(name) is null;
+
+    /// <summary>
+    /// Reads and parses a TimeLog header, as <see cref="OpenTimeLogAsync"/> and validation do; throws if the layout of
+    /// the records cannot be known from it. <paramref name="subject"/> names the header in the exception's message, if
+    /// not as "The TimeLog header '…'".
+    /// </summary>
+    private async Task<(TimeLogHeader Header, List<Diagnostic> Diagnostics)> ReadTimeLogHeaderAsync(
+        SetFile headerFile, IReadSession? session, string? subject, CancellationToken cancellationToken)
+    {
+        ArraySegment<byte> content;
+        var stream = await OpenContentAsync(headerFile, session, budget: null, cancellationToken).ConfigureAwait(false);
+        try
+        {
+            content = await ReadIntoMemoryAsync(headerFile.RelativePath, stream, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            await stream.DisposeAsync().ConfigureAwait(false);
+        }
+
+        return TimeLogHeaderParser.Parse(content, TaskDataFolder + headerFile.RelativePath, subject);
+    }
+
+    /// <summary>
+    /// Reads the header of each binary TimeLog for validation and reports what <see cref="OpenTimeLogAsync"/> would find
+    /// in it, and a header that cannot be read or does not describe the records
+    /// (<see cref="IsoXmlDiagnostics.TimeLogHeaderNotRead"/>). A header the set lacks or cannot use is left to the
+    /// diagnostics about the set's files.
+    /// </summary>
+    private async Task ReportTimeLogHeadersAsync(List<Diagnostic> diagnostics, CancellationToken cancellationToken)
+    {
+        var read = new HashSet<SetFile>();
+        IReadSession? session = null;
+        try
+        {
+            foreach (var timeLog in TaskData.Tasks.SelectMany(t => t.TimeLogs).Where(t => t.FileName.Length > 0 && t.Type == IsoTimeLogType.Binary))
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (FindReferencedFile(timeLog.FileName + ".XML") is not { IsAvailable: true } file || !read.Add(file))
+                {
+                    continue;
+                }
+
+                try
+                {
+                    if (!file.IsChanged)
+                    {
+                        session ??= await Batch.BeginAsync(_source!, cancellationToken).ConfigureAwait(false);
+                    }
+
+                    // The diagnostic names the file; the reason calls it "the file", as for other XML files.
+                    var (_, found) = await ReadTimeLogHeaderAsync(file, session, "The file", cancellationToken).ConfigureAwait(false);
+                    diagnostics.AddRange(found);
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException or IsoXmlLimitExceededException or IsoXmlFormatException)
+                {
+                    diagnostics.Add(Diagnostic.Create(
+                        IsoXmlDiagnostics.TimeLogHeaderNotRead,
+                        (e as IsoXmlFormatException)?.Location ?? FileLocation(file.RelativePath),
+                        file.RelativePath,
+                        e.Message.TrimEnd('.')));
+                }
+            }
+        }
+        finally
+        {
+            if (session is not null)
+            {
+                await session.DisposeAsync().ConfigureAwait(false);
+            }
+        }
+    }
 
     private SetFile TimeLogFile(string name)
     {

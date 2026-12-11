@@ -54,15 +54,19 @@ public sealed partial class TaskDataSet
     /// polygons state agree with them (<see cref="IsoXmlDiagnostics.StatedAreaDiffers"/>,
     /// <see cref="IsoXmlDiagnostics.StatedAreaZero"/>). What reading the point files finds is reported as reading them
     /// reports it (e.g. <see cref="IsoXmlDiagnostics.PointFileTruncated"/>); a point file that cannot be read from
-    /// storage or is damaged is reported (<see cref="IsoXmlDiagnostics.PointFileNotRead"/>), and validation continues. No other file
-    /// content is read: neither grid cells nor TimeLog records.
+    /// storage or is damaged is reported (<see cref="IsoXmlDiagnostics.PointFileNotRead"/>), and validation continues.
+    /// The header of every binary TimeLog is read, even without its binary file, and what <see cref="OpenTimeLogAsync"/>
+    /// would find in it is reported (<see cref="IsoXmlDiagnostics.TimeLogHeaderValueIgnored"/>,
+    /// <see cref="IsoXmlDiagnostics.InvalidTimeLogValueDefinition"/>), as is a header it would refuse
+    /// (<see cref="IsoXmlDiagnostics.TimeLogHeaderNotRead"/>). No other file content is read: neither grid cells nor
+    /// TimeLog records.
     /// </para>
     /// </remarks>
     /// <param name="options">The options, or <see langword="null"/> for the defaults.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>
-    /// The diagnostics, in the order a save reports them, followed by those of the rules about meaning; nothing is
-    /// changed.
+    /// The diagnostics, in the order a save reports them, followed by those about TimeLog headers and those of the rules
+    /// about meaning; nothing is changed.
     /// </returns>
     /// <exception cref="InvalidOperationException">The set was loaded from a stream that is now closed.</exception>
     /// <seealso cref="ValidationOptions"/>
@@ -124,6 +128,8 @@ public sealed partial class TaskDataSet
             diagnostics.Add(Diagnostic.Create(
                 IsoXmlDiagnostics.FileUnavailable, FileLocation(file.RelativePath), file.RelativePath, file.UnavailableReason));
         }
+
+        await ReportTimeLogHeadersAsync(diagnostics, cancellationToken).ConfigureAwait(false);
 
         await SemanticRules.CheckAsync(
             new SemanticContext(

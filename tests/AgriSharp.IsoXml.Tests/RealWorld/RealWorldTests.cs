@@ -121,16 +121,21 @@ public sealed class RealWorldTests
         Assert.Equal(Checks(saved.Diagnostics), Checks(validation.Diagnostics));
         Assert.Equal(Checks(normalized.Diagnostics), Checks(normalizedValidation.Diagnostics));
 
-        // The set's files: the problems with them that loading reported, and no other kinds.
+        // The set's files: the problems with them that loading reported, and no other kinds, besides those in TimeLog
+        // headers, which loading does not read.
         var loaded = plain.Diagnostics.Select(d => d.Code).ToHashSet(StringComparer.Ordinal);
         var validatedCodes = validation.Diagnostics.Select(d => d.Code).ToHashSet(StringComparer.Ordinal);
-        Assert.DoesNotContain(validation.Diagnostics, d => d.Code.StartsWith("ISOX5", StringComparison.Ordinal) && !loaded.Contains(d.Code));
+        Assert.DoesNotContain(
+            validation.Diagnostics, d => d.Code.StartsWith("ISOX5", StringComparison.Ordinal) && !loaded.Contains(d.Code) && !TimeLogHeaderCodes.Contains(d.Code));
         string[] fileState = ["ISOX5004", "ISOX5013", "ISOX5014", "ISOX5015", "ISOX5016", "ISOX5030"];
         Assert.All(fileState.Where(loaded.Contains), code => Assert.Contains(code, validatedCodes));
 
         // Grids: the rule reports as many grids as cannot be read as they are, when each grid has what the reader needs
         // besides a usable zone and the right size (type, rows, columns, an available file, a unique zone code).
         await AssertGridsMatchTheReaderAsync(validated.TaskDataSet, validation);
+
+        // TimeLog headers: what opening each TimeLog finds in its header, or that it cannot be opened for its header.
+        await AssertTimeLogHeadersMatchTheReaderAsync(validated.TaskDataSet, validation);
 
         // Nothing changed: the save after validating writes the same files.
         Assert.Equal(withoutValidation.Paths.OrderBy(p => p, StringComparer.Ordinal), afterValidation.Paths.OrderBy(p => p, StringComparer.Ordinal));
@@ -282,6 +287,41 @@ public sealed class RealWorldTests
             [.. partfields.Select(p => p.Id?.ToString() ?? "-").OrderBy(i => i, StringComparer.Ordinal)];
         Assert.Equal(Ids(differs), Reported(IsoXmlDiagnostics.StatedAreaDiffers));
         Assert.Equal(Ids(notStated), Reported(IsoXmlDiagnostics.StatedAreaZero));
+    }
+
+    private static readonly string[] TimeLogHeaderCodes = ["ISOX5019", "ISOX5020", "ISOX5032"];
+
+    private static async Task AssertTimeLogHeadersMatchTheReaderAsync(TaskDataSet set, ValidationResult validation)
+    {
+        var expected = new List<string>();
+        var opened = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var timeLog in set.TaskData.Tasks.SelectMany(t => t.TimeLogs).Where(t => t.FileName.Length > 0 && t.Type == Model.IsoTimeLogType.Binary))
+        {
+            // The header must be there; opening reads it after it finds the binary file.
+            if (set.Files.Find(timeLog.FileName + ".XML") is not { IsAvailable: true } header
+                || set.Files.Find(timeLog.FileName + ".BIN") is not { IsAvailable: true }
+                || !opened.Add(header.Name))
+            {
+                continue;
+            }
+
+            try
+            {
+                await using var reader = await set.OpenTimeLogAsync(timeLog, Ct);
+                expected.AddRange(reader.Diagnostics.Select(d => $"{d.Code} {d.Message}"));
+            }
+            catch (IsoXmlFormatException e)
+            {
+                expected.Add($"ISOX5032 {e.Location?.FilePath}");
+            }
+        }
+
+        // Validation also reads a header whose binary file is missing; opening stops at the binary file first.
+        var reported = validation.Diagnostics
+            .Where(d => TimeLogHeaderCodes.Contains(d.Code))
+            .Where(d => opened.Any(name => d.Location.FilePath is { } path && (path == name || path.EndsWith("/" + name, StringComparison.Ordinal))))
+            .Select(d => d.Descriptor == IsoXmlDiagnostics.TimeLogHeaderNotRead ? $"ISOX5032 {d.Location.FilePath}" : $"{d.Code} {d.Message}");
+        Assert.Equal(expected.OrderBy(t => t, StringComparer.Ordinal), reported.OrderBy(t => t, StringComparer.Ordinal));
     }
 
     private static async Task AssertGridsMatchTheReaderAsync(TaskDataSet set, ValidationResult validation)

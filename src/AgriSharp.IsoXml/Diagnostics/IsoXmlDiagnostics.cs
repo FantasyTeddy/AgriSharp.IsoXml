@@ -642,7 +642,8 @@ public static class IsoXmlDiagnostics
     /// <summary>
     /// ISOX5019: a TimeLog header gives something that does not describe its records, e.g. a fixed value for a DLV or
     /// a second PTN. It is ignored; the records are read without it. The schema allows two PTN elements without saying
-    /// how a second one applies; as isoxml-go and ADAPT's ISOv4Plugin do, only the first is used.
+    /// how a second one applies; as isoxml-go and ADAPT's ISOv4Plugin do, only the first is used. Reported by
+    /// <see cref="TaskDataSet.OpenTimeLogAsync"/> and <see cref="TaskDataSet.ValidateAsync"/>.
     /// </summary>
     /// <remarks>Arguments: {0} the header file, {1} what is ignored, as text (an attribute or element with its value as written, the path of a further PTN, or the DLVs from the first a record cannot refer to), {2} why (<see cref="TimeLogHeaderIssue"/>), {3} the number of values a record can refer to, for <see cref="TimeLogHeaderIssue.BeyondMaximumValues"/>, else <see langword="null"/>.</remarks>
     public static DiagnosticDescriptor TimeLogHeaderValueIgnored { get; } = BuiltIn(
@@ -655,7 +656,7 @@ public static class IsoXmlDiagnostics
     /// <summary>
     /// ISOX5020: a DLV of a TimeLog header has an attribute that is missing or not valid, e.g. a DDI that is not four
     /// hexadecimal digits. The DLV keeps its index, so the other values are read correctly; this value lacks the
-    /// attribute.
+    /// attribute. Reported by <see cref="TaskDataSet.OpenTimeLogAsync"/> and <see cref="TaskDataSet.ValidateAsync"/>.
     /// </summary>
     /// <remarks>Arguments: {0} the header file, {1} the index of the DLV, {2} the attribute, {3} the value as written.</remarks>
     public static DiagnosticDescriptor InvalidTimeLogValueDefinition { get; } = BuiltIn(
@@ -805,6 +806,24 @@ public static class IsoXmlDiagnostics
         "ISOX5031",
         "Point file not read",
         "The point file '{0}' cannot be read ({1}); its points are not checked",
+        DiagnosticSeverity.Error,
+        DiagnosticCategory.Files);
+
+    /// <summary>
+    /// ISOX5032: a TimeLog header cannot be read, or does not describe the records: it is not well-formed XML, has a
+    /// root element other than TIM, or logs a position field whose size in a record is not known; or it cannot be read
+    /// from storage, e.g. because it was removed or locked after loading, access to it is denied, it is larger than
+    /// <see cref="LoadOptions.MaxSetSize"/> allows, or its zip entry is damaged or does not match its stated size or
+    /// checksum.
+    /// <see cref="TaskDataSet.OpenTimeLogAsync"/> throws for such a TimeLog. Reported by
+    /// <see cref="TaskDataSet.ValidateAsync"/>, which reads the header of every binary TimeLog. A header the set does not
+    /// contain or cannot use is reported as <see cref="ReferencedFileMissing"/> or <see cref="FileUnavailable"/>.
+    /// </summary>
+    /// <remarks>Arguments: {0} the file's path in the set, {1} the reason.</remarks>
+    public static DiagnosticDescriptor TimeLogHeaderNotRead { get; } = BuiltIn(
+        "ISOX5032",
+        "TimeLog header not read",
+        "The TimeLog header '{0}' cannot be read ({1}); its TimeLog cannot be opened",
         DiagnosticSeverity.Error,
         DiagnosticCategory.Files);
 

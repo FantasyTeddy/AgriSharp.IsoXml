@@ -25,8 +25,12 @@ internal static class TimeLogHeaderParser
     };
 
     /// <summary>Parses a header; throws <see cref="IsoXmlFormatException"/> if the layout of the records cannot be known.</summary>
-    public static (TimeLogHeader Header, List<Diagnostic> Diagnostics) Parse(ArraySegment<byte> content, string fileName)
+    /// <param name="content">The header file's content.</param>
+    /// <param name="fileName">The header file's path, which diagnostics and locations name.</param>
+    /// <param name="subject">How an exception's message names the header, or <see langword="null"/> for "The TimeLog header '…'".</param>
+    public static (TimeLogHeader Header, List<Diagnostic> Diagnostics) Parse(ArraySegment<byte> content, string fileName, string? subject = null)
     {
+        subject ??= $"The TimeLog header '{fileName}'";
         XElement root;
         try
         {
@@ -36,13 +40,13 @@ internal static class TimeLogHeaderParser
         }
         catch (XmlException ex)
         {
-            throw new IsoXmlFormatException(XmlErrors.Message($"The TimeLog header '{fileName}'", ex), XmlErrors.Location(fileName, ex), ex);
+            throw new IsoXmlFormatException(XmlErrors.Message(subject, ex), XmlErrors.Location(fileName, ex), ex);
         }
 
         if (root.Name != "TIM")
         {
             throw new IsoXmlFormatException(
-                $"The TimeLog header '{fileName}' has the root element '{root.Name}' instead of TIM (without a namespace).", Location(fileName, root, root.Name.LocalName));
+                $"{subject} has the root element '{root.Name}' instead of TIM (without a namespace).", Location(fileName, root, root.Name.LocalName));
         }
 
         var diagnostics = new List<Diagnostic>();
@@ -54,7 +58,7 @@ internal static class TimeLogHeaderParser
 
         var positions = root.Elements("PTN").ToList();
         var (logged, fixedFields, fixedValues) = positions.Count > 0
-            ? ParsePosition(positions[0], fileName, diagnostics)
+            ? ParsePosition(positions[0], fileName, subject, diagnostics)
             : (TimeLogPositionFields.None, TimeLogPositionFields.None, default);
         for (var i = 1; i < positions.Count; i++)
         {
@@ -84,7 +88,7 @@ internal static class TimeLogHeaderParser
     }
 
     private static (TimeLogPositionFields Logged, TimeLogPositionFields Fixed, FixedPositionValues Values) ParsePosition(
-        XElement ptn, string fileName, List<Diagnostic> diagnostics)
+        XElement ptn, string fileName, string subject, List<Diagnostic> diagnostics)
     {
         var logged = TimeLogPositionFields.None;
         var fixedFields = TimeLogPositionFields.None;
@@ -98,7 +102,7 @@ internal static class TimeLogHeaderParser
                 if (attribute.Value.Length == 0)
                 {
                     throw new IsoXmlFormatException(
-                        $"The TimeLog header '{fileName}' logs the position field PTN.{name}, whose size in a record is not known; its records cannot be read.",
+                        $"{subject} logs the position field PTN.{name}, whose size in a record is not known; its records cannot be read.",
                         Location(fileName, ptn, "TIM/PTN[0]"));
                 }
 
