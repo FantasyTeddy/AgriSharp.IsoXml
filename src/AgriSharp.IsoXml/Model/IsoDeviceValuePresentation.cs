@@ -11,7 +11,7 @@ namespace AgriSharp.IsoXml.Model;
 /// rounded to <see cref="NumberOfDecimals"/> decimals.
 /// </remarks>
 [IsoElement("DVP")]
-public sealed partial class IsoDeviceValuePresentation : IsoElement
+public sealed partial class IsoDeviceValuePresentation : IsoElement, IIsoValuePresentation
 {
     /// <summary>The object ID within the device, 1 to 65534. ISO: DVP.A <c>DeviceValuePresentationObjectId</c>.</summary>
     [IsoAttr("A", Required = true, Min = 1, Max = 65534)]

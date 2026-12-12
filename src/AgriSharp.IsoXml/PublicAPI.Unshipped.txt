@@ -8,3 +8,9 @@ AgriSharp.IsoXml.Devices.LoggedValueSource.Property.get -> AgriSharp.IsoXml.Devi
 AgriSharp.IsoXml.Devices.LoggedValueSource.Tree.get -> AgriSharp.IsoXml.Devices.DeviceElementTree!
 AgriSharp.IsoXml.Devices.LoggedValueSource.ValuePresentation.get -> AgriSharp.IsoXml.Model.IsoDeviceValuePresentation?
 AgriSharp.IsoXml.Model.IsoTaskData.FindLoggedSource(AgriSharp.IsoXml.TimeLogs.TimeLogValueDefinition! definition) -> AgriSharp.IsoXml.Devices.LoggedValueSource?
+AgriSharp.IsoXml.Model.IIsoValuePresentation
+AgriSharp.IsoXml.Model.IIsoValuePresentation.GetDisplayValue(long raw) -> double?
+AgriSharp.IsoXml.Model.IIsoValuePresentation.NumberOfDecimals.get -> byte
+AgriSharp.IsoXml.Model.IIsoValuePresentation.Offset.get -> int
+AgriSharp.IsoXml.Model.IIsoValuePresentation.Scale.get -> double
+AgriSharp.IsoXml.Model.IIsoValuePresentation.UnitDesignator.get -> string?

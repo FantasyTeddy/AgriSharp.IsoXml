@@ -11,7 +11,7 @@ namespace AgriSharp.IsoXml.Model;
 /// ISO 11783-10 (Annex D.25) states the formula.
 /// </remarks>
 [IsoElement("VPN")]
-public sealed partial class IsoValuePresentation : IsoElement, IIsoIdentifiable
+public sealed partial class IsoValuePresentation : IsoElement, IIsoIdentifiable, IIsoValuePresentation
 {
     /// <summary>The ID. ISO: VPN.A <c>ValuePresentationId</c>.</summary>
     [IsoAttr("A", Required = true)]

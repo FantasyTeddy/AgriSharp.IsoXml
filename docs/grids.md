@@ -141,7 +141,10 @@ var presentation = new IsoValuePresentation
 };
 ```
 
-The same holds for a device's value presentation (`IsoDeviceValuePresentation`).
+The same holds for a device's value presentation (`IsoDeviceValuePresentation`, see [TimeLogs](timelogs.md)). Both
+implement `IIsoValuePresentation`, so code that shows a value, such as the example above, can take either. The data
+dictionary does not: `DdiEntry.GetScaledValue` gives a value in the dictionary's unit, with a resolution but no number
+of decimals (see [DDI data dictionary](ddi-dictionary.md)).
 
 A value presentation may also name a colour legend (`ColourLegend`): colours for ranges of values. The schema does not
 say whether the ranges hold raw or shown values. Its colours, like those of treatment zones, polygons, line strings

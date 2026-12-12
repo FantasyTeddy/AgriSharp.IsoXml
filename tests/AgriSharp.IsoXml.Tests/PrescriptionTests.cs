@@ -135,6 +135,7 @@ public sealed class PrescriptionTests
         Assert.Equal("2", Shown(new IsoValuePresentation { Offset = 0, Scale = 0.5, NumberOfDecimals = 0 }, 5));
         Assert.Equal("5", Shown(new IsoValuePresentation { Offset = 0, Scale = 0, UnitDesignator = "kg/ha" }, 5));
         Assert.Equal("5", Shown(null, 5));
+        Assert.Equal("0.25 m", Shown(new IsoDeviceValuePresentation { Offset = 0, Scale = 0.001, NumberOfDecimals = 2, UnitDesignator = "m" }, 250));
     }
 
     [Fact]
@@ -156,7 +157,7 @@ public sealed class PrescriptionTests
     }
 
     // The example of grids.md, "Showing a value".
-    private static string Shown(IsoValuePresentation? presentation, long raw) =>
+    private static string Shown(IIsoValuePresentation? presentation, long raw) =>
         presentation?.GetDisplayValue(raw) is double shown
             ? Math.Round(shown, presentation.NumberOfDecimals).ToString("F" + presentation.NumberOfDecimals, CultureInfo.InvariantCulture)
                 + (string.IsNullOrWhiteSpace(presentation.UnitDesignator) ? "" : " " + presentation.UnitDesignator)
