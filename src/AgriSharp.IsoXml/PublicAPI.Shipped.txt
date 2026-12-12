@@ -4,6 +4,21 @@ AgriSharp.IsoXml.ConversionOptions.<Clone>$() -> AgriSharp.IsoXml.ConversionOpti
 AgriSharp.IsoXml.ConversionOptions.ConversionOptions() -> void
 static AgriSharp.IsoXml.ConversionOptions.Default.get -> AgriSharp.IsoXml.ConversionOptions!
 AgriSharp.IsoXml.ConversionOptions.Equals(AgriSharp.IsoXml.ConversionOptions? other) -> bool
+AgriSharp.IsoXml.Devices.LoggedValueSource
+AgriSharp.IsoXml.Devices.LoggedValueSource.Element.get -> AgriSharp.IsoXml.Devices.DeviceElementNode!
+AgriSharp.IsoXml.Devices.LoggedValueSource.ProcessData.get -> AgriSharp.IsoXml.Devices.DeviceProcessDataNode?
+AgriSharp.IsoXml.Devices.LoggedValueSource.Property.get -> AgriSharp.IsoXml.Devices.DevicePropertyNode?
+AgriSharp.IsoXml.Devices.LoggedValueSource.Tree.get -> AgriSharp.IsoXml.Devices.DeviceElementTree!
+AgriSharp.IsoXml.Devices.LoggedValueSource.ValuePresentation.get -> AgriSharp.IsoXml.Model.IsoDeviceValuePresentation?
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.TimeLogHeaderNotRead.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+AgriSharp.IsoXml.Grids.GridCells.TryGetCell(AgriSharp.IsoXml.Geometry.GeoPosition position, out int row, out int column) -> bool
+AgriSharp.IsoXml.Model.IIsoValuePresentation
+AgriSharp.IsoXml.Model.IIsoValuePresentation.GetDisplayValue(long raw) -> double?
+AgriSharp.IsoXml.Model.IIsoValuePresentation.NumberOfDecimals.get -> byte
+AgriSharp.IsoXml.Model.IIsoValuePresentation.Offset.get -> int
+AgriSharp.IsoXml.Model.IIsoValuePresentation.Scale.get -> double
+AgriSharp.IsoXml.Model.IIsoValuePresentation.UnitDesignator.get -> string?
+AgriSharp.IsoXml.Model.IsoTaskData.FindLoggedSource(AgriSharp.IsoXml.TimeLogs.TimeLogValueDefinition! definition) -> AgriSharp.IsoXml.Devices.LoggedValueSource?
 override AgriSharp.IsoXml.ConversionOptions.Equals(object? obj) -> bool
 override AgriSharp.IsoXml.ConversionOptions.GetHashCode() -> int
 AgriSharp.IsoXml.ConversionOptions.Strict.get -> bool
