@@ -2,6 +2,7 @@ using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;
 using AgriSharp.IsoXml.Diagnostics;
+using AgriSharp.IsoXml.Geometry;
 using AgriSharp.IsoXml.Internal;
 using AgriSharp.IsoXml.Model;
 using AgriSharp.IsoXml.Serialization;
@@ -95,10 +96,82 @@ public abstract class GridCells
     public GridCellBounds GetBounds(int row, int column)
     {
         _ = IndexOf(row, column);
-        var south = Grid.MinimumNorthPosition + (row * Grid.CellNorthSize);
-        var west = Grid.MinimumEastPosition + (column * Grid.CellEastSize);
-        return new GridCellBounds(south, west, south + Grid.CellNorthSize, west + Grid.CellEastSize);
+        // Each edge is computed as the start of a row or column, so that neighbouring cells share it exactly.
+        return new GridCellBounds(
+            Start(Grid.MinimumNorthPosition, Grid.CellNorthSize, row),
+            Start(Grid.MinimumEastPosition, Grid.CellEastSize, column),
+            Start(Grid.MinimumNorthPosition, Grid.CellNorthSize, row + 1),
+            Start(Grid.MinimumEastPosition, Grid.CellEastSize, column + 1));
     }
+
+    /// <summary>
+    /// Finds the cell a position lies in, e.g. to compare a logged position with the prescription for it. A cell holds
+    /// its south and west edge, so a position on the edge between two cells lies in the cell north or east of it; the
+    /// grid's own north and east edge belong to its last row and column. The cell found is the one whose
+    /// <see cref="GetBounds"/> contain the position.
+    /// </summary>
+    /// <param name="position">The position; its altitude is ignored.</param>
+    /// <param name="row">The cell's row, or 0 if the position is not in the grid.</param>
+    /// <param name="column">The cell's column, or 0 if the position is not in the grid.</param>
+    /// <returns>
+    /// Whether the position lies in the grid; <see langword="false"/> also if the grid's cells have no size or no
+    /// finite size.
+    /// </returns>
+    /// <remarks>
+    /// The standard does not say which cell a position on an edge belongs to; this rule is what dividing by the cell
+    /// size and rounding down gives.
+    /// </remarks>
+    public bool TryGetCell(GeoPosition position, out int row, out int column)
+    {
+        column = 0;
+        if (!TryGetIndex(position.Latitude, Grid.MinimumNorthPosition, Grid.CellNorthSize, Rows, out row)
+            || !TryGetIndex(position.Longitude, Grid.MinimumEastPosition, Grid.CellEastSize, Columns, out column))
+        {
+            row = 0;
+            column = 0;
+            return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// The index of the cell, along one axis, whose start (as <see cref="GetBounds"/> computes it) is the last at or
+    /// before <paramref name="value"/>, up to the end of the last cell.
+    /// </summary>
+    private static bool TryGetIndex(double value, double origin, double size, int count, out int index)
+    {
+        index = 0;
+        if (!ValueFormat.IsFinite(size) || size <= 0 || count <= 0 || !ValueFormat.IsFinite(value) || !ValueFormat.IsFinite(origin)
+            || value < origin)
+        {
+            return false;
+        }
+
+        // The quotient can be off by one either way from rounding; the starts decide, as GetBounds computes them.
+        var quotient = Math.Floor((value - origin) / size);
+        var candidate = quotient >= count ? count - 1 : (int)quotient;
+        while (candidate > 0 && Start(origin, size, candidate) > value)
+        {
+            candidate--;
+        }
+
+        while (candidate + 1 < count && Start(origin, size, candidate + 1) <= value)
+        {
+            candidate++;
+        }
+
+        if (Start(origin, size, candidate) > value || (candidate == count - 1 && value > Start(origin, size, count)))
+        {
+            return false;
+        }
+
+        index = candidate;
+        return true;
+    }
+
+    /// <summary>Where the row or column with an index starts, along one axis; the index after the last gives the grid's end.</summary>
+    private static double Start(double origin, double size, int index) => origin + (index * size);
 
     /// <summary>A copy of the content of the grid file.</summary>
     internal byte[] ToFileContent() => (byte[])Data.Clone();

@@ -5,6 +5,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using AgriSharp.IsoXml.Diagnostics;
+using AgriSharp.IsoXml.Geometry;
 using AgriSharp.IsoXml.Grids;
 using AgriSharp.IsoXml.Model;
 using AgriSharp.IsoXml.Storage;
@@ -78,6 +79,117 @@ public sealed class GridTests
         Assert.Equal(8.0004, bounds.West, 9);
         Assert.Equal(47.0002, bounds.North, 9);
         Assert.Equal(8.0006, bounds.East, 9);
+    }
+
+    [Theory]
+    [InlineData(47.00005, 8.0001, 0, 0)]
+    [InlineData(47.00015, 8.0005, 1, 2)]
+    [InlineData(47.0, 8.0, 0, 0)]
+    [InlineData(46.99999, 8.0001, -1, -1)]
+    [InlineData(47.00021, 8.0001, -1, -1)]
+    [InlineData(47.00005, 7.99999, -1, -1)]
+    [InlineData(47.00005, 8.00061, -1, -1)]
+    public async Task The_cell_under_a_position_is_found(double latitude, double longitude, int row, int column)
+    {
+        var set = await LoadAsync(Zones, Type1Grid, [1, 1, 1, 1, 1, 1]);
+        var cells = await set.ReadGridCellsAsync(set.TaskData.Tasks[0].Grids[0], Ct);
+
+        var found = cells.TryGetCell(new GeoPosition(latitude, longitude), out var foundRow, out var foundColumn);
+
+        Assert.Equal(row >= 0, found);
+        Assert.Equal(found ? (row, column) : (0, 0), (foundRow, foundColumn));
+    }
+
+    [Fact]
+    public async Task A_position_on_an_inner_edge_lies_in_the_cell_north_or_east_of_it_and_the_outer_edge_in_the_grid()
+    {
+        var set = await LoadAsync(Zones, Type1Grid, [1, 1, 1, 1, 1, 1]);
+        var cells = await set.ReadGridCellsAsync(set.TaskData.Tasks[0].Grids[0], Ct);
+        var inner = cells.GetBounds(1, 1);
+        var outer = cells.GetBounds(1, 2);
+
+        Assert.True(cells.TryGetCell(new GeoPosition(inner.South, inner.West), out var row, out var column));
+        Assert.Equal((1, 1), (row, column));
+        Assert.True(cells.TryGetCell(new GeoPosition(outer.North, outer.East), out row, out column));
+        Assert.Equal((1, 2), (row, column));
+    }
+
+    [Fact]
+    public async Task The_cell_found_is_the_one_whose_bounds_hold_the_position_despite_rounding()
+    {
+        // From this corner, dividing by the cell size alone puts the edge of row 3 in row 2.
+        var grid = """<GRD A="-58.501720942" B="-58.501720942" C="0.1" D="0.1" E="10" F="10" G="GRD00001" H="100" I="1"/>""";
+        var set = await LoadAsync(Zones, grid, [.. Enumerable.Repeat((byte)1, 100)]);
+        var cells = await set.ReadGridCellsAsync(set.TaskData.Tasks[0].Grids[0], Ct);
+
+        for (var row = 0; row < 10; row++)
+        {
+            for (var column = 0; column < 10; column++)
+            {
+                var bounds = cells.GetBounds(row, column);
+                foreach (var position in new[] { new GeoPosition(bounds.South, bounds.West), new GeoPosition((bounds.South + bounds.North) / 2, bounds.East) })
+                {
+                    Assert.True(cells.TryGetCell(position, out var foundRow, out var foundColumn));
+                    var found = cells.GetBounds(foundRow, foundColumn);
+                    Assert.InRange(position.Latitude, found.South, found.North);
+                    Assert.InRange(position.Longitude, found.West, found.East);
+                }
+
+                Assert.True(cells.TryGetCell(new GeoPosition(bounds.South, bounds.West), out var r, out var c));
+                Assert.Equal((row, column), (r, c));
+            }
+        }
+    }
+
+    [Fact]
+    public async Task The_zone_under_a_position_is_found_as_grids_md_shows_it()
+    {
+        var set = await LoadAsync(Zones, Type1Grid, [1, 1, 1, 1, 2, 1]);
+        GridCells cells = await set.ReadGridCellsAsync(set.TaskData.Tasks[0].Grids[0], Ct);
+        IsoTreatmentZone? zone = null;
+
+        // As grids.md shows it.
+        if (cells is ZoneGridCells zones && zones.TryGetCell(new GeoPosition(47.00015, 8.0003), out var row, out var column))
+        {
+            zone = zones.GetZone(row, column);
+        }
+
+        Assert.Same(set.TaskData.Tasks[0].TreatmentZones[1], zone);
+    }
+
+    [Fact]
+    public async Task No_cell_is_found_in_a_grid_whose_cells_have_no_size()
+    {
+        var grid = """<GRD A="47" B="8" C="0" D="0.0002" E="3" F="2" G="GRD00001" H="6" I="1"/>""";
+        var set = await LoadAsync(Zones, grid, [1, 1, 1, 1, 1, 1]);
+        var cells = await set.ReadGridCellsAsync(set.TaskData.Tasks[0].Grids[0], Ct);
+
+        Assert.False(cells.TryGetCell(new GeoPosition(47, 8), out var row, out var column));
+        Assert.Equal((0, 0), (row, column));
+    }
+
+    [Theory]
+    [InlineData(double.NaN, 8.0001)]
+    [InlineData(47.00005, double.PositiveInfinity)]
+    public async Task No_cell_is_found_for_a_position_that_is_not_a_number(double latitude, double longitude)
+    {
+        var set = await LoadAsync(Zones, Type1Grid, [1, 1, 1, 1, 1, 1]);
+        var cells = await set.ReadGridCellsAsync(set.TaskData.Tasks[0].Grids[0], Ct);
+
+        Assert.False(cells.TryGetCell(new GeoPosition { Latitude = latitude, Longitude = longitude }, out _, out _));
+    }
+
+    [Fact]
+    public async Task Neighbouring_cells_share_their_edges()
+    {
+        var grid = """<GRD A="-58.501720942" B="8" C="0.1" D="0.0002" E="3" F="10" G="GRD00001" H="30" I="1"/>""";
+        var set = await LoadAsync(Zones, grid, [.. Enumerable.Repeat((byte)1, 30)]);
+        var cells = await set.ReadGridCellsAsync(set.TaskData.Tasks[0].Grids[0], Ct);
+
+        for (var row = 0; row + 1 < cells.Rows; row++)
+        {
+            Assert.Equal(cells.GetBounds(row, 0).North, cells.GetBounds(row + 1, 0).South);
+        }
     }
 
     [Fact]

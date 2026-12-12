@@ -1,2 +1,3 @@
 #nullable enable
 static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.TimeLogHeaderNotRead.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
+AgriSharp.IsoXml.Grids.GridCells.TryGetCell(AgriSharp.IsoXml.Geometry.GeoPosition position, out int row, out int column) -> bool

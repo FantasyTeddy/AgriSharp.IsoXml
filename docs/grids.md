@@ -36,12 +36,27 @@ var usable = north > south && east > west;   // false if the cells have no size 
 A layout value the grid lacks reads as 0 and is in the load diagnostics (ISOX1005); a missing corner still gives an
 area, at latitude or longitude 0.
 
-Once read, `GetBounds` gives the same corners, up to rounding: those of the first and the last cell.
+Once read, `GetBounds` gives the same corners: those of the first and the last cell.
 
 ```csharp
 var (south, west, _, _) = cells.GetBounds(0, 0);
 var (_, _, north, east) = cells.GetBounds(cells.Rows - 1, cells.Columns - 1);
 ```
+
+`TryGetCell` finds the cell a position lies in, e.g. to compare a logged position with what the prescription
+planned for it:
+
+```csharp
+if (cells is ZoneGridCells zones && zones.TryGetCell(new GeoPosition(47.5, 8.5), out var row, out var column))
+{
+    var zone = zones.GetZone(row, column);
+}
+```
+
+A cell holds its south and west edge, so a position on the edge between two cells lies in the cell north or east of
+it; the grid's own north and east edge belong to its last row and column. Outside the grid, `TryGetCell` returns
+`false`. The standard does not say which cell a position on an edge belongs to; this rule is what dividing by the cell
+size and rounding down gives.
 
 ## Reading cells
 
