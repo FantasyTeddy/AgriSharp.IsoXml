@@ -168,20 +168,28 @@ using (var xml = File.Create("TLG00001.XML"))
 
 ## Relating values to devices
 
-A value definition names a DDI and a device element ID. `IsoDevice.GetElementTree()` builds a `DeviceElementTree`
-(namespace `AgriSharp.IsoXml.Devices`); `FindElement(id)` finds the element, and `FindProcessData(ddi)` the process
-data it references, with its value presentation. IDs are unique within the task data, not per device, so ask the
-tree of each device until one has the element. A definition's DDI or element ID is `null` if the header does not give a
-valid one, so check both:
+A value definition names a DDI and a device element ID. `set.TaskData.FindLoggedSource(definition)` returns where the
+value comes from, a `LoggedValueSource` (namespace `AgriSharp.IsoXml.Devices`):
+
+- `Element`: the device element (DET) the value names, in the tree of the device that has it (`Tree`).
+- `ProcessData`: the element's process data (DPD) with the DDI.
+- `Property`: if there is no such process data, a property (DPT) with the DDI instead.
+- `ValuePresentation`: the value presentation (DVP) of the one found.
+
+The standard does not say which process data or property gives the presentation. Implementations (ISOv4Plugin and
+isoxml-go) take the process data; isoxml-go, following IO-Tool, falls back to a property. `FindLoggedSource` returns
+`null` if the header gives no valid DDI or element ID, or logs the value from a PGN, or no device has the element:
 
 ```csharp
-var trees = set.TaskData.Devices.Select(d => d.GetElementTree()).ToList();
-var element = value.Definition.DeviceElementId is { } id
-    ? trees.Select(t => t.FindElement(id)).FirstOrDefault(e => e is not null)
-    : null;
-var presentation = value.Definition.Ddi is { } ddi ? element?.FindProcessData(ddi)?.ValuePresentation : null;
+var source = set.TaskData.FindLoggedSource(value.Definition);
+var presentation = source?.ValuePresentation;
 double? shown = presentation?.GetDisplayValue(value.Value);   // (raw + Offset) × Scale
 ```
+
+It builds the device's tree on each call, so look up each definition of `reader.Header.ValueDefinitions` once rather
+than for every record. `source.Element` is the element in that tree, with its parent and children
+(`IsoDevice.GetElementTree()`, see [DeviceTree.cs](../samples/AgriSharp.IsoXml.Samples/DeviceTree.cs)). Each call
+builds its own tree, so to tell whether two values come from the same element, compare `source.Element.Element`.
 
 `GetDisplayValue` returns the value as the device presents it, in `presentation.UnitDesignator`. It does not round;
 show it with `presentation.NumberOfDecimals` decimals, the same as for a grid (see

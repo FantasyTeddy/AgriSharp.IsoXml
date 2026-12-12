@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using AgriSharp.IsoXml.Geometry;
@@ -12,7 +13,7 @@ namespace AgriSharp.IsoXml.Samples;
 
 /// <summary>
 /// Records a TimeLog as a task controller would, then reads it back and shows each value as the device presents it,
-/// using the device element tree.
+/// found with <c>IsoTaskData.FindLoggedSource</c>.
 /// </summary>
 public static class ReadTimeLog
 {
@@ -71,16 +72,18 @@ public static class ReadTimeLog
 
         // Reading: load the set and open the task's TimeLog. Records are read one at a time from the file.
         var loaded = (await TaskDataSet.LoadAsync(saved)).TaskDataSet;
-        var device = loaded.TaskData.Devices[0].GetElementTree();
         await using var reader = await loaded.OpenTimeLogAsync(loaded.TaskData.Tasks[0].TimeLogs[0]);
+
+        // Each definition names a DDI and a device element; the element's process data says how to show the value.
+        // Looked up once per definition, not per record.
+        var sources = reader.Header.ValueDefinitions.ToDictionary(d => d, loaded.TaskData.FindLoggedSource);
         await foreach (var record in reader)
         {
             foreach (var value in record.Values)
             {
-                // The definition names the DDI and the device element; the element's process data says how to show it.
-                // Either is null if the header's is not valid.
-                var element = value.Definition.DeviceElementId is { } id ? device.FindElement(id) : null;
-                var presentation = value.Definition.Ddi is { } ddi ? element?.FindProcessData(ddi)?.ValuePresentation : null;
+                var source = sources[value.Definition];
+                var element = source?.Element;
+                var presentation = source?.ValuePresentation;
                 var shown = presentation?.GetDisplayValue(value.Value) is { } display
                     ? display.ToString("F" + presentation.NumberOfDecimals, CultureInfo.InvariantCulture) + " " + presentation.UnitDesignator
                     : value.Value.ToString(CultureInfo.InvariantCulture);

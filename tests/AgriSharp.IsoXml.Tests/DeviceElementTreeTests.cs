@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -6,6 +7,7 @@ using AgriSharp.IsoXml.Diagnostics;
 using AgriSharp.IsoXml.Model;
 using AgriSharp.IsoXml.Serialization;
 using AgriSharp.IsoXml.Storage;
+using AgriSharp.IsoXml.TimeLogs;
 
 namespace AgriSharp.IsoXml.Tests;
 
@@ -320,6 +322,93 @@ public sealed class DeviceElementTreeTests
         Assert.Equal(["ISOX1010"], load.Diagnostics.Select(d => d.Code));
         Assert.Empty(load.TaskDataSet.TaskData.Devices[0].GetElementTree().Diagnostics);
     }
+
+    [Fact]
+    public void A_logged_value_comes_from_the_elements_process_data_with_its_presentation()
+    {
+        var source = TaskData(Sprayer).FindLoggedSource(Logged(0x0074, "DET1"));
+
+        Assert.NotNull(source);
+        Assert.Equal(1, (int)source.Element.Element.ObjectId);
+        Assert.Contains(source.Element, source.Tree.Elements);
+        Assert.Equal(new IsoDdi(0x0074), source.ProcessData!.ProcessData.Ddi);
+        Assert.Null(source.Property);
+        Assert.Equal("m", source.ValuePresentation!.UnitDesignator);
+    }
+
+    [Fact]
+    public void Without_process_data_a_logged_value_falls_back_to_a_property()
+    {
+        var source = TaskData(Sprayer).FindLoggedSource(Logged(0x0043, "DET1"));
+
+        Assert.NotNull(source);
+        Assert.Null(source.ProcessData);
+        Assert.Equal(new IsoDdi(0x0043), source.Property!.Property.Ddi);
+        Assert.Equal("m", source.ValuePresentation!.UnitDesignator);
+    }
+
+    [Fact]
+    public void Process_data_without_a_presentation_does_not_take_the_presentation_of_a_property()
+    {
+        const string device =
+            """
+            <DVC A="DVC1" D="A00084000E2A9B12" F="31303030303030" G="FF656E00000000">
+              <DET A="DET1" B="1" C="1" D="Sprayer" E="0" F="0"><DOR A="10"/><DOR A="20"/></DET>
+              <DPT A="20" B="0001" C="5" E="30"/>
+              <DPD A="10" B="0001" C="1" D="8"/>
+              <DVP A="30" B="0" C="0.001" D="1" E="l"/>
+            </DVC>
+            """;
+
+        var source = TaskData(device).FindLoggedSource(Logged(0x0001, "DET1"));
+
+        Assert.NotNull(source!.ProcessData);
+        Assert.Null(source.Property);
+        Assert.Null(source.ValuePresentation);
+    }
+
+    [Fact]
+    public void A_known_element_without_the_ddi_gives_a_source_with_neither()
+    {
+        var source = TaskData(Sprayer).FindLoggedSource(Logged(0x0074, "DET5"));
+
+        Assert.Equal("Tank", source!.Element.Element.Designator);
+        Assert.Null(source.ProcessData);
+        Assert.Null(source.Property);
+        Assert.Null(source.ValuePresentation);
+    }
+
+    [Fact]
+    public void An_unknown_element_or_a_pgn_value_has_no_source()
+    {
+        var taskData = TaskData(Sprayer);
+
+        Assert.Null(taskData.FindLoggedSource(Logged(0x0074, "DET9")));
+        Assert.Null(taskData.FindLoggedSource(new TimeLogValueDefinition(new IsoDdi(0xDFFF), IsoId.Parse("DET1")) { Pgn = 61184, PgnStartBit = 0, PgnStopBit = 15 }));
+        _ = Assert.Throws<ArgumentNullException>(() => taskData.FindLoggedSource(null!));
+    }
+
+    [Fact]
+    public void A_logged_value_is_found_in_the_device_that_has_its_element_and_the_first_with_a_duplicate_id()
+    {
+        const string other =
+            """
+            <DVC A="DVC2" D="A00084000E2A9B13" F="31303030303031" G="FF656E00000000">
+              <DET A="DET7" B="1" C="1" D="Spreader" E="0" F="0"/>
+              <DET A="DET5" B="2" C="3" D="Hopper" E="1" F="1"/>
+            </DVC>
+            """;
+        var taskData = TaskData(Sprayer + other);
+
+        Assert.Equal("Spreader", taskData.FindLoggedSource(Logged(0x0074, "DET7"))!.Element.Element.Designator);
+        var duplicate = taskData.FindLoggedSource(Logged(0x0074, "DET5"))!;
+        Assert.Equal("Tank", duplicate.Element.Element.Designator);
+        Assert.Same(taskData.Devices[0], duplicate.Tree.Device);
+    }
+
+    private static TimeLogValueDefinition Logged(ushort ddi, string element) => new(new IsoDdi(ddi), IsoId.Parse(element));
+
+    private static IsoTaskData TaskData(string dvc) => TaskDataXml.Read(Root + dvc + "</ISO11783_TaskData>").Root;
 
     private static IsoDevice Device(string dvc) => TaskDataXml.Read(Root + dvc + "</ISO11783_TaskData>").Root.Devices[0];
 

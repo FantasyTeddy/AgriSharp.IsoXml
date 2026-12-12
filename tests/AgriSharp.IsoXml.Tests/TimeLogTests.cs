@@ -5,7 +5,6 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using AgriSharp.IsoXml.Devices;
 using AgriSharp.IsoXml.Diagnostics;
 using AgriSharp.IsoXml.Geometry;
 using AgriSharp.IsoXml.Model;
@@ -587,13 +586,11 @@ public sealed class TimeLogTests
             """<TIM A="2026-01-01T00:00:00" D="4"><PTN A="" B="" C="" D=""/><DLV A="0074" C=""/></TIM>""",
             [.. Record(Day, [(0, 8)], 1, 2, 3, 4)]);
         var value = Assert.Single(Assert.Single(await ReadAsync(log)).Values);
-        List<DeviceElementTree> trees = [new IsoDevice().GetElementTree()];
+        var set = new TaskDataSet(IsoVersion.V4, IsoDataTransferOrigin.Fmis);
 
         // As timelogs.md shows it.
-        var element = value.Definition.DeviceElementId is { } id
-            ? trees.Select(t => t.FindElement(id)).FirstOrDefault(e => e is not null)
-            : null;
-        var presentation = value.Definition.Ddi is { } ddi ? element?.FindProcessData(ddi)?.ValuePresentation : null;
+        var source = set.TaskData.FindLoggedSource(value.Definition);
+        var presentation = source?.ValuePresentation;
         double? shown = presentation?.GetDisplayValue(value.Value);
 
         Assert.Null(value.Definition.DeviceElementId);
