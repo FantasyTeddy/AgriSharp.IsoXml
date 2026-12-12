@@ -3,7 +3,7 @@
 A TimeLog (`TLG`) holds the values a task controller logged while a task ran. It consists of two files of the set: a
 header `TLGnnnnn.XML`, which says what each record holds, and a binary file `TLGnnnnn.BIN` with the records. The
 types are in the `AgriSharp.IsoXml.TimeLogs` namespace; the snippets also use `AgriSharp.IsoXml.Model` and
-`AgriSharp.IsoXml.Geometry` (for `GeoPosition`).
+`AgriSharp.IsoXml.Geometry` (for `GeoPosition`), and `System.Diagnostics` (for `Stopwatch`).
 
 ## Reading
 
@@ -27,6 +27,11 @@ await foreach (var record in reader)
 `Time`, `Position` (with altitude if logged), `PositionStatus`, `Pdop`, `Hdop`, `Satellites`, `GpsUtcTime`, and the
 `Values` logged in it. Values are raw, before scaling. `record.TryGetValue(definition, out var raw)` finds one value.
 
+The reader does not check positions. North and east are stored in units of 0.0000001°, so a damaged or wrong record can
+hold up to ±214.7483647°; check `Latitude` (±90) and `Longitude` (±180) before drawing a position. `PositionStatus` holds
+the logged byte even where `IsoPositionStatus` names no value for it (9 to 13 and 16 to 255). To tell whether it is a named one:
+`record.PositionStatus is { } status && Enum.IsDefined(typeof(IsoPositionStatus), status)`.
+
 A record holds only the values that changed or were due. `ReadStatesAsync` carries the others forward: each state
 holds the record, the last known position, and the last known value of each definition.
 
@@ -39,6 +44,10 @@ await foreach (var state in reader.ReadStatesAsync())
 
 Enumerate a reader once, either directly or through `ReadStatesAsync`. To read the records again, open the TimeLog
 again.
+
+A reader is both `IAsyncEnumerable<TimeLogRecord>` and `IAsyncDisposable`, so `reader.ConfigureAwait(false)` is
+ambiguous and does not compile. Cast it first:
+`await foreach (var record in ((IAsyncEnumerable<TimeLogRecord>)reader).ConfigureAwait(false))`.
 
 `reader.Length` is the size of the binary file in bytes, or `null` if its storage does not state it. With each
 record's `ByteOffset`, it tells how far reading has come:
@@ -55,19 +64,29 @@ await foreach (var record in reader)
 
 Reading awaits only when the reader needs more data from storage. If the binary file is already in memory, a loop over
 the records never yields, so on a single-threaded host such as Blazor WebAssembly the page does not update until the
-loop ends. Yield every 20,000 records or so. In Blazor WebAssembly, `await Task.Delay(1)` lets the page render;
-`Task.Yield()` does so less reliably:
+loop ends. Yield every 50 milliseconds or so; a record holds 0 to 255 values, so a count of records is a poor measure
+of time. In Blazor WebAssembly, `await Task.Delay(1)` lets the page render; `Task.Yield()` does so less reliably:
 
 ```csharp
-var count = 0;
+var sinceYield = Stopwatch.StartNew();
 await foreach (var record in reader)
 {
-    if (++count % 20_000 == 0)
+    if (sinceYield.ElapsedMilliseconds >= 50)
     {
         await Task.Delay(1);
+        sinceYield.Restart();
     }
 }
 ```
+
+An open reader does not block the set: between records, on the same thread, you may read other TimeLogs or files,
+validate, convert, add TimeLogs, change the task data, and save. A reader of a set loaded from a folder or a file keeps the
+binary file it opened when its enumeration started, so changes made after that do not affect the records it returns. Changes made between
+`OpenTimeLogAsync` and the start of the enumeration do: a removed binary file makes the enumeration throw, and a
+replaced one is read with the header read when the TimeLog was opened. On Windows, saving back to the zip file a set was
+loaded from fails with an `IOException` while a reader of that set is open; dispose the reader first, or load with
+`LoadOptions.Detach`. A set loaded from a stream reads from that stream: keep it open and unchanged until the last reader is done. None of this
+makes a set safe to use from several threads at the same time.
 
 ### Damaged data and diagnostics
 
@@ -185,6 +204,10 @@ var source = set.TaskData.FindLoggedSource(value.Definition);
 var presentation = source?.ValuePresentation;
 double? shown = presentation?.GetDisplayValue(value.Value);   // (raw + Offset) × Scale
 ```
+
+A value definition can also name a PGN, with the bits of the value in it (`Pgn`, `PgnStartBit`, `PgnStopBit`; DLV
+attributes D, E and F). The header reads DDI and PGN independently, so a DDI does not tell whether a value comes
+from a PGN: test `definition.Pgn is not null`. `FindLoggedSource` returns `null` for it.
 
 It builds the device's tree on each call, so look up each definition of `reader.Header.ValueDefinitions` once rather
 than for every record. `source.Element` is the element in that tree, with its parent and children

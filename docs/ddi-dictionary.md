@@ -50,7 +50,7 @@ A `DdiEntry` has:
 |---|---|
 | `Ddi`, `Name` | The DDI and its name, e.g. `Actual Working Width` |
 | `Definition`, `Comment` | The texts of the dictionary |
-| `UnitSymbol`, `UnitName` | The unit, e.g. `mm` and `Length`, as the dictionary writes it |
+| `UnitSymbol`, `UnitName` | The unit, e.g. `mm` and `Length`, as the dictionary writes it, including `n.a.` and `not defined` for `UnitSymbol` |
 | `Resolution` | The value of one raw unit in `UnitSymbol`, e.g. 0.01; `null` if not known |
 | `RawMinimum`, `RawMaximum` | The range of raw values, if stated |
 | `DeviceClasses` | The device classes that typically use the DDI |
