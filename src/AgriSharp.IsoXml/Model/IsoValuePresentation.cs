@@ -42,9 +42,16 @@ public sealed partial class IsoValuePresentation : IsoElement, IIsoIdentifiable
     /// round it to <see cref="NumberOfDecimals"/> decimals when showing it, with the unit <see cref="UnitDesignator"/>.
     /// </summary>
     /// <remarks>
+    /// <para>
     /// ISO 11783-10 states this formula, and the rounding, for the device's value presentation (Annex D.25); for this
     /// element the formula comes from an implementation (the Java ISOXML parser of the SDSD project applies it to
     /// grid values). The value returned is not rounded.
+    /// </para>
+    /// <para>
+    /// In a presentation created in code, the offset and scale, like every required attribute, count as missing until
+    /// they are set, although <see cref="Offset"/> reads 0: this returns <see langword="null"/> until then, and saving
+    /// reports each required attribute that is missing (ISOX1005). For no offset, set <see cref="Offset"/> to 0.
+    /// </para>
     /// </remarks>
     /// <returns>
     /// The value, or <see langword="null"/> if the offset or scale is missing or invalid, or the scale is not positive

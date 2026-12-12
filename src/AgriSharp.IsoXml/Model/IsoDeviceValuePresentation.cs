@@ -44,8 +44,15 @@ public sealed partial class IsoDeviceValuePresentation : IsoElement
     /// (the schema requires at least 0.000000001).
     /// </returns>
     /// <remarks>
+    /// <para>
     /// The value in the dictionary's unit, which does not depend on the device, comes from
     /// <see cref="DataDictionary.DdiEntry.GetScaledValue"/>.
+    /// </para>
+    /// <para>
+    /// In a presentation created in code, the offset and scale, like every required attribute, count as missing until
+    /// they are set, although <see cref="Offset"/> reads 0: this returns <see langword="null"/> until then, and saving
+    /// reports each required attribute that is missing (ISOX1005). For no offset, set <see cref="Offset"/> to 0.
+    /// </para>
     /// </remarks>
     public double? GetDisplayValue(long raw) =>
         PresentedValue.Of(raw, HasOffset, Offset, HasScale, Scale);

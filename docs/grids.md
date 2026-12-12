@@ -130,6 +130,19 @@ even digit; pass a `MidpointRounding` to round them otherwise. The culture and t
 choice. A file may state more decimals than the schema's 7, which loading reports but keeps; `Math.Round` throws for
 more than 15.
 
+Like any required attribute of an element built in code, a value presentation's offset and scale count as missing
+until they are set, although `Offset` reads 0. `GetDisplayValue` returns `null` until then, and saving reports each
+required attribute that is missing (ISOX1005), the number of decimals too. Set the offset to 0 for none:
+
+```csharp
+var presentation = new IsoValuePresentation
+{
+    Id = new IsoId("VPN", 1), Offset = 0, Scale = 0.01, NumberOfDecimals = 2, UnitDesignator = "l/ha",
+};
+```
+
+The same holds for a device's value presentation (`IsoDeviceValuePresentation`).
+
 A value presentation may also name a colour legend (`ColourLegend`): colours for ranges of values. The schema does not
 say whether the ranges hold raw or shown values. Its colours, like those of treatment zones, polygons, line strings
 and points, are numbers from 0 to 254. The schema states no meaning. isoxml-go has helpers that treat them as colour

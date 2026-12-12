@@ -121,6 +121,7 @@ public sealed class PrescriptionTests
         Assert.Equal(450, presentation.GetDisplayValue(1000));
         Assert.Equal(-50, presentation.GetDisplayValue(0));
         Assert.Null(new IsoValuePresentation { Offset = 0 }.GetDisplayValue(1));
+        Assert.Null(new IsoValuePresentation { Scale = 0.5 }.GetDisplayValue(1));
         Assert.Null(new IsoValuePresentation { Offset = 0, Scale = 0 }.GetDisplayValue(1));
     }
 
@@ -134,6 +135,24 @@ public sealed class PrescriptionTests
         Assert.Equal("2", Shown(new IsoValuePresentation { Offset = 0, Scale = 0.5, NumberOfDecimals = 0 }, 5));
         Assert.Equal("5", Shown(new IsoValuePresentation { Offset = 0, Scale = 0, UnitDesignator = "kg/ha" }, 5));
         Assert.Equal("5", Shown(null, 5));
+    }
+
+    [Fact]
+    public void A_value_presentation_built_in_code_as_grids_md_shows_it_needs_its_offset()
+    {
+        // As grids.md shows it.
+        var presentation = new IsoValuePresentation
+        {
+            Id = new IsoId("VPN", 1), Offset = 0, Scale = 0.01, NumberOfDecimals = 2, UnitDesignator = "l/ha",
+        };
+
+        Assert.Equal(12.34, presentation.GetDisplayValue(1234)!.Value, 9);
+        var withoutOffset = new IsoValuePresentation { Id = new IsoId("VPN", 2), Scale = 0.01, NumberOfDecimals = 2 };
+        Assert.Null(withoutOffset.GetDisplayValue(1234));
+        var root = new IsoTaskData { ManagementSoftwareManufacturer = "FMIS", ManagementSoftwareVersion = "1.0" };
+        root.ValuePresentations.Add(withoutOffset);
+        TaskDataXml.WriteToString(root, null, out var diagnostics);
+        Assert.Contains(diagnostics, d => d.Descriptor == IsoXmlDiagnostics.MissingRequiredAttribute && d.Message.Contains("(VPN.B)", StringComparison.Ordinal));
     }
 
     // The example of grids.md, "Showing a value".
