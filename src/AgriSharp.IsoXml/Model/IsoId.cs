@@ -6,15 +6,16 @@ namespace AgriSharp.IsoXml.Model;
 
 /// <summary>
 /// The identifier of an ISOXML element, such as <c>TSK12</c> or <c>TSK-12</c>: a three-letter
-/// type code followed by a signed number. Negative numbers (written with a dash) mark IDs created
-/// by a task controller, positive numbers IDs created by a farm management information system.
+/// type code followed by a signed number; a negative number is written with a dash. The library takes negative
+/// numbers to mark IDs created by a task controller and positive ones IDs created by a farm management information
+/// system; it has not verified this split against the standard.
 /// </summary>
 public readonly struct IsoId : IEquatable<IsoId>, IComparable<IsoId>
 {
     // XSD: minLength 4, maxLength 14, pattern (XXX|XXX-)([0-9])+
     private const int MaxLength = 14;
-    private const long MaxNumber = 99_999_999_999;   // "XXX" + 11 digits
-    private const long MinNumber = -9_999_999_999;   // "XXX-" + 10 digits
+    internal const long MaxNumber = 99_999_999_999;   // "XXX" + 11 digits
+    internal const long MinNumber = -9_999_999_999;   // "XXX-" + 10 digits
 
     private readonly string? _typeCode;
 

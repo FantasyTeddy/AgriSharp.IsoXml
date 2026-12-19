@@ -72,13 +72,29 @@ formatting, and `SaveOptions.DropUnknownContent` leaves unknown content out.
 
 ## IDs and references
 
-An `IsoId` is an element ID such as `TSK1`: a three-letter type code and a signed number. Negative numbers (`TSK-1`)
-mark IDs created by a task controller, positive numbers IDs created by farm management software.
+An `IsoId` is an element ID such as `TSK1`: a three-letter type code and a signed number. The library takes negative
+numbers (`TSK-1`) to mark IDs created by a task controller and positive ones IDs created by farm management software;
+it has not verified this split against the standard.
 
 ```csharp
 var id = new IsoId("TSK", 1);
 var parsed = IsoId.Parse("TSK-12");
 ```
+
+IDs are not assigned automatically. `set.NextId<T>()` returns one for an element of type `T` that nothing in the task
+data, its external files or the link list has or names: one past the furthest number of that type code there. Its sign
+follows the set's `DataTransferOrigin`: negative for a task controller, otherwise positive. Nothing is reserved, so add
+the element before asking for the next ID:
+
+```csharp
+var task = new IsoTask { Id = set.NextId<IsoTask>(), Designator = "Fertilizing", Status = IsoTaskStatus.Planned };
+set.TaskData.Tasks.Add(task);
+```
+
+Taking the number after the furthest one, rather than filling a gap, means that the ID of a removed element is not
+given out again while the set names a higher one or still refers to it; this choice is the library's. IDs the set
+cannot see are not counted: those in an external file that could not be read, in TimeLog files, or in unknown
+content. Each call reads the whole set.
 
 A reference between elements is a `Ref<T>`. Loading resolves references, so `Target` holds the referenced object. A
 reference whose ID names no element stays unresolved: `IsResolved` is false, `Id` holds the ID, and loading reports
