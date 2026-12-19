@@ -189,6 +189,10 @@ Create empty cells for a task, fill them, and store them with `SetGridCells`. No
 `SetGridCells` sets the file content and the grid's stated file length. A grid that is not yet part of the task is
 added to it, with the next free file name `GRDnnnnn` if it has none. The change reaches storage with the next save.
 
+Set the grid's type before creating its cells: `CreateZoneGridCells` takes a type 1 grid and `CreateValueGridCells` a
+type 2 grid, and both throw `ArgumentException` for another type or none. The cells are a binary file, so save a set
+with grids as a folder or zip file: a single XML file leaves them out (ISOX5010).
+
 ### Laying out a grid
 
 `SetLayout` sets the six layout attributes from a box to cover, a `GeoBounds` of south, west, north and east in
