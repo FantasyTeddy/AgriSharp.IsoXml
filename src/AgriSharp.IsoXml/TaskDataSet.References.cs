@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using AgriSharp.IsoXml.Diagnostics;
 using AgriSharp.IsoXml.Model;
 using AgriSharp.IsoXml.Serialization;
@@ -10,6 +11,60 @@ namespace AgriSharp.IsoXml;
 
 public sealed partial class TaskDataSet
 {
+    /// <summary>
+    /// For each grid and point, the file it named when the set was loaded or its content was last stored: its own, the
+    /// only existing file of the set that storing its content may replace. A renamed element does not take over a file
+    /// of the set, one removed and added again keeps its file, and a file removed from the set and added again under
+    /// that name is no longer its own.
+    /// </summary>
+    private readonly ConditionalWeakTable<IsoElement, OwnFile> _ownFiles = new();
+
+    /// <summary>Records the file <paramref name="fileName"/> as the element's own, replacing the last.</summary>
+    private void RememberOwnFile(IsoElement element, string fileName)
+    {
+        _ownFiles.Remove(element);
+        var file = FindFile(fileName);
+        _ownFiles.Add(element, new OwnFile(fileName, file is null ? null : new WeakReference<SetFile>(file)));
+    }
+
+    /// <summary>
+    /// Checks that an element's binary file can be written without touching a file that belongs to something else:
+    /// one another element names, or one of the set that is not recorded as the element's own.
+    /// </summary>
+    private void CheckOwnFileName(IsoElement element, string fileName)
+    {
+        if (FileNameProblem(fileName) is { } problem)
+        {
+            throw new InvalidOperationException(problem);
+        }
+
+        var existing = FindFile(fileName);
+        var own = _ownFiles.TryGetValue(element, out var recorded)
+            && string.Equals(recorded.Name, fileName, StringComparison.OrdinalIgnoreCase)
+            && recorded.File is { } weak
+            && weak.TryGetTarget(out var file)
+            && ReferenceEquals(file, existing);
+        foreach (var reference in FileReferencesOf(TaskData))
+        {
+            if (!ReferenceEquals(reference.Element, element)
+                && string.Equals(reference.FileName, fileName, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException(
+                    $"The file '{fileName}' belongs to {ElementLocation.Describe(reference.Element)}.");
+            }
+        }
+
+        if (!own && existing is not null)
+        {
+            throw new InvalidOperationException(
+                $"The set already has a file '{fileName}' that is not the {(element is IsoGrid ? "grid" : "point")}'s "
+                + $"own; to replace it, remove it first with Files.Remove(\"{fileName}\").");
+        }
+    }
+
+    /// <summary>An element's own file: its name, and the file of the set it was then, if there was one.</summary>
+    private sealed record OwnFile(string Name, WeakReference<SetFile>? File);
+
     /// <summary>
     /// The files the model references: the header and binary file of each TimeLog, the binary file of each grid, each
     /// binary point file, and each attached file. This is the only place that knows which elements reference files, so it must walk every

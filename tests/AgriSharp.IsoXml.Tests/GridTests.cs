@@ -809,6 +809,69 @@ public sealed class GridTests
         return bytes;
     }
 
+    [Fact]
+    public void Cells_created_twice_for_one_new_grid_can_both_be_stored()
+    {
+        var (set, task) = NewSet();
+        var grid = NewGrid(IsoGridType.Type2, 3);
+        var first = set.CreateValueGridCells(task, grid);
+        var second = set.CreateValueGridCells(task, grid);
+
+        set.SetGridCells(first);
+        set.SetGridCells(second);
+
+        Assert.Same(grid, Assert.Single(task.Grids));
+    }
+
+    [Fact]
+    public async Task A_removed_grid_keeps_its_file_and_another_grid_cannot_take_it()
+    {
+        var set = await LoadAsync(Zones, Type1Grid, [1, 2, 1, 2, 2, 1]);
+        var task = set.TaskData.Tasks[0];
+        var grid = task.Grids[0];
+        task.Grids.Remove(grid);
+        var other = new IsoGrid
+        {
+            MinimumNorthPosition = 47, MinimumEastPosition = 8, CellNorthSize = 0.0001, CellEastSize = 0.0002,
+            MaximumColumn = 3, MaximumRow = 2, FileName = "GRD00001", Type = IsoGridType.Type1,
+        };
+
+        var refused = Assert.Throws<InvalidOperationException>(() => set.SetGridCells(Filled(set.CreateZoneGridCells(task, other))));
+        Assert.Contains("Files.Remove(\"GRD00001.BIN\")", refused.Message, StringComparison.Ordinal);
+        set.SetGridCells(Filled(set.CreateZoneGridCells(task, grid)));
+
+        Assert.Same(grid, Assert.Single(task.Grids));
+        Assert.Equal(6, set.Files.Find("GRD00001.BIN")!.Length);
+
+        // Neither renaming, nor adding the other grid to the task first, nor removing and adding the file again gives
+        // the file to a grid that did not have it.
+        task.Grids.Remove(grid);
+        task.Grids.Add(other);
+        _ = Assert.Throws<InvalidOperationException>(() => set.SetGridCells(Filled(set.CreateZoneGridCells(task, other))));
+        task.Grids.Remove(other);
+        task.Grids.Add(grid);
+        set.Files.Set("GRD00005.BIN", [9]);
+        grid.FileName = "GRD00005";
+        _ = Assert.Throws<InvalidOperationException>(() => set.SetGridCells(Filled(set.CreateZoneGridCells(task, grid))));
+        grid.FileName = "GRD00001";
+        set.Files.Remove("GRD00001.BIN");
+        set.Files.Set("GRD00001.BIN", [7]);
+        _ = Assert.Throws<InvalidOperationException>(() => set.SetGridCells(Filled(set.CreateZoneGridCells(task, grid))));
+
+        static ZoneGridCells Filled(ZoneGridCells cells)
+        {
+            for (var row = 0; row < cells.Rows; row++)
+            {
+                for (var column = 0; column < cells.Columns; column++)
+                {
+                    cells.SetZone(row, column, 2);
+                }
+            }
+
+            return cells;
+        }
+    }
+
     private static async Task<TaskDataSet> LoadAsync(string zones, string grid, byte[]? content)
     {
         var store = new MemoryTaskDataStore();

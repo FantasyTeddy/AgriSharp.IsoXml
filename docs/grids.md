@@ -288,8 +288,9 @@ type, rows, columns or treatment zone code, or the template zone's variables, ch
 Cells can be stored again after a change, also new ones: `SetGridCells` replaces the grid's file each time, while the
 grid keeps its file name (a renamed grid leaves its old file in the set).
 
-Removing a grid from its task, or the task from the set, leaves its file in the set, and saving writes it. Remove the
-file too:
+Removing a grid from its task, or the task from the set, leaves its file in the set, and saving writes it. The grid
+keeps that file as its own: storing cells of the same grid again adds it back and replaces the file, but another grid
+of that file name is refused until the file is removed. Remove the file too:
 
 ```csharp
 task.Grids.Remove(grid);

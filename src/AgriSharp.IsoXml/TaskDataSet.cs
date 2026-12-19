@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using AgriSharp.IsoXml.Internal;
 using AgriSharp.IsoXml.Model;
 using AgriSharp.IsoXml.Storage;
@@ -123,6 +124,10 @@ public sealed partial class TaskDataSet
         _files = files;
         _maxSetSize = maxSetSize;
         Files = new TaskDataSetFiles(this);
+        foreach (var reference in FileReferencesOf(taskData).Where(r => r.Element is IsoGrid or IsoPoint))
+        {
+            RememberOwnFile(reference.Element, reference.FileName);
+        }
     }
 
     /// <summary>The content of <c>TASKDATA.XML</c>.</summary>

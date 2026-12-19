@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using AgriSharp.IsoXml.Diagnostics;
@@ -16,9 +15,6 @@ namespace AgriSharp.IsoXml;
 
 public sealed partial class TaskDataSet
 {
-    // The last point file written for each point, so that it stays the point's own before the point is added.
-    private readonly ConditionalWeakTable<IsoPoint, string> _pointFiles = new();
-
     /// <summary>
     /// Reads the points of a list in order, with the points of its binary point files (version 4) in their place: the
     /// points of a line string (<see cref="IsoLineString.Points"/>) or those a partfield holds itself
@@ -124,7 +120,8 @@ public sealed partial class TaskDataSet
     /// </exception>
     /// <exception cref="InvalidOperationException">
     /// The set is not version 4, which binary point files need; or the point's file name cannot be a file of the set,
-    /// is used by another element, or is the name of another file of the set; or the point has no file name and every
+    /// is used by another element, or is the name of a file of the set other than the point's own (the file it named
+    /// when the set was loaded or it was last stored); or the point has no file name and every
     /// name from PNT00001 to PNT99999 is taken.
     /// </exception>
     /// <exception cref="IsoXmlLimitExceededException">The file would be larger than .NET can hold in memory.</exception>
@@ -148,11 +145,10 @@ public sealed partial class TaskDataSet
         }
 
         var name = point.IsPointFile ? point.FileName! : FreePointName();
-        CheckPointFileName(point, name + ".BIN");
+        CheckOwnFileName(point, name + ".BIN");
         var content = PointFileFormat.Encode(points, fields);
         SetFileContent(name + ".BIN", f => f.Replace(new ArraySegment<byte>(content)));
-        _pointFiles.Remove(point);
-        _pointFiles.Add(point, name);
+        RememberOwnFile(point, name + ".BIN");
 
         point.FileName = name;
         point.FileLength = (uint)content.Length;
@@ -480,37 +476,6 @@ public sealed partial class TaskDataSet
                     RangeOf(field).Minimum,
                     RangeOf(field).Maximum));
             }
-        }
-    }
-
-    /// <summary>Checks that a point's file can be written without touching a file that belongs to something else.</summary>
-    private void CheckPointFileName(IsoPoint point, string fileName)
-    {
-        if (FileNameProblem(fileName) is { } problem)
-        {
-            throw new InvalidOperationException(problem);
-        }
-
-        // The point's own file: one it names in the task data, or the last one written for it while not yet added.
-        var own = _pointFiles.TryGetValue(point, out var written) && string.Equals(written + ".BIN", fileName, StringComparison.OrdinalIgnoreCase);
-        foreach (var reference in FileReferencesOf(TaskData))
-        {
-            if (!string.Equals(reference.FileName, fileName, StringComparison.OrdinalIgnoreCase))
-            {
-                continue;
-            }
-
-            if (!ReferenceEquals(reference.Element, point))
-            {
-                throw new InvalidOperationException($"The file '{fileName}' belongs to {ElementLocation.Describe(reference.Element)}.");
-            }
-
-            own = true;
-        }
-
-        if (!own && FindFile(fileName) is not null)
-        {
-            throw new InvalidOperationException($"The set already has a file '{fileName}' that is not the point's own.");
         }
     }
 

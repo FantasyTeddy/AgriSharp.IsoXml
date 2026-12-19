@@ -175,8 +175,9 @@ public sealed partial class TaskDataSet
     /// grid's type, rows, columns or treatment zone code changed since the cells were read or created; for grid type 1 a
     /// cell names a code that no zone or several zones of the task have; for grid type 2 the template zone's variables
     /// changed, or another zone of the task now has its code; or the grid's file name cannot be a file of the set, is
-    /// used by another element, or is the name of a file of the set other than the grid's own when the cells were read
-    /// or created; or the grid has no file name and every name from GRD00001 to GRD99999 is taken.
+    /// used by another element, or is the name of a file of the set other than the grid's own (the file it named when
+    /// the set was loaded or its cells were last stored); or the grid has no file name and every name from GRD00001 to
+    /// GRD99999 is taken.
     /// </exception>
     public void SetGridCells(GridCells cells)
     {
@@ -204,7 +205,7 @@ public sealed partial class TaskDataSet
 
         CheckUnchanged(cells);
         var name = grid.FileName.Length == 0 ? FreeGridName() : grid.FileName;
-        CheckGridFileName(cells, name + ".BIN");
+        CheckOwnFileName(grid, name + ".BIN");
         var content = cells.ToFileContent();
         SetFileContent(name + ".BIN", f => f.Replace(new ArraySegment<byte>(content)));
         grid.FileName = name;
@@ -214,7 +215,7 @@ public sealed partial class TaskDataSet
             task.Grids.Add(grid);
         }
 
-        cells.OwnFileName = name + ".BIN";
+        RememberOwnFile(grid, name + ".BIN");
     }
 
     /// <summary>The layout and empty content of new cells of a grid of the given type.</summary>
@@ -245,29 +246,6 @@ public sealed partial class TaskDataSet
                 layout.CellSize,
                 expected),
             location);
-
-    /// <summary>Checks that a grid's file can be written without touching a file that belongs to something else.</summary>
-    private void CheckGridFileName(GridCells cells, string fileName)
-    {
-        var grid = cells.Grid;
-        if (FileNameProblem(fileName) is { } problem)
-        {
-            throw new InvalidOperationException(problem);
-        }
-
-        foreach (var reference in FileReferencesOf(TaskData))
-        {
-            if (!ReferenceEquals(reference.Element, grid) && string.Equals(reference.FileName, fileName, StringComparison.OrdinalIgnoreCase))
-            {
-                throw new InvalidOperationException($"The file '{fileName}' belongs to {ElementLocation.Describe(reference.Element)}.");
-            }
-        }
-
-        if (FindFile(fileName) is not null && !string.Equals(fileName, cells.OwnFileName, StringComparison.OrdinalIgnoreCase))
-        {
-            throw new InvalidOperationException($"The set already has a file '{fileName}' that is not the grid's own.");
-        }
-    }
 
     /// <summary>The task of the set that holds a grid.</summary>
     private IsoTask TaskOfGrid(IsoGrid grid, string paramName) =>

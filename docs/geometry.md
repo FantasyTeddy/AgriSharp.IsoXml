@@ -143,3 +143,7 @@ Build polygons, line strings and points in the model as any other element (see
 point element; `ReadPointFileAsync` reads such a file back exactly as it is stored. `ValidateAsync` checks the rings
 and the stated areas (ISOX3003 to ISOX3005), and reads every binary point file, of rings and of other line strings and
 points alike, reporting what reading finds (e.g. ISOX5028).
+
+`SetPointFile` replaces only the point's own file: the one it named when the set was loaded or it was last stored,
+also after the point was removed. It refuses another point's file, and a file of the set the point does not own, as
+after renaming it; remove such a file with `set.Files.Remove` first.

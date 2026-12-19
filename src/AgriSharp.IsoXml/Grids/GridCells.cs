@@ -47,7 +47,6 @@ public abstract class GridCells
         CellSize = layout.CellSize;
         Data = data;
         Diagnostics = diagnostics;
-        OwnFileName = grid.Parent is not null && grid.FileName.Length > 0 ? grid.FileName + ".BIN" : null;
     }
 
     /// <summary>The grid element.</summary>
@@ -70,12 +69,6 @@ public abstract class GridCells
     public IReadOnlyList<Diagnostic> Diagnostics { get; }
 
     internal TaskDataSet Set { get; }
-
-    /// <summary>
-    /// The grid's file when the cells were read, created or last stored, if the grid was then part of its task; the
-    /// only existing file of the set that storing the cells may replace.
-    /// </summary>
-    internal string? OwnFileName { get; set; }
 
     private protected byte[] Data { get; }
 

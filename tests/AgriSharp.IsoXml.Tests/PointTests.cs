@@ -623,6 +623,29 @@ public sealed class PointTests
         return (set, lineString);
     }
 
+    [Fact]
+    public async Task A_removed_point_keeps_its_file_and_another_point_cannot_take_it()
+    {
+        var (set, _) = await LoadAsync(Lsg("""<PNT A="2" C="" D="" E="" F="5" J="PNT00001"/>"""), ("PNT00001.BIN", Concat(North475, East85, Int32(300))));
+        var lineString = set.TaskData.Partfields[0].LineStrings[0];
+        var point = lineString.Points[0];
+        lineString.Points.Remove(point);
+        var other = new IsoPoint { Type = IsoPointType.Other, FileName = "PNT00001" };
+
+        _ = Assert.Throws<InvalidOperationException>(() => set.SetPointFile(other, [new PointRecord(47.6, 8.6)]));
+        set.SetPointFile(point, [new PointRecord(47.6, 8.6), new PointRecord(47.7, 8.7)]);
+
+        Assert.Equal("PNT00001", point.FileName);
+        Assert.Equal(2 * 16, set.Files.Find("PNT00001.BIN")!.Length);
+
+        // Once its file is removed, a new point may take the free name, and the old point no longer owns it.
+        set.Files.Remove("PNT00001.BIN");
+        var next = new IsoPoint { Type = IsoPointType.Other };
+        set.SetPointFile(next, [new PointRecord(47.8, 8.8)]);
+        Assert.Equal("PNT00001", next.FileName);
+        _ = Assert.Throws<InvalidOperationException>(() => set.SetPointFile(point, [new PointRecord(47.6, 8.6)]));
+    }
+
     private static async Task<(TaskDataSet Set, LoadResult Load)> LoadAsync(string xml, params (string Name, byte[] Content)[] files)
     {
         var store = new MemoryTaskDataStore();
