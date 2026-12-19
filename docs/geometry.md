@@ -47,7 +47,7 @@ of what is measured, e.g. of a grid's or a field's area.
 A region's `GetBounds` gives the box around its outer rings as a `GeoBounds` (south, west, north and east in degrees),
 or `null` if it has none, e.g. to lay a grid over a field (see [Laying out a grid](grids.md#laying-out-a-grid)). The
 box runs from the smallest to the largest longitude, so that of a field across the 180th meridian spans the other way
-round the earth.
+round the earth, and `SetLayout` refuses it.
 
 ## Rings and holes
 

@@ -219,7 +219,8 @@ they hold, e.g. a rate of 0. `SetLayout` changes only the layout: set it before 
 `ArgumentException` for a box that is not one on the earth or, divided into rows and columns, has no height or width,
 and `ArgumentOutOfRangeException` for a cell larger than the grid's 1 degree, or more rows or columns than a grid can
 have. A box across the 180th meridian is not supported: that of such a field spans the other way round the earth (see
-[Metres and degrees](geometry.md#metres-and-degrees)).
+[Metres and degrees](geometry.md#metres-and-degrees)), and `SetLayout` refuses any box wider than 180 degrees of
+longitude with an `ArgumentException`.
 
 ### Type 2: a value per cell
 

@@ -90,7 +90,8 @@ public sealed partial class IsoGrid : IsoElement, IStatesFileLength
     /// <param name="cellSize">The width and height of a cell in metres.</param>
     /// <exception cref="ArgumentException">
     /// <paramref name="bounds"/> is not a box on the earth with its southern edge not north of its northern edge and
-    /// its western edge not east of its eastern edge (a box across the 180th meridian is not supported).
+    /// its western edge not east of its eastern edge, or spans more than 180 degrees of longitude, as the box of a
+    /// region across the 180th meridian does (such a grid is not supported).
     /// </exception>
     /// <exception cref="ArgumentOutOfRangeException">
     /// <paramref name="cellSize"/> is not positive and finite, a cell would be larger than the grid's 1 degree, or
@@ -141,7 +142,8 @@ public sealed partial class IsoGrid : IsoElement, IStatesFileLength
     /// <param name="columns">The number of columns, at least 1.</param>
     /// <exception cref="ArgumentException">
     /// <paramref name="bounds"/> is not a box on the earth with its southern edge south of its northern edge and its
-    /// western edge west of its eastern edge (a box across the 180th meridian is not supported).
+    /// western edge west of its eastern edge, or spans more than 180 degrees of longitude, as the box of a region
+    /// across the 180th meridian does (such a grid is not supported).
     /// </exception>
     /// <exception cref="ArgumentOutOfRangeException">
     /// <paramref name="rows"/> or <paramref name="columns"/> is less than 1, or a cell would be larger than the
@@ -185,6 +187,15 @@ public sealed partial class IsoGrid : IsoElement, IStatesFileLength
         {
             throw new ArgumentException(
                 "The bounds are not a box on the earth from south to north and from west to east.", nameof(bounds));
+        }
+
+        // The box of a region across the 180th meridian runs the other way round the earth (GeoRegion.GetBounds).
+        if (bounds.East - bounds.West > 180)
+        {
+            throw new ArgumentException(
+                "The box spans more than 180 degrees of longitude, as that of a region across the 180th meridian does; "
+                + "a grid across the 180th meridian is not supported.",
+                nameof(bounds));
         }
 
         return (Floor9(bounds.South), Floor9(bounds.West));

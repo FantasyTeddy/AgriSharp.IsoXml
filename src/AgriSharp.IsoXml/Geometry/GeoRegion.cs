@@ -48,7 +48,7 @@ public sealed class GeoRegion
     /// </summary>
     /// <remarks>
     /// The box runs from the smallest to the largest longitude, so that of a region across the 180th meridian spans the
-    /// other way round the earth.
+    /// other way round the earth, and <see cref="Model.IsoGrid.SetLayout(GeoBounds, double)"/> refuses it.
     /// </remarks>
     /// <returns>The box, or <see langword="null"/> if the region has no outer ring with a position.</returns>
     public GeoBounds? GetBounds()

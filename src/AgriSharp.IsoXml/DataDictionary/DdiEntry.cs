@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using AgriSharp.IsoXml.Internal;
 using AgriSharp.IsoXml.Model;
+using AgriSharp.IsoXml.Serialization;
 
 namespace AgriSharp.IsoXml.DataDictionary;
 
@@ -13,6 +14,7 @@ namespace AgriSharp.IsoXml.DataDictionary;
 public sealed class DdiEntry
 {
     private readonly IReadOnlyList<DdiDeviceClass> _deviceClasses = Array.Empty<DdiDeviceClass>();
+    private readonly double? _resolution;
 
     /// <summary>Creates an entry.</summary>
     /// <param name="ddi">The DDI.</param>
@@ -46,7 +48,14 @@ public sealed class DdiEntry
     /// The value of one raw unit in <see cref="UnitSymbol"/>, e.g. 0.01; <see langword="null"/> if not known. The
     /// export states 0 for the proprietary range and the reserved DDI.
     /// </summary>
-    public double? Resolution { get; init; }
+    /// <exception cref="ArgumentOutOfRangeException">Set to a value that is not a finite number.</exception>
+    public double? Resolution
+    {
+        get => _resolution;
+        init => _resolution = value is { } number && !ValueFormat.IsFinite(number)
+            ? throw new ArgumentOutOfRangeException(nameof(value), number, "A resolution is a finite number.")
+            : value;
+    }
 
     /// <summary>The smallest raw value (the dictionary's <c>CANBus Range</c>), if stated.</summary>
     public long? RawMinimum { get; init; }

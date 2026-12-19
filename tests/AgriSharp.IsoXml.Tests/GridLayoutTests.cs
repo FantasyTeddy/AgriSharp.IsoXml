@@ -213,6 +213,16 @@ public class GridLayoutTests
         Assert.Equal(1u, grid.MaximumColumn);
     }
 
+    [Fact]
+    public void A_box_of_half_the_earth_is_laid_out()
+    {
+        var grid = new IsoGrid();
+
+        grid.SetLayout(new GeoBounds(0, -90, 0.5, 90), 1, 360);
+
+        Assert.Equal((360u, -90.0), (grid.MaximumColumn, grid.MinimumEastPosition));
+    }
+
     [Theory]
     [InlineData(47.51, 8.5, 47.5, 8.52)]
     [InlineData(47.5, 8.52, 47.51, 8.5)]
@@ -221,6 +231,8 @@ public class GridLayoutTests
     [InlineData(47.5, -181, 47.51, 8.52)]
     [InlineData(47.5, 8.5, 47.51, 180.5)]
     [InlineData(double.NaN, 8.5, 47.51, 8.52)]
+    [InlineData(-17, -179.99, -16.9, 179.99)] // a field across the 180th meridian, as GeoRegion.GetBounds gives it
+    [InlineData(0, -90, 0.5, 90.000001)]
     public void A_box_that_is_not_one_on_the_earth_is_refused(double south, double west, double north, double east)
     {
         var bounds = new GeoBounds(south, west, north, east);

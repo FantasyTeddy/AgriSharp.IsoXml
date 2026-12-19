@@ -302,6 +302,16 @@ public sealed class DdiDictionaryTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => DdiDictionary.LoadIsobusNetExportAsync(stream, cancellation.Token));
     }
 
+    [Theory]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    [InlineData(double.NaN)]
+    public void A_resolution_that_is_not_a_finite_number_is_refused(double resolution)
+    {
+        _ = Assert.Throws<ArgumentOutOfRangeException>(() => new DdiEntry(new IsoDdi(1), "Rate") { Resolution = resolution });
+        Assert.Equal(0.0, new DdiEntry(new IsoDdi(1), "Rate") { Resolution = 0 }.Resolution);
+    }
+
     [Fact]
     public void An_entry_keeps_a_copy_of_its_device_classes()
     {
