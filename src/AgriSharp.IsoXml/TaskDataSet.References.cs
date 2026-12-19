@@ -112,18 +112,28 @@ public sealed partial class TaskDataSet
                 continue;
             }
 
-            var element = ElementLocation.Describe(reference.Element);
-            var reason = UnusableReason(reference.FileName)?.TrimEnd('.');
-            diagnostics.Add(Diagnostic.Create(
-                IsoXmlDiagnostics.ReferencedFileMissing,
-                reference.Element,
-                ElementLocation.For(reference.Element, taskDataPath, placement),
-                element,
-                reference.FileName,
-                reason is null ? MissingFileRemedy.AddOrRemove : MissingFileRemedy.InvalidName,
-                reason));
+            diagnostics.Add(MissingFileDiagnostic(
+                reference.Element, reference.FileName, ElementLocation.For(reference.Element, taskDataPath, placement)));
         }
     }
+
+    /// <summary>The error about a file an element references that the set does not contain.</summary>
+    private static Diagnostic MissingFileDiagnostic(IsoElement element, string fileName, DiagnosticLocation location)
+    {
+        var reason = UnusableReason(fileName)?.TrimEnd('.');
+        return Diagnostic.Create(
+            IsoXmlDiagnostics.ReferencedFileMissing,
+            element,
+            location,
+            ElementLocation.Describe(element),
+            fileName,
+            reason is null ? MissingFileRemedy.AddOrRemove : MissingFileRemedy.InvalidName,
+            reason);
+    }
+
+    /// <summary>The error about a file of the set that cannot be used, as validation reports it.</summary>
+    private Diagnostic UnavailableFileDiagnostic(SetFile file) =>
+        Diagnostic.Create(IsoXmlDiagnostics.FileUnavailable, FileLocation(file.RelativePath), file.RelativePath, file.UnavailableReason);
 
     /// <summary>Reports each stated length that does not match its file: a warning, as the file may be damaged.</summary>
     private void ReportLengthMismatches(List<Diagnostic> diagnostics, string taskDataPath, IElementPlacement? placement)

@@ -185,6 +185,34 @@ using (var xml = File.Create("TLG00001.XML"))
 }
 ```
 
+## Reading only the headers
+
+To learn what TimeLogs record without reading their records, such as which device elements each logs, read their
+headers. `set.ReadTimeLogHeadersAsync(timeLogs)` reads them in one pass over the set's source, without the binary
+files, and gives one result per TimeLog:
+
+```csharp
+await foreach (var read in set.ReadTimeLogHeadersAsync(task.TimeLogs))
+{
+    if (read.Header is { } header)
+    {
+        var elements = header.ValueDefinitions.Select(d => d.DeviceElementId).OfType<IsoId>().Distinct();
+    }
+    else
+    {
+        // read.Diagnostics says why: the header is missing (ISOX5013), unusable (ISOX5004) or unreadable (ISOX5032)
+    }
+}
+```
+
+For many TimeLogs in a zip file this costs far less than opening each with `OpenTimeLogAsync`: unless the set was
+loaded with `LoadOptions.Detach`, each open reads the zip's directory again, which takes longer the more entries the zip
+has. A TimeLog whose binary file is missing still gives its header, and a header that cannot be read does not stop the
+others. As with records, reading what the set holds in memory never yields, so on a single-threaded host pause every
+50 milliseconds or so while enumerating (see [Reading](#reading)). While the enumeration runs, a set loaded from a zip
+file by its path keeps that file open for reading, so saving over it fails until the enumeration ends. To relate the
+logged device element IDs to the devices, see the next section.
+
 ## Relating values to devices
 
 A value definition names a DDI and a device element ID. `set.TaskData.FindLoggedSource(definition)` returns where the

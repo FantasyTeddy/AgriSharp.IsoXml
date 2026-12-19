@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using AgriSharp.IsoXml.Diagnostics;
@@ -70,6 +71,98 @@ public sealed partial class TaskDataSet
             binaryPath,
             binaryLength,
             token => OpenContentAsync(TimeLogFile(binaryName), session: null, budget: null, token));
+    }
+
+    /// <summary>
+    /// Reads the headers of TimeLogs of the set, without their binary files: what each records, such as the device
+    /// elements whose values are logged; e.g.
+    /// <c>await foreach (var read in set.ReadTimeLogHeadersAsync(task.TimeLogs)) { if (read.Header is { } header) { … } }</c>.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The headers are read in one pass over the set's source, which for many TimeLogs in a zip file costs far less than
+    /// opening each with <see cref="OpenTimeLogAsync"/>. A TimeLog whose binary file is missing still gives its header.
+    /// Each header is read as the set holds it when its result is produced.
+    /// </para>
+    /// <para>
+    /// A header that cannot be read gives a result without a header, and reading goes on with the next TimeLog. Its
+    /// diagnostics say why, as <see cref="ValidateAsync"/> reports it: a header the set does not contain
+    /// (<see cref="IsoXmlDiagnostics.ReferencedFileMissing"/>) or cannot use (<see cref="IsoXmlDiagnostics.FileUnavailable"/>),
+    /// or one that cannot be read or does not describe the records (<see cref="IsoXmlDiagnostics.TimeLogHeaderNotRead"/>,
+    /// also for a TimeLog of a type other than 1). A TimeLog without its file name or type gives
+    /// <see cref="IsoXmlDiagnostics.MissingRequiredAttribute"/>. Problems in a header that can be read are listed with it,
+    /// as in <see cref="TimeLogReader"/>.
+    /// </para>
+    /// <para>
+    /// Reading the content the set holds in memory, such as a set loaded with <see cref="LoadOptions.Detach"/> or from a
+    /// stream that cannot seek, does not yield to other work; in a single-threaded app, pause now and then while
+    /// enumerating, as for the records of a TimeLog. While the enumeration runs, a set loaded from a zip file by its path
+    /// keeps that file open for reading, so saving over it fails until the enumeration ends.
+    /// </para>
+    /// </remarks>
+    /// <param name="timeLogs">TimeLogs of tasks in <see cref="TaskData"/>, e.g. <c>task.TimeLogs</c>; they are taken when this is called.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>One result per TimeLog, in the order given.</returns>
+    /// <exception cref="ArgumentException">A TimeLog is <see langword="null"/> or not part of the set.</exception>
+    /// <exception cref="InvalidOperationException">While enumerating: the set was loaded from a stream that is now closed.</exception>
+    public IAsyncEnumerable<TimeLogHeaderResult> ReadTimeLogHeadersAsync(
+        IEnumerable<IsoTimeLog> timeLogs, CancellationToken cancellationToken = default)
+    {
+        Guard.NotNull(timeLogs);
+        var list = timeLogs.ToList();
+        foreach (var timeLog in list)
+        {
+            if (timeLog is null)
+            {
+                throw new ArgumentException("The TimeLogs contain null.", nameof(timeLogs));
+            }
+
+            CheckPartOfSet(timeLog, nameof(timeLogs));
+        }
+
+        return ReadTimeLogHeadersCoreAsync(list, cancellationToken);
+    }
+
+    private async IAsyncEnumerable<TimeLogHeaderResult> ReadTimeLogHeadersCoreAsync(
+        List<IsoTimeLog> timeLogs, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        var locate = Locator();
+        var session = new HeaderReadSession(_source);
+        try
+        {
+            foreach (var timeLog in timeLogs)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var name = timeLog.FileName + ".XML";
+                var refused = timeLog.FileName.Length == 0 || !timeLog.HasType
+                    ? Diagnostic.Create(
+                        IsoXmlDiagnostics.MissingRequiredAttribute, timeLog, locate(timeLog), timeLog.AttributeName(timeLog.FileName.Length == 0 ? "A" : "C"))
+                    : timeLog.Type != IsoTimeLogType.Binary
+                        ? Diagnostic.Create(
+                            IsoXmlDiagnostics.TimeLogHeaderNotRead,
+                            timeLog,
+                            locate(timeLog),
+                            name,
+                            string.Format(CultureInfo.InvariantCulture, "the TimeLog has the type {0}; the standard defines only type 1 (binary)", (byte)timeLog.Type))
+                        : FindReferencedFile(name) is not { } missing
+                            ? MissingFileDiagnostic(timeLog, name, locate(timeLog))
+                            : !missing.IsAvailable ? UnavailableFileDiagnostic(missing) : null;
+                if (refused is not null)
+                {
+                    yield return new TimeLogHeaderResult(timeLog, null, [refused]);
+                    continue;
+                }
+
+                var file = FindReferencedFile(name)!;
+
+                var (header, diagnostics) = await TryReadTimeLogHeaderAsync(file, session, cancellationToken).ConfigureAwait(false);
+                yield return new TimeLogHeaderResult(timeLog, header, diagnostics.AsReadOnly());
+            }
+        }
+        finally
+        {
+            await session.DisposeAsync().ConfigureAwait(false);
+        }
     }
 
     /// <summary>
@@ -186,7 +279,7 @@ public sealed partial class TaskDataSet
     private async Task ReportTimeLogHeadersAsync(List<Diagnostic> diagnostics, CancellationToken cancellationToken)
     {
         var read = new HashSet<SetFile>();
-        IReadSession? session = null;
+        var session = new HeaderReadSession(_source);
         try
         {
             foreach (var timeLog in ReferencingElements<IsoTimeLog>().Where(t => t.Type == IsoTimeLogType.Binary))
@@ -197,33 +290,37 @@ public sealed partial class TaskDataSet
                     continue;
                 }
 
-                try
-                {
-                    if (!file.IsChanged)
-                    {
-                        session ??= await Batch.BeginAsync(_source!, cancellationToken).ConfigureAwait(false);
-                    }
-
-                    // The diagnostic names the file; the reason calls it "the file", as for other XML files.
-                    var (_, found) = await ReadTimeLogHeaderAsync(file, session, "The file", cancellationToken).ConfigureAwait(false);
-                    diagnostics.AddRange(found);
-                }
-                catch (Exception e) when (e is IOException or UnauthorizedAccessException or IsoXmlLimitExceededException or IsoXmlFormatException)
-                {
-                    diagnostics.Add(Diagnostic.Create(
-                        IsoXmlDiagnostics.TimeLogHeaderNotRead,
-                        (e as IsoXmlFormatException)?.Location ?? FileLocation(file.RelativePath),
-                        file.RelativePath,
-                        e.Message.TrimEnd('.')));
-                }
+                var (_, found) = await TryReadTimeLogHeaderAsync(file, session, cancellationToken).ConfigureAwait(false);
+                diagnostics.AddRange(found);
             }
         }
         finally
         {
-            if (session is not null)
-            {
-                await session.DisposeAsync().ConfigureAwait(false);
-            }
+            await session.DisposeAsync().ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>
+    /// Reads a TimeLog header as validation reports it: the header and the problems in it, or no header and
+    /// <see cref="IsoXmlDiagnostics.TimeLogHeaderNotRead"/>, also when the source cannot be opened.
+    /// </summary>
+    private async Task<(TimeLogHeader? Header, List<Diagnostic> Diagnostics)> TryReadTimeLogHeaderAsync(
+        SetFile file, HeaderReadSession session, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var reader = await session.ForAsync(file, cancellationToken).ConfigureAwait(false);
+
+            // The diagnostic names the file; the reason calls it "the file", as for other XML files.
+            return await ReadTimeLogHeaderAsync(file, reader, "The file", cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or IsoXmlLimitExceededException or IsoXmlFormatException)
+        {
+            return (null, [Diagnostic.Create(
+                IsoXmlDiagnostics.TimeLogHeaderNotRead,
+                (e as IsoXmlFormatException)?.Location ?? FileLocation(file.RelativePath),
+                file.RelativePath,
+                e.Message.TrimEnd('.'))]);
         }
     }
 
@@ -234,5 +331,20 @@ public sealed partial class TaskDataSet
         return file.IsAvailable
             ? file
             : throw new IsoXmlFormatException($"The TimeLog file '{file.RelativePath}' cannot be read: {file.UnavailableReason}", FileLocation(file.RelativePath));
+    }
+
+    /// <summary>
+    /// One read session for many TimeLog headers, started with the first header the source holds. A session that cannot
+    /// be started is tried again with the next header, so each header gets its own diagnostic.
+    /// </summary>
+    private sealed class HeaderReadSession(ITaskDataSource? source) : IAsyncDisposable
+    {
+        private IReadSession? _session;
+
+        /// <summary>The session to read a file with; <see langword="null"/> for a file the set holds in memory.</summary>
+        public async ValueTask<IReadSession?> ForAsync(SetFile file, CancellationToken cancellationToken) =>
+            file.IsChanged ? null : _session ??= await Batch.BeginAsync(source!, cancellationToken).ConfigureAwait(false);
+
+        public ValueTask DisposeAsync() => _session?.DisposeAsync() ?? default;
     }
 }

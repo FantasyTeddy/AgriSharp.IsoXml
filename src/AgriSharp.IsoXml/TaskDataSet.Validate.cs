@@ -125,8 +125,7 @@ public sealed partial class TaskDataSet
         diagnostics.AddRange(_replacedText);
         foreach (var file in _files.Where(f => !f.IsAvailable))
         {
-            diagnostics.Add(Diagnostic.Create(
-                IsoXmlDiagnostics.FileUnavailable, FileLocation(file.RelativePath), file.RelativePath, file.UnavailableReason));
+            diagnostics.Add(UnavailableFileDiagnostic(file));
         }
 
         await ReportTimeLogHeadersAsync(diagnostics, cancellationToken).ConfigureAwait(false);

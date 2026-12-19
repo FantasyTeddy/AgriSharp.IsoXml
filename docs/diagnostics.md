@@ -571,7 +571,7 @@ Arguments:
 
 **File not available**: Error, category Files, `IsoXmlDiagnostics.FileUnavailable`
 
-A file of the set cannot be used, e.g. because it exceeds a size limit or is damaged. It is left out when the set is saved, except over the set's own source, where it is kept unchanged (`IsoXmlDiagnostics.UnavailableFileKept`). Give it new content or remove it with `TaskDataSet.Files` to resolve this. Reported when loading, on every save and by `TaskDataSet.ValidateAsync`.
+A file of the set cannot be used, e.g. because it exceeds a size limit or is damaged. It is left out when the set is saved, except over the set's own source, where it is kept unchanged (`IsoXmlDiagnostics.UnavailableFileKept`). Give it new content or remove it with `TaskDataSet.Files` to resolve this. Reported when loading, on every save and by `TaskDataSet.ValidateAsync`; for a TimeLog header also by `TaskDataSet.ReadTimeLogHeadersAsync`.
 
 Message: `The file '{0}' is not available and is left out of the set: {1}`
 
@@ -682,7 +682,7 @@ Arguments:
 
 **Referenced file missing**: Error, category Files, `IsoXmlDiagnostics.ReferencedFileMissing`
 
-An element references a file that the set does not contain, e.g. a TimeLog whose `.BIN` file is missing. Reported when loading, on every save and by `TaskDataSet.ValidateAsync`, since the saved set is incomplete. Add the file with `TaskDataSetFiles.Set`, or remove the element.
+An element references a file that the set does not contain, e.g. a TimeLog whose `.BIN` file is missing. Reported when loading, on every save and by `TaskDataSet.ValidateAsync`, since the saved set is incomplete; for a TimeLog header also by `TaskDataSet.ReadTimeLogHeadersAsync`. Add the file with `TaskDataSetFiles.Set`, or remove the element.
 
 Message: `{0} references the file '{1}', which the set does not contain; {2}`
 
@@ -956,7 +956,7 @@ Arguments:
 
 **TimeLog header not read**: Error, category Files, `IsoXmlDiagnostics.TimeLogHeaderNotRead`
 
-A TimeLog header cannot be read, or does not describe the records: it is not well-formed XML, has a root element other than TIM, or logs a position field whose size in a record is not known; or it cannot be read from storage, e.g. because it was removed or locked after loading, access to it is denied, it is larger than `LoadOptions.MaxSetSize` allows, or its zip entry is damaged or does not match its stated size or checksum. `TaskDataSet.OpenTimeLogAsync` throws for such a TimeLog. Reported by `TaskDataSet.ValidateAsync`, which reads the header of every binary TimeLog. A header the set does not contain or cannot use is reported as `IsoXmlDiagnostics.ReferencedFileMissing` or `IsoXmlDiagnostics.FileUnavailable`.
+A TimeLog header cannot be read, or does not describe the records: it is not well-formed XML, has a root element other than TIM, or logs a position field whose size in a record is not known; or it cannot be read from storage, e.g. because it was removed or locked after loading, access to it is denied, it is larger than `LoadOptions.MaxSetSize` allows, or its zip entry is damaged or does not match its stated size or checksum. `TaskDataSet.OpenTimeLogAsync` throws for such a TimeLog. Reported by `TaskDataSet.ValidateAsync`, which reads the header of every binary TimeLog, and by `TaskDataSet.ReadTimeLogHeadersAsync`, which also reports it for a TimeLog of a type other than 1. A header the set does not contain or cannot use is reported as `IsoXmlDiagnostics.ReferencedFileMissing` or `IsoXmlDiagnostics.FileUnavailable`.
 
 Message: `The TimeLog header '{0}' cannot be read ({1}); its TimeLog cannot be opened`
 

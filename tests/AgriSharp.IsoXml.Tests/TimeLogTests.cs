@@ -899,6 +899,209 @@ public sealed class TimeLogTests
         Assert.Equal(["ISOX5013"], validation.Diagnostics.Select(d => d.Code));
     }
 
+    [Fact]
+    public async Task Headers_are_read_in_one_pass_without_binary_files_and_a_bad_one_does_not_stop_the_rest()
+    {
+        var taskData =
+            """<ISO11783_TaskData VersionMajor="4" VersionMinor="3" ManagementSoftwareManufacturer="FMIS" ManagementSoftwareVersion="1.0" DataTransferOrigin="1">"""
+            + """<TSK A="TSK1" G="1"><TLG A="TLG00001" C="1"/><TLG A="TLG00002" C="1"/><TLG A="TLG00003" C="1"/><TLG A="TLG00004" C="1"/></TSK></ISO11783_TaskData>""";
+        using var zip = new MemoryStream();
+        using (var archive = new System.IO.Compression.ZipArchive(zip, System.IO.Compression.ZipArchiveMode.Create, leaveOpen: true))
+        {
+            void Add(string name, string content)
+            {
+                using var entry = archive.CreateEntry(name).Open();
+                var bytes = Encoding.UTF8.GetBytes(content);
+                entry.Write(bytes, 0, bytes.Length);
+            }
+
+            Add("TASKDATA/TASKDATA.XML", taskData);
+            Add("TASKDATA/TLG00001.XML", Header); // no .BIN
+            Add("TASKDATA/TLG00002.XML", "<TLG/>");
+            Add("TASKDATA/TLG00004.XML", Header);
+            Add("TASKDATA/TLG00004.BIN", string.Empty);
+        }
+
+        zip.Position = 0;
+        var set = (await TaskDataSet.LoadAsync(zip, cancellationToken: Ct)).TaskDataSet;
+        var timeLogs = set.TaskData.Tasks[0].TimeLogs;
+
+        var results = new List<TimeLogHeaderResult>();
+        await foreach (var read in set.ReadTimeLogHeadersAsync(timeLogs, Ct))
+        {
+            results.Add(read);
+        }
+
+        Assert.Equal(timeLogs, results.Select(r => r.TimeLog));
+        Assert.Equal([2, 0, 0, 2], results.Select(r => r.Header?.ValueDefinitions.Count ?? 0));
+        Assert.Empty(results[0].Diagnostics);
+        Assert.Equal(["ISOX5032"], results[1].Diagnostics.Select(d => d.Code));
+        Assert.Equal(["ISOX5013"], results[2].Diagnostics.Select(d => d.Code));
+        Assert.Same(timeLogs[2], results[2].Diagnostics[0].Element);
+        Assert.True(results[1].HasErrors);
+        Assert.Throws<IsoXmlDiagnosticsException>(() => results[1].ThrowIfErrors());
+        Assert.Same(results[0], results[0].ThrowIfErrors());
+
+        // Reported as validation reports them.
+        var validation = await set.ValidateAsync(cancellationToken: Ct);
+        foreach (var reported in results.SelectMany(r => r.Diagnostics))
+        {
+            Assert.Contains(validation.Diagnostics, d => d.Descriptor == reported.Descriptor && d.Message == reported.Message && d.Location.FilePath == reported.Location.FilePath);
+        }
+    }
+
+    [Fact]
+    public async Task Reading_headers_checks_the_TimeLogs_before_it_starts()
+    {
+        var set = await LoadAsync(Header, []);
+        var other = await LoadAsync(Header, []);
+
+        Assert.Throws<ArgumentNullException>(() => set.ReadTimeLogHeadersAsync(null!, Ct));
+        Assert.Throws<ArgumentException>(() => set.ReadTimeLogHeadersAsync([null!], Ct));
+        Assert.Throws<ArgumentException>(() => set.ReadTimeLogHeadersAsync(other.TaskData.Tasks[0].TimeLogs, Ct));
+        Assert.Throws<ArgumentException>(() => set.ReadTimeLogHeadersAsync([new IsoTimeLog { FileName = "TLG00001" }], Ct));
+    }
+
+    [Fact]
+    public async Task A_TimeLog_without_a_file_name_or_of_another_type_gives_no_header_and_says_why()
+    {
+        var set = await LoadAsync(Header, []);
+        var task = set.TaskData.Tasks[0];
+        task.TimeLogs.Add(new IsoTimeLog { FileName = "TLG00002", Type = (IsoTimeLogType)2 });
+        task.TimeLogs.Add(new IsoTimeLog { Type = IsoTimeLogType.Binary });
+
+        var results = new List<TimeLogHeaderResult>();
+        await foreach (var read in set.ReadTimeLogHeadersAsync(task.TimeLogs, Ct))
+        {
+            results.Add(read);
+        }
+
+        Assert.NotNull(results[0].Header);
+        Assert.Null(results[1].Header);
+        Assert.Equal(
+            "The TimeLog header 'TLG00002.XML' cannot be read (the TimeLog has the type 2; the standard defines only type 1 (binary)); its TimeLog cannot be opened",
+            Assert.Single(results[1].Diagnostics).Message);
+        Assert.Null(results[2].Header);
+        Assert.Equal("Required attribute IsoTimeLog.FileName (TLG.A) has no value", Assert.Single(results[2].Diagnostics).Message);
+        Assert.Same(task.TimeLogs[2], results[2].Diagnostics[0].Element);
+    }
+
+    [Fact]
+    public async Task Headers_of_a_zip_removed_after_loading_are_reported_and_not_thrown()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "isoxml-headers-" + Guid.NewGuid().ToString("N") + ".zip");
+        File.WriteAllBytes(path, ZipOf(("TASKDATA.XML", TaskData), ("TLG00001.XML", Header), ("TLG00001.BIN", string.Empty)));
+        var set = (await TaskDataSet.LoadAsync(path, cancellationToken: Ct)).TaskDataSet;
+        File.Delete(path);
+
+        var results = await ReadAllHeadersAsync(set, set.TaskData.Tasks[0].TimeLogs);
+        var validation = await set.ValidateAsync(cancellationToken: Ct);
+
+        Assert.Equal("ISOX5032", Assert.Single(Assert.Single(results).Diagnostics).Code);
+        Assert.Contains(validation.Diagnostics, d => d.Code == "ISOX5032");
+    }
+
+    [Fact]
+    public async Task A_header_the_set_cannot_use_is_reported_as_unavailable()
+    {
+        var set = (await TaskDataSet.LoadAsync(
+            new DeclaringSource(Encoding.UTF8.GetBytes(TaskData), "TLG00001.XML", Encoding.UTF8.GetBytes(Header), declaredLength: 2),
+            new LoadOptions { Detach = true },
+            Ct)).TaskDataSet;
+
+        var read = Assert.Single(await ReadAllHeadersAsync(set, set.TaskData.Tasks[0].TimeLogs));
+
+        Assert.Null(read.Header);
+        Assert.Contains(read.Diagnostics, d => d.Code == "ISOX5004");
+    }
+
+    [Fact]
+    public async Task Stopping_early_releases_the_zip_and_a_TimeLog_given_twice_is_read_twice()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "isoxml-headers-" + Guid.NewGuid().ToString("N") + ".zip");
+        File.WriteAllBytes(path, ZipOf(("TASKDATA.XML", TaskData), ("TLG00001.XML", Header), ("TLG00001.BIN", string.Empty)));
+        try
+        {
+            var set = (await TaskDataSet.LoadAsync(path, cancellationToken: Ct)).TaskDataSet;
+            var timeLog = set.TaskData.Tasks[0].TimeLogs[0];
+
+            Assert.Equal(2, (await ReadAllHeadersAsync(set, [timeLog, timeLog])).Count(r => r.Header is not null));
+            await foreach (var read in set.ReadTimeLogHeadersAsync([timeLog, timeLog], Ct))
+            {
+                Assert.NotNull(read.Header);
+                break;
+            }
+
+            File.Delete(path);
+            Assert.False(File.Exists(path));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public async Task Reading_headers_stops_when_cancelled()
+    {
+        var set = await LoadAsync(Header, []);
+        var timeLog = set.TaskData.Tasks[0].TimeLogs[0];
+        using var cancel = new CancellationTokenSource();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
+        {
+            await foreach (var read in set.ReadTimeLogHeadersAsync([timeLog, timeLog], cancel.Token))
+            {
+                cancel.Cancel();
+            }
+        });
+    }
+
+    [Fact]
+    public async Task Headers_of_TimeLogs_written_in_code_are_read_from_memory()
+    {
+        var set = new TaskDataSet(IsoVersion.V4, IsoDataTransferOrigin.Fmis);
+        var task = new IsoTask { Id = new IsoId("TSK", 1), Status = IsoTaskStatus.Planned };
+        set.TaskData.Tasks.Add(task);
+        var header = new TimeLogHeader([new TimeLogValueDefinition(new IsoDdi(0x0043), IsoId.Parse("DET1"))]);
+        await using (var log = set.CreateTimeLog(task, header))
+        {
+            await log.CommitAsync(Ct);
+        }
+
+        await using var headers = set.ReadTimeLogHeadersAsync(task.TimeLogs, Ct).GetAsyncEnumerator(Ct);
+        Assert.True(await headers.MoveNextAsync());
+        Assert.Equal(new IsoDdi(0x0043), Assert.Single(headers.Current.Header!.ValueDefinitions).Ddi);
+        Assert.False(await headers.MoveNextAsync());
+    }
+
+    private static async Task<List<TimeLogHeaderResult>> ReadAllHeadersAsync(TaskDataSet set, IEnumerable<IsoTimeLog> timeLogs)
+    {
+        var results = new List<TimeLogHeaderResult>();
+        await foreach (var read in set.ReadTimeLogHeadersAsync(timeLogs, Ct))
+        {
+            results.Add(read);
+        }
+
+        return results;
+    }
+
+    private static byte[] ZipOf(params (string Name, string Content)[] files)
+    {
+        using var zip = new MemoryStream();
+        using (var archive = new System.IO.Compression.ZipArchive(zip, System.IO.Compression.ZipArchiveMode.Create, leaveOpen: true))
+        {
+            foreach (var (name, content) in files)
+            {
+                using var entry = archive.CreateEntry(name).Open();
+                var bytes = Encoding.UTF8.GetBytes(content);
+                entry.Write(bytes, 0, bytes.Length);
+            }
+        }
+
+        return zip.ToArray();
+    }
+
     private static async Task<TaskDataSet> LoadAsync(string header, byte[] binary)
     {
         var store = new MemoryTaskDataStore();
@@ -1001,4 +1204,13 @@ public sealed class TimeLogTests
     private static byte[] Int32(int value) => BitConverter.GetBytes(value);
 
     private static byte[] UInt16(ushort value) => BitConverter.GetBytes(value);
+
+    private sealed class DeclaringSource(byte[] taskData, string name, byte[] content, long declaredLength) : ITaskDataSource
+    {
+        public ValueTask<IReadOnlyList<TaskDataFile>> ListFilesAsync(CancellationToken cancellationToken = default) =>
+            new([new TaskDataFile("TASKDATA.XML", taskData.Length), new TaskDataFile(name, declaredLength)]);
+
+        public ValueTask<Stream> OpenReadAsync(string path, CancellationToken cancellationToken = default) =>
+            new(new MemoryStream(path == "TASKDATA.XML" ? taskData : content));
+    }
 }

@@ -467,7 +467,8 @@ public static class IsoXmlDiagnostics
     /// ISOX5004: a file of the set cannot be used, e.g. because it exceeds a size limit or is damaged.
     /// It is left out when the set is saved, except over the set's own source, where it is kept unchanged
     /// (<see cref="UnavailableFileKept"/>). Give it new content or remove it with <see cref="TaskDataSet.Files"/> to
-    /// resolve this. Reported when loading, on every save and by <see cref="TaskDataSet.ValidateAsync"/>.
+    /// resolve this. Reported when loading, on every save and by <see cref="TaskDataSet.ValidateAsync"/>; for a TimeLog
+    /// header also by <see cref="TaskDataSet.ReadTimeLogHeadersAsync"/>.
     /// </summary>
     /// <remarks>Arguments: {0} the file's path, {1} why, as text (<see cref="TaskDataSetFile.UnavailableReason"/>).</remarks>
     public static DiagnosticDescriptor FileUnavailable { get; } = BuiltIn(
@@ -573,7 +574,8 @@ public static class IsoXmlDiagnostics
     /// <summary>
     /// ISOX5013: an element references a file that the set does not contain, e.g. a TimeLog whose <c>.BIN</c> file is
     /// missing. Reported when loading, on every save and by <see cref="TaskDataSet.ValidateAsync"/>, since the saved set is
-    /// incomplete. Add the file with <see cref="TaskDataSetFiles.Set(string, byte[])"/>, or remove the element.
+    /// incomplete; for a TimeLog header also by <see cref="TaskDataSet.ReadTimeLogHeadersAsync"/>. Add the file with
+    /// <see cref="TaskDataSetFiles.Set(string, byte[])"/>, or remove the element.
     /// </summary>
     /// <remarks>Arguments: {0} the element (code and ID), {1} the file name, {2} what to do (<see cref="MissingFileRemedy"/>), {3} why the name cannot be used, as text, or <see langword="null"/>.</remarks>
     public static DiagnosticDescriptor ReferencedFileMissing { get; } = BuiltIn(
@@ -827,8 +829,9 @@ public static class IsoXmlDiagnostics
     /// <see cref="LoadOptions.MaxSetSize"/> allows, or its zip entry is damaged or does not match its stated size or
     /// checksum.
     /// <see cref="TaskDataSet.OpenTimeLogAsync"/> throws for such a TimeLog. Reported by
-    /// <see cref="TaskDataSet.ValidateAsync"/>, which reads the header of every binary TimeLog. A header the set does not
-    /// contain or cannot use is reported as <see cref="ReferencedFileMissing"/> or <see cref="FileUnavailable"/>.
+    /// <see cref="TaskDataSet.ValidateAsync"/>, which reads the header of every binary TimeLog, and by
+    /// <see cref="TaskDataSet.ReadTimeLogHeadersAsync"/>, which also reports it for a TimeLog of a type other than 1. A header the set does not contain or cannot use is reported as
+    /// <see cref="ReferencedFileMissing"/> or <see cref="FileUnavailable"/>.
     /// </summary>
     /// <remarks>Arguments: {0} the file's path in the set, {1} the reason.</remarks>
     public static DiagnosticDescriptor TimeLogHeaderNotRead { get; } = BuiltIn(
