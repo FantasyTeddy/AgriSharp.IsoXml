@@ -30,9 +30,9 @@ public sealed partial class TaskDataSet
     /// </returns>
     /// <exception cref="ArgumentException">The TimeLog is not part of the set.</exception>
     /// <exception cref="IsoXmlFormatException">
-    /// The TimeLog has no file name; its type is not 1 (binary), the only one the standard defines; the set lacks the
-    /// header or the binary file, or one is not available; or the header does not describe the records: it is not XML,
-    /// its root is not TIM, or it logs a position field the standard does not define.
+    /// The TimeLog has no file name or no type; its type is not 1 (binary), the only one the standard defines; the set
+    /// lacks the header or the binary file, or one is not available; or the header does not describe the records: it
+    /// is not XML, its root is not TIM, or it logs a position field the standard does not define.
     /// </exception>
     /// <exception cref="IsoXmlLimitExceededException">The header is larger than <see cref="LoadOptions.MaxSetSize"/>.</exception>
     /// <exception cref="IOException">The header cannot be read.</exception>
@@ -49,6 +49,11 @@ public sealed partial class TaskDataSet
         if (timeLog.FileName.Length == 0)
         {
             throw new IsoXmlFormatException("The TimeLog has no file name.", Locator()(timeLog));
+        }
+
+        if (!timeLog.HasType)
+        {
+            throw new IsoXmlFormatException($"The TimeLog '{timeLog.FileName}' has no type.", Locator()(timeLog));
         }
 
         if (timeLog.Type != IsoTimeLogType.Binary)
