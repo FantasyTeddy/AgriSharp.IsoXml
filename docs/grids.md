@@ -298,4 +298,6 @@ not match the layout (ISOX3001), an unusable treatment zone (ISOX3002, with a `G
 treatment zones of the task that share a code (ISOX2012). A grid that passes can still be too large to read into
 memory.
 
-See [ReadGrid.cs](../samples/AgriSharp.IsoXml.Samples/ReadGrid.cs) for a runnable prescription map.
+See [ReadGrid.cs](../samples/AgriSharp.IsoXml.Samples/ReadGrid.cs) for a runnable prescription map, and
+[BuildPrescription.cs](../samples/AgriSharp.IsoXml.Samples/BuildPrescription.cs) for one built for a field from start
+to end: free IDs, a value presentation, a grid of 10 m cells over the field's boundary and rates entered as presented.

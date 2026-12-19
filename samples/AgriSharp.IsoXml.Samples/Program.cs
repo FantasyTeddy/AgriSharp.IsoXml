@@ -12,4 +12,5 @@ await CustomTarget.RunAsync(Console.Out);
 await ConvertVersion.RunAsync(Console.Out);
 await ReadTimeLog.RunAsync(Console.Out);
 await ReadGrid.RunAsync(Console.Out);
+await BuildPrescription.RunAsync(Console.Out);
 await DeviceTree.RunAsync(Console.Out);

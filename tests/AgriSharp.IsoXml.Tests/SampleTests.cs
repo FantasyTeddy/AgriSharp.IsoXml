@@ -18,6 +18,18 @@ public class SampleTests
     }
 
     [Fact]
+    public async Task BuildPrescription_runs()
+    {
+        using var output = new StringWriter();
+        await BuildPrescription.RunAsync(output);
+        var text = output.ToString();
+        Assert.Contains("TSK1: 34 rows × 39 columns of cells about 10.0 m high over North field", text, StringComparison.Ordinal);
+        Assert.Contains("0 save diagnostics", text, StringComparison.Ordinal);
+        Assert.Contains("row 0: 1500000 raw = 150 l/ha", text, StringComparison.Ordinal);
+        Assert.Contains("row 33: 2000000 raw = 200 l/ha", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task CustomSource_runs()
     {
         using var output = new StringWriter();
