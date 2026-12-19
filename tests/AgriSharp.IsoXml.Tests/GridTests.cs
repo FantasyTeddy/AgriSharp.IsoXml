@@ -409,6 +409,90 @@ public sealed class GridTests
         Assert.Single(task.Grids);
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("GRD00007")]
+    public async Task New_cells_can_be_stored_again_after_a_change(string? fileName)
+    {
+        var (set, task) = NewSet();
+        var grid = NewGrid(IsoGridType.Type2, 3);
+        if (fileName is not null)
+        {
+            grid.FileName = fileName;
+        }
+
+        var cells = set.CreateValueGridCells(task, grid);
+        cells.SetValues(0, 0, 150, 1);
+        set.SetGridCells(cells);
+        cells.SetValues(0, 0, 175, 1);
+        set.SetGridCells(cells);
+
+        Assert.Single(set.Files, f => f.Name.EndsWith(".BIN", StringComparison.Ordinal));
+        var read = Assert.IsType<ValueGridCells>(await set.ReadGridCellsAsync(grid, Ct));
+        Assert.Equal(175, read.GetValue(0, 0, 0));
+    }
+
+    [Fact]
+    public async Task A_removed_grid_s_file_is_reported_until_it_is_removed_too()
+    {
+        var (set, task) = NewSet();
+        var grid = NewGrid(IsoGridType.Type2, 3);
+        set.SetGridCells(set.CreateValueGridCells(task, grid));
+        Assert.DoesNotContain((await set.ValidateAsync(cancellationToken: Ct)).Diagnostics, IsFileNotNamed);
+
+        _ = task.Grids.Remove(grid);
+        var left = Assert.Single((await set.ValidateAsync(cancellationToken: Ct)).Diagnostics, IsFileNotNamed);
+        Assert.Contains("GRD00001.BIN", left.Message, StringComparison.Ordinal);
+        Assert.Equal(DiagnosticSeverity.Warning, left.Severity);
+
+        Assert.True(set.Files.Remove(grid.FileName + ".BIN"));
+        Assert.DoesNotContain((await set.ValidateAsync(cancellationToken: Ct)).Diagnostics, IsFileNotNamed);
+    }
+
+    [Fact]
+    public async Task A_file_an_attached_file_names_is_not_reported()
+    {
+        var (set, _) = NewSet();
+        set.TaskData.AttachedFiles.Add(new IsoAttachedFile
+        {
+            FileNameWithExtension = "grd00009.bin", Preserve = IsoAttachedFilePreserve.NotRequired, ManufacturerGln = "",
+            FileType = 1,
+        });
+        set.Files.Set("GRD00009.BIN", [1]);
+
+        Assert.DoesNotContain((await set.ValidateAsync(cancellationToken: Ct)).Diagnostics, IsFileNotNamed);
+    }
+
+    [Fact]
+    public void Stored_cells_still_do_not_replace_a_file_that_is_not_the_grid_s_own()
+    {
+        var (set, task) = NewSet();
+        var cells = set.CreateValueGridCells(task, NewGrid(IsoGridType.Type2, 3));
+        set.SetGridCells(cells);
+        set.Files.Set("GRD00002.BIN", [1]);
+
+        cells.Grid.FileName = "GRD00002";
+
+        _ = Assert.Throws<InvalidOperationException>(() => set.SetGridCells(cells));
+    }
+
+    [Fact]
+    public async Task Only_files_named_as_grids_TimeLogs_or_point_files_are_reported()
+    {
+        var (set, _) = NewSet();
+        foreach (var name in new[] { "TLG00002.XML", "tlg00002.bin", "PNT00003.BIN", "GRD1.BIN", "GRD00004.XML", "NOTES.TXT", "PNT0000A.BIN" })
+        {
+            set.Files.Set(name, [1]);
+        }
+
+        var reported = (await set.ValidateAsync(cancellationToken: Ct)).Diagnostics.Where(IsFileNotNamed).Select(d => d.Message);
+
+        Assert.Equal(3, reported.Count());
+        Assert.Contains(reported, m => m.Contains("'TLG00002.XML'", StringComparison.Ordinal));
+        Assert.Contains(reported, m => m.Contains("'tlg00002.bin'", StringComparison.Ordinal));
+        Assert.Contains(reported, m => m.Contains("'PNT00003.BIN'", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void A_new_grid_gets_the_next_free_file_name()
     {
@@ -649,6 +733,8 @@ public sealed class GridTests
 
         _ = Assert.Throws<ArgumentException>(() => other.SetGridCells(cells));
     }
+
+    private static bool IsFileNotNamed(Diagnostic diagnostic) => diagnostic.Descriptor == IsoXmlDiagnostics.FileNotNamed;
 
     private static (TaskDataSet Set, IsoTask Task) NewSet()
     {

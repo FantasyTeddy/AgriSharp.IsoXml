@@ -31,7 +31,9 @@ public sealed partial class TaskDataSet
     /// The set's files are reported as loading reports them: external files and a link list that are missing or cannot
     /// be read, files that are not available, files that references name but the set does not contain, stated file
     /// lengths that differ from the files, and text that was replaced while decoding. What a save does with them depends
-    /// on where it saves, so saving reports that. The lengths of files in a folder are taken from the folder.
+    /// on where it saves, so saving reports that. The lengths of files in a folder are taken from the folder. Only here,
+    /// not when loading or saving, a file named as a grid's, a TimeLog's or a point file's that no element names is
+    /// reported (<see cref="IsoXmlDiagnostics.FileNotNamed"/>).
     /// </para>
     /// <para>
     /// Stated file lengths are checked as they are stated; a save first sets them to the actual lengths (see
@@ -65,8 +67,8 @@ public sealed partial class TaskDataSet
     /// <param name="options">The options, or <see langword="null"/> for the defaults.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>
-    /// The diagnostics, in the order a save reports them, followed by those about TimeLog headers and those of the rules
-    /// about meaning; nothing is changed.
+    /// The diagnostics, in the order a save reports them, followed by those about files no element names, those about
+    /// TimeLog headers and those of the rules about meaning; nothing is changed.
     /// </returns>
     /// <exception cref="InvalidOperationException">The set was loaded from a stream that is now closed.</exception>
     /// <seealso cref="ValidationOptions"/>
@@ -128,6 +130,7 @@ public sealed partial class TaskDataSet
             diagnostics.Add(UnavailableFileDiagnostic(file));
         }
 
+        ReportFilesNotNamed(diagnostics);
         await ReportTimeLogHeadersAsync(diagnostics, cancellationToken).ConfigureAwait(false);
 
         await SemanticRules.CheckAsync(

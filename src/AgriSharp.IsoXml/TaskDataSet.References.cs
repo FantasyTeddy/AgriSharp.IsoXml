@@ -117,6 +117,38 @@ public sealed partial class TaskDataSet
         }
     }
 
+    /// <summary>
+    /// Reports the files of the set named as a grid's, a TimeLog's or a binary point file's that no element names, e.g.
+    /// one left when its element was removed.
+    /// </summary>
+    private void ReportFilesNotNamed(List<Diagnostic> diagnostics)
+    {
+        var named = new HashSet<string>(
+            FileReferencesOf(TaskData).Select(r => r.FileName), StringComparer.OrdinalIgnoreCase);
+        foreach (var file in SetFiles)
+        {
+            if (IsElementFileName(file.RelativePath) && !named.Contains(file.RelativePath))
+            {
+                diagnostics.Add(Diagnostic.Create(
+                    IsoXmlDiagnostics.FileNotNamed, FileLocation(file.RelativePath), file.RelativePath));
+            }
+        }
+
+        // GRDnnnnn.BIN, PNTnnnnn.BIN, TLGnnnnn.BIN and TLGnnnnn.XML, as the task data names these files.
+        static bool IsElementFileName(string name)
+        {
+            if (name.Length != 12 || name[8] != '.')
+            {
+                return false;
+            }
+
+            var code = name.Substring(0, 3).ToUpperInvariant();
+            var extension = name.Substring(9).ToUpperInvariant();
+            return name.Substring(3, 5).All(c => c is >= '0' and <= '9')
+                && (extension == "BIN" ? code is "GRD" or "PNT" or "TLG" : extension == "XML" && code == "TLG");
+        }
+    }
+
     /// <summary>The error about a file an element references that the set does not contain.</summary>
     private static Diagnostic MissingFileDiagnostic(IsoElement element, string fileName, DiagnosticLocation location)
     {

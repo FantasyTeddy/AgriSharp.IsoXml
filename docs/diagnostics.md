@@ -523,6 +523,7 @@ Arguments:
 | [ISOX5030](#isox5030) | Link list unreadable | Error |
 | [ISOX5031](#isox5031) | Point file not read | Error |
 | [ISOX5032](#isox5032) | TimeLog header not read | Error |
+| [ISOX5033](#isox5033) | File not named | Warning |
 
 ### ISOX5001
 
@@ -964,6 +965,18 @@ Arguments:
 
 - `{0}` the file's path in the set
 - `{1}` the reason
+
+### ISOX5033
+
+**File not named**: Warning, category Files, `IsoXmlDiagnostics.FileNotNamed`
+
+The set has a file named as a grid's, a TimeLog's or a binary point file's (`GRDnnnnn.BIN`, `TLGnnnnn.BIN`, `TLGnnnnn.XML` or `PNTnnnnn.BIN`) that no element of the task data names, e.g. one left when its grid, TimeLog or point was removed, or by a grid renamed between two stores of its cells. A save keeps it with the set although nothing uses it, and an element later given its name would reference it. Remove it with `TaskDataSetFiles.Remove`, or name it again. Other files, such as those an attached file (`AFE`) would name, are not reported. Reported only by `TaskDataSet.ValidateAsync`, not when loading or saving.
+
+Message: `No element of the task data names the file '{0}'; a save keeps it with the set although nothing uses it`
+
+Arguments:
+
+- `{0}` the file's path in the set
 
 ## DDI data dictionary (ISOX6xxx)
 

@@ -54,3 +54,4 @@ AgriSharp.IsoXml.Geometry.GeoRegion.GetBounds() -> AgriSharp.IsoXml.Geometry.Geo
 AgriSharp.IsoXml.Model.IsoGrid.SetLayout(AgriSharp.IsoXml.Geometry.GeoBounds bounds, double cellSize) -> void
 AgriSharp.IsoXml.Model.IsoGrid.SetLayout(AgriSharp.IsoXml.Geometry.GeoBounds bounds, int rows, int columns) -> void
 AgriSharp.IsoXml.TaskDataSet.NextId<T>() -> AgriSharp.IsoXml.Model.IsoId
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.FileNotNamed.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!

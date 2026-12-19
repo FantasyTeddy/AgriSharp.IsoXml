@@ -278,6 +278,19 @@ Cells read with `ReadGridCellsAsync` can be changed and stored with `SetGridCell
 task's grid, pass that grid to `CreateZoneGridCells` or `CreateValueGridCells`. `SetGridCells` refuses cells if the grid's
 type, rows, columns or treatment zone code, or the template zone's variables, changed since they were read or created.
 
+Cells can be stored again after a change, also new ones: `SetGridCells` replaces the grid's file each time, while the
+grid keeps its file name (a renamed grid leaves its old file in the set).
+
+Removing a grid from its task, or the task from the set, leaves its file in the set, and saving writes it. Remove the
+file too:
+
+```csharp
+task.Grids.Remove(grid);
+set.Files.Remove(grid.FileName + ".BIN");
+```
+
+`ValidateAsync` warns about a file named as a grid's, a TimeLog's or a point file's that no element names (ISOX5033).
+
 ## Validation
 
 `ValidateAsync` checks each grid against the length of its file, without reading its cells: a file size that does

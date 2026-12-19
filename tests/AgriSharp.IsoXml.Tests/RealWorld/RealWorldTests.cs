@@ -122,11 +122,11 @@ public sealed class RealWorldTests
         Assert.Equal(Checks(normalized.Diagnostics), Checks(normalizedValidation.Diagnostics));
 
         // The set's files: the problems with them that loading reported, and no other kinds, besides those in TimeLog
-        // headers, which loading does not read.
+        // headers, which loading does not read, and files no element names, which only validation reports.
         var loaded = plain.Diagnostics.Select(d => d.Code).ToHashSet(StringComparer.Ordinal);
         var validatedCodes = validation.Diagnostics.Select(d => d.Code).ToHashSet(StringComparer.Ordinal);
         Assert.DoesNotContain(
-            validation.Diagnostics, d => d.Code.StartsWith("ISOX5", StringComparison.Ordinal) && !loaded.Contains(d.Code) && !TimeLogHeaderCodes.Contains(d.Code));
+            validation.Diagnostics, d => d.Code.StartsWith("ISOX5", StringComparison.Ordinal) && !loaded.Contains(d.Code) && !ValidationOnlyFileCodes.Contains(d.Code));
         string[] fileState = ["ISOX5004", "ISOX5013", "ISOX5014", "ISOX5015", "ISOX5016", "ISOX5030"];
         Assert.All(fileState.Where(loaded.Contains), code => Assert.Contains(code, validatedCodes));
 
@@ -290,6 +290,8 @@ public sealed class RealWorldTests
     }
 
     private static readonly string[] TimeLogHeaderCodes = ["ISOX5019", "ISOX5020", "ISOX5032"];
+
+    private static readonly string[] ValidationOnlyFileCodes = [.. TimeLogHeaderCodes, "ISOX5033"];
 
     private static async Task AssertTimeLogHeadersMatchTheReaderAsync(TaskDataSet set, ValidationResult validation)
     {

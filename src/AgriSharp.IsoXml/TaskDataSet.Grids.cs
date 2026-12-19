@@ -213,6 +213,8 @@ public sealed partial class TaskDataSet
         {
             task.Grids.Add(grid);
         }
+
+        cells.OwnFileName = name + ".BIN";
     }
 
     /// <summary>The layout and empty content of new cells of a grid of the given type.</summary>

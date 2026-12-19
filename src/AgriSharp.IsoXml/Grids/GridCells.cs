@@ -72,10 +72,10 @@ public abstract class GridCells
     internal TaskDataSet Set { get; }
 
     /// <summary>
-    /// The grid's file when the cells were read or created, if the grid was then part of its task; the only existing
-    /// file of the set that storing the cells may replace.
+    /// The grid's file when the cells were read, created or last stored, if the grid was then part of its task; the
+    /// only existing file of the set that storing the cells may replace.
     /// </summary>
-    internal string? OwnFileName { get; }
+    internal string? OwnFileName { get; set; }
 
     private protected byte[] Data { get; }
 
