@@ -123,6 +123,12 @@ public sealed partial class TaskDataSet
     /// </summary>
     private void ReportFilesNotNamed(List<Diagnostic> diagnostics)
     {
+        // The elements of an external file that is missing or cannot be read may name such files.
+        if (_placement.Files.Any(f => !f.IsReadable))
+        {
+            return;
+        }
+
         var named = new HashSet<string>(
             FileReferencesOf(TaskData).Select(r => r.FileName), StringComparer.OrdinalIgnoreCase);
         foreach (var file in SetFiles)

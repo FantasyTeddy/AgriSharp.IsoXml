@@ -449,6 +449,26 @@ public sealed class GridTests
         Assert.DoesNotContain((await set.ValidateAsync(cancellationToken: Ct)).Diagnostics, IsFileNotNamed);
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("<ISO11783_TaskData")]
+    public async Task No_file_is_reported_while_an_external_file_is_not_read(string? externalContent)
+    {
+        const string Root = """<ISO11783_TaskData VersionMajor="4" VersionMinor="3" ManagementSoftwareManufacturer="FMIS" ManagementSoftwareVersion="1.0" DataTransferOrigin="1">""";
+        var store = new MemoryTaskDataStore();
+        store.SetFile("TASKDATA.XML", Encoding.UTF8.GetBytes(Root + """<XFR A="TSK00001" B="1"/></ISO11783_TaskData>"""));
+        if (externalContent is not null)
+        {
+            store.SetFile("TSK00001.XML", Encoding.UTF8.GetBytes(externalContent));
+        }
+
+        store.SetFile("GRD00001.BIN", [1]);
+        store.SetFile("TLG00001.BIN", [1]);
+        var set = (await TaskDataSet.LoadAsync(store, cancellationToken: Ct)).TaskDataSet;
+
+        Assert.DoesNotContain((await set.ValidateAsync(cancellationToken: Ct)).Diagnostics, IsFileNotNamed);
+    }
+
     [Fact]
     public async Task A_file_an_attached_file_names_is_not_reported()
     {

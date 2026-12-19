@@ -847,7 +847,8 @@ public static class IsoXmlDiagnostics
     /// one left when its grid, TimeLog or point was removed, or by a grid renamed between two stores of its cells. A
     /// save keeps it with the set although nothing uses it, and an element later given its name would reference it.
     /// Remove it with <see cref="TaskDataSetFiles.Remove"/>, or name it again. Other files, such as those an attached
-    /// file (<c>AFE</c>) would name, are not reported. Reported only by <see cref="TaskDataSet.ValidateAsync"/>, not
+    /// file (<c>AFE</c>) would name, are not reported, and none is while an external file is missing or cannot be
+    /// read, as its elements may name them. Reported only by <see cref="TaskDataSet.ValidateAsync"/>, not
     /// when loading or saving.
     /// </summary>
     /// <remarks>Arguments: {0} the file's path in the set.</remarks>

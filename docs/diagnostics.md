@@ -970,7 +970,7 @@ Arguments:
 
 **File not named**: Warning, category Files, `IsoXmlDiagnostics.FileNotNamed`
 
-The set has a file named as a grid's, a TimeLog's or a binary point file's (`GRDnnnnn.BIN`, `TLGnnnnn.BIN`, `TLGnnnnn.XML` or `PNTnnnnn.BIN`) that no element of the task data names, e.g. one left when its grid, TimeLog or point was removed, or by a grid renamed between two stores of its cells. A save keeps it with the set although nothing uses it, and an element later given its name would reference it. Remove it with `TaskDataSetFiles.Remove`, or name it again. Other files, such as those an attached file (`AFE`) would name, are not reported. Reported only by `TaskDataSet.ValidateAsync`, not when loading or saving.
+The set has a file named as a grid's, a TimeLog's or a binary point file's (`GRDnnnnn.BIN`, `TLGnnnnn.BIN`, `TLGnnnnn.XML` or `PNTnnnnn.BIN`) that no element of the task data names, e.g. one left when its grid, TimeLog or point was removed, or by a grid renamed between two stores of its cells. A save keeps it with the set although nothing uses it, and an element later given its name would reference it. Remove it with `TaskDataSetFiles.Remove`, or name it again. Other files, such as those an attached file (`AFE`) would name, are not reported, and none is while an external file is missing or cannot be read, as its elements may name them. Reported only by `TaskDataSet.ValidateAsync`, not when loading or saving.
 
 Message: `No element of the task data names the file '{0}'; a save keeps it with the set although nothing uses it`
 
