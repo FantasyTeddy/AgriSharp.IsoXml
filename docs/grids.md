@@ -146,6 +146,33 @@ implement `IIsoValuePresentation`, so code that shows a value, such as the examp
 dictionary does not: `DdiEntry.GetScaledValue` gives a value in the dictionary's unit, with a resolution but no number
 of decimals (see [DDI data dictionary](ddi-dictionary.md)).
 
+### Entering a value
+
+`GetRawValue` goes the other way: from a value as presented, such as a rate a user typed or one computed for a cell,
+to the raw value a variable or cell holds. It divides by `Scale`, subtracts `Offset` and rounds to the nearest whole
+number, an exact half of the raw value away from zero (with no offset, 150.5 gives 151). The value and the scale count
+as written, to 15 significant digits, so 1.005 with a scale of 0.01 is the half 100.5 and gives 101. ISO 11783-10
+states only the presenting direction, for the device's value presentation; this direction and its rounding are the
+library's. It returns `null` if the presentation has no usable offset or scale, or the raw value does not fit the 32
+bits that process data values and the values in type 2 grid cells have:
+
+```csharp
+if (presentation.GetRawValue(rate) is int raw)
+{
+    cells.SetValues(row, column, raw);   // one raw value per variable of the template zone
+}
+```
+
+A value between two raw values is rounded. To accept only values that can be stored as they are, for example in a
+field where a user types a rate, compare the presented result with the value, both with 15 significant digits, so that
+1.23 with a scale of 0.01 counts as exact although 123 × 0.01 is not exactly 1.23 as a double:
+
+```csharp
+bool exact = presentation.GetRawValue(value) is int raw
+    && presentation.GetDisplayValue(raw)!.Value.ToString("G15", CultureInfo.InvariantCulture)
+        == value.ToString("G15", CultureInfo.InvariantCulture);
+```
+
 A value presentation may also name a colour legend (`ColourLegend`): colours for ranges of values. The schema does not
 say whether the ranges hold raw or shown values. Its colours, like those of treatment zones, polygons, line strings
 and points, are numbers from 0 to 254. The schema states no meaning. isoxml-go has helpers that treat them as colour

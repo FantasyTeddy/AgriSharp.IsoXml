@@ -86,6 +86,23 @@ public sealed class DdiEntry
     /// <returns>The value, or <see langword="null"/> if the resolution is unknown or not positive.</returns>
     public double? GetScaledValue(long raw) => Resolution is > 0 and var resolution ? raw * resolution : null;
 
+    /// <summary>
+    /// Returns the raw value of a physical value in <see cref="UnitSymbol"/>: <paramref name="scaledValue"/> /
+    /// <see cref="Resolution"/>, to the nearest whole number, an exact half away from zero, as
+    /// <see cref="IIsoValuePresentation.GetRawValue"/> rounds; this rounding is the library's.
+    /// </summary>
+    /// <remarks>
+    /// <see cref="RawMinimum"/> and <see cref="RawMaximum"/> are not checked; compare the result with them if the
+    /// dictionary states them.
+    /// </remarks>
+    /// <param name="scaledValue">The value in the dictionary's unit.</param>
+    /// <returns>
+    /// The raw value, or <see langword="null"/> if the resolution is unknown or not positive,
+    /// <paramref name="scaledValue"/> is not finite, or the raw value is outside the range of <see cref="int"/>.
+    /// </returns>
+    public int? GetRawValue(double scaledValue) =>
+        Resolution is > 0 and var resolution ? RawValue.Nearest(scaledValue, resolution, 0) : null;
+
     /// <inheritdoc/>
     public override string ToString() => Ddi.ToString() + " " + Name;
 }

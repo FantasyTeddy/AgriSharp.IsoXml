@@ -59,4 +59,8 @@ public sealed partial class IsoValuePresentation : IsoElement, IIsoIdentifiable,
     /// </returns>
     public double? GetDisplayValue(long raw) =>
         PresentedValue.Of(raw, HasOffset, Offset, HasScale, Scale);
+
+    /// <inheritdoc/>
+    public int? GetRawValue(double displayValue) =>
+        PresentedValue.RawOf(displayValue, HasOffset, Offset, HasScale, Scale);
 }

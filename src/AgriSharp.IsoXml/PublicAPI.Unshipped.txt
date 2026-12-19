@@ -6,3 +6,7 @@ AgriSharp.IsoXml.TimeLogs.TimeLogHeaderResult
 AgriSharp.IsoXml.TimeLogs.TimeLogHeaderResult.Header.get -> AgriSharp.IsoXml.TimeLogs.TimeLogHeader?
 AgriSharp.IsoXml.TimeLogs.TimeLogHeaderResult.ThrowIfErrors() -> AgriSharp.IsoXml.TimeLogs.TimeLogHeaderResult!
 AgriSharp.IsoXml.TimeLogs.TimeLogHeaderResult.TimeLog.get -> AgriSharp.IsoXml.Model.IsoTimeLog!
+AgriSharp.IsoXml.DataDictionary.DdiEntry.GetRawValue(double scaledValue) -> int?
+AgriSharp.IsoXml.Model.IIsoValuePresentation.GetRawValue(double displayValue) -> int?
+AgriSharp.IsoXml.Model.IsoDeviceValuePresentation.GetRawValue(double displayValue) -> int?
+AgriSharp.IsoXml.Model.IsoValuePresentation.GetRawValue(double displayValue) -> int?

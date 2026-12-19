@@ -67,6 +67,14 @@ double? physical = entry.GetScaledValue(raw);   // null if the resolution is unk
 This value does not depend on the device. The value a device presents, in its own unit and scale, comes from its
 value presentation: `IsoDeviceValuePresentation.GetDisplayValue` (see [TimeLogs](timelogs.md)).
 
+`GetRawValue` goes the other way, from a physical value in `UnitSymbol` to the nearest raw value, an exact half away
+from zero, as a value presentation's `GetRawValue` rounds (see [Entering a value](grids.md#entering-a-value)). It does
+not check `RawMinimum` and `RawMaximum`; compare with them if the dictionary states them:
+
+```csharp
+int? raw = entry.GetRawValue(15.05);   // 1505 for a resolution of 0.01; null if unknown or outside 32 bits
+```
+
 ## Proprietary DDIs
 
 DDIs from `E000` to `FFFE` are the range manufacturers define themselves; `IsoDdi.IsProprietary` tells whether a
