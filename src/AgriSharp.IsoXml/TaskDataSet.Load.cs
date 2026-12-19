@@ -307,10 +307,14 @@ public sealed partial class TaskDataSet
                 continue;
             }
 
+            var holdsTaskDataOnly = TaskDataOnlyFileName.IsMatch(name);
             if (!ExternalFileNameLoaded.IsMatch(name))
             {
                 diagnostics.Add(Diagnostic.Create(IsoXmlDiagnostics.InvalidExternalFileName, reference, ElementLocation.For(reference, taskDataPath), name));
-                continue;
+                if (!holdsTaskDataOnly)
+                {
+                    continue;
+                }
             }
 
             if (placement.Find(name) is { } known)
@@ -344,7 +348,11 @@ public sealed partial class TaskDataSet
                 total += read.Count;
                 using (decoded.Reader)
                 {
-                    var (contents, parseDiagnostics) = TaskDataXml.ParseExternal(decoded.Reader, found.Path, placement.Root.VersionMajor is IsoVersion.V3 ? IsoVersion.V3 : IsoVersion.V4);
+                    var (contents, parseDiagnostics) = TaskDataXml.ParseExternal(
+                        decoded.Reader,
+                        found.Path,
+                        placement.Root.VersionMajor is IsoVersion.V3 ? IsoVersion.V3 : IsoVersion.V4,
+                        holdsTaskDataOnly);
                     diagnostics.AddRange(parseDiagnostics);
                     file.Contents = contents;
                 }

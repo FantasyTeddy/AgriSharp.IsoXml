@@ -69,7 +69,10 @@ public class SerializationTests
         var output = TaskDataXml.WriteToString(root, null, out var diagnostics);
 
         Assert.Equal(Canonical(Messy), Canonical(output));
-        Assert.Equal(IsoXmlDiagnostics.UndefinedEnumValue, Assert.Single(diagnostics).Descriptor); // TSK.G 9, kept
+        // TSK.I "abc" and TSK.G 9 are kept, and reported again as they are written.
+        Assert.Equal(
+            [IsoXmlDiagnostics.InvalidAttributeValue, IsoXmlDiagnostics.UndefinedEnumValue],
+            diagnostics.Select(d => d.Descriptor));
     }
 
     [Fact]

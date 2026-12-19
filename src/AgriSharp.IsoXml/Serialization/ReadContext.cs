@@ -36,6 +36,12 @@ internal sealed class ReadContext(string? filePath, IsoVersion version = IsoVers
 
     public bool IsWriting => false;
 
+    /// <summary>
+    /// Whether an external file's <c>AFE</c> and <c>TCC</c> elements are read as such, for a file named for them;
+    /// otherwise they are unknown elements, as the schema has them.
+    /// </summary>
+    public bool ReadsTaskDataOnlyElements { get; init; }
+
     public bool WritesTypedValue(IsoElement element, string attribute) => false;
 
     // The checks of an element run before it is left, so the current position is the element's.
@@ -131,7 +137,7 @@ internal sealed class ReadContext(string? filePath, IsoVersion version = IsoVers
     /// <summary>Keeps the text of a value that cannot be parsed and reports it.</summary>
     public void ReportInvalid(IsoElement element, string attribute, string text, string typeName)
     {
-        element.SetRawValue(attribute, text);
+        element.SetInvalidValue(attribute, text, typeName);
         Report(IsoXmlDiagnostics.InvalidAttributeValue, text, element.AttributeName(attribute), typeName);
     }
 

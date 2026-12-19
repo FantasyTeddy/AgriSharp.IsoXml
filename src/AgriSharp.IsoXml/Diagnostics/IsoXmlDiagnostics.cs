@@ -15,15 +15,18 @@ public static class IsoXmlDiagnostics
     private static readonly string DocsUrl = DocsUrlFor(
         typeof(IsoXmlDiagnostics).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion);
 
-    /// <summary>ISOX1001: an attribute value cannot be parsed as its type. The raw text is kept.</summary>
+    /// <summary>
+    /// ISOX1001: an attribute value cannot be parsed as its type. The raw text is kept and written again. Reported
+    /// where it is read, and while the text is kept, on every save and by <see cref="TaskDataSet.ValidateAsync"/>; a
+    /// strict save (<see cref="SaveOptions.Strict"/>) refuses it. Setting the property replaces the text.
+    /// </summary>
     /// <remarks>Arguments: {0} the value as written, {1} the attribute: the class and property name, then the element code and attribute name in parentheses, e.g. <c>IsoTask.Status (TSK.G)</c>, {2} the type expected, as text (a schema type name such as <c>unsignedShort</c>, or a description of the value).</remarks>
     public static DiagnosticDescriptor InvalidAttributeValue { get; } = BuiltIn(
         "ISOX1001",
         "Invalid attribute value",
         "The value '{0}' of {1} is not a valid {2}; the original text is kept",
         DiagnosticSeverity.Error,
-        DiagnosticCategory.Structure,
-        loadOnly: true);
+        DiagnosticCategory.Structure);
 
     /// <summary>
     /// ISOX1002: an enumeration value that the standard does not define. Reported where it is read, on every save and
@@ -631,26 +634,33 @@ public static class IsoXmlDiagnostics
 
     /// <summary>
     /// ISOX5018: an external file reference (<c>XFR</c>) gives a name that is not an external file name (a type code
-    /// such as <c>TSK</c> and five digits). No file is read for it, and the reference is kept as it is.
+    /// such as <c>TSK</c> and five digits), and the reference is kept as it is. A file named for an element that only
+    /// <c>TASKDATA.XML</c> may hold (<c>AFE00000</c>, <c>TCC00000</c>), as real sets have them, is read all the same;
+    /// <see cref="TaskDataSet.RemoveExternalFile"/> then places its elements in <c>TASKDATA.XML</c> and removes the
+    /// reference. For any other name no file is read, and the reference cannot be changed or removed; only a merging or
+    /// single-XML save leaves it out. Reported where it is read, and on every save that writes the reference and by
+    /// <see cref="TaskDataSet.ValidateAsync"/>; a strict save (<see cref="SaveOptions.Strict"/>) refuses it.
     /// </summary>
     /// <remarks>Arguments: {0} the name as written.</remarks>
     public static DiagnosticDescriptor InvalidExternalFileName { get; } = BuiltIn(
         "ISOX5018",
         "Invalid external file name",
-        "XFR names the external file '{0}', which is not a valid external file name; no file is read for it, and the reference is kept as it is",
+        "XFR names the external file '{0}', which is not a valid external file name; the reference is kept as it is",
         DiagnosticSeverity.Error,
-        DiagnosticCategory.Files,
-        loadOnly: true);
+        DiagnosticCategory.Files);
 
-    /// <summary>ISOX5017: <c>TASKDATA.XML</c> references the same external file more than once; it is read once.</summary>
+    /// <summary>
+    /// ISOX5017: <c>TASKDATA.XML</c> references the same external file more than once; it is read once, and each
+    /// reference is kept. Reported where it is read, and on every save that writes the references and by
+    /// <see cref="TaskDataSet.ValidateAsync"/>.
+    /// </summary>
     /// <remarks>Arguments: {0} the file name.</remarks>
     public static DiagnosticDescriptor DuplicateExternalFileReference { get; } = BuiltIn(
         "ISOX5017",
         "External file referenced again",
         "XFR references the external file '{0}' again; it is read once",
         DiagnosticSeverity.Warning,
-        DiagnosticCategory.Files,
-        loadOnly: true);
+        DiagnosticCategory.Files);
 
     /// <summary>
     /// ISOX5019: a TimeLog header gives something that does not describe its records, e.g. a fixed value for a DLV or

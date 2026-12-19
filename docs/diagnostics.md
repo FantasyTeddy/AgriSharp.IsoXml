@@ -30,9 +30,7 @@ message is formatted from, in the order listed, so that an application can word 
 
 **Invalid attribute value**: Error, category Structure, `IsoXmlDiagnostics.InvalidAttributeValue`
 
-An attribute value cannot be parsed as its type. The raw text is kept.
-
-Only loading reports it; validation cannot repeat it (`IsLoadOnly`).
+An attribute value cannot be parsed as its type. The raw text is kept and written again. Reported where it is read, and while the text is kept, on every save and by `TaskDataSet.ValidateAsync`; a strict save (`SaveOptions.Strict`) refuses it. Setting the property replaces the text.
 
 Message: `The value '{0}' of {1} is not a valid {2}; the original text is kept`
 
@@ -740,9 +738,7 @@ Arguments:
 
 **External file referenced again**: Warning, category Files, `IsoXmlDiagnostics.DuplicateExternalFileReference`
 
-`TASKDATA.XML` references the same external file more than once; it is read once.
-
-Only loading reports it; validation cannot repeat it (`IsLoadOnly`).
+`TASKDATA.XML` references the same external file more than once; it is read once, and each reference is kept. Reported where it is read, and on every save that writes the references and by `TaskDataSet.ValidateAsync`.
 
 Message: `XFR references the external file '{0}' again; it is read once`
 
@@ -754,11 +750,9 @@ Arguments:
 
 **Invalid external file name**: Error, category Files, `IsoXmlDiagnostics.InvalidExternalFileName`
 
-An external file reference (`XFR`) gives a name that is not an external file name (a type code such as `TSK` and five digits). No file is read for it, and the reference is kept as it is.
+An external file reference (`XFR`) gives a name that is not an external file name (a type code such as `TSK` and five digits), and the reference is kept as it is. A file named for an element that only `TASKDATA.XML` may hold (`AFE00000`, `TCC00000`), as real sets have them, is read all the same; `TaskDataSet.RemoveExternalFile` then places its elements in `TASKDATA.XML` and removes the reference. For any other name no file is read, and the reference cannot be changed or removed; only a merging or single-XML save leaves it out. Reported where it is read, and on every save that writes the reference and by `TaskDataSet.ValidateAsync`; a strict save (`SaveOptions.Strict`) refuses it.
 
-Only loading reports it; validation cannot repeat it (`IsLoadOnly`).
-
-Message: `XFR names the external file '{0}', which is not a valid external file name; no file is read for it, and the reference is kept as it is`
+Message: `XFR names the external file '{0}', which is not a valid external file name; the reference is kept as it is`
 
 Arguments:
 

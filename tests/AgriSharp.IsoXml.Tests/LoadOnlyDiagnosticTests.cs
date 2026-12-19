@@ -36,13 +36,12 @@ public sealed class LoadOnlyDiagnosticTests : IDisposable
             .OrderBy(id => id, StringComparer.Ordinal);
 
         Assert.Equal(
-            ["ISOX1001", "ISOX1003", "ISOX1004", "ISOX5001", "ISOX5002", "ISOX5003", "ISOX5005", "ISOX5007", "ISOX5008", "ISOX5017", "ISOX5018"],
+            ["ISOX1003", "ISOX1004", "ISOX5001", "ISOX5002", "ISOX5003", "ISOX5005", "ISOX5007", "ISOX5008"],
             flagged);
         Assert.False(new DiagnosticDescriptor("APP0001", "T", "M", DiagnosticSeverity.Info, DiagnosticCategory.Semantic).IsLoadOnly);
     }
 
     [Theory]
-    [InlineData("ISOX1001")]
     [InlineData("ISOX1003")]
     [InlineData("ISOX1004")]
     [InlineData("ISOX5001")]
@@ -51,8 +50,6 @@ public sealed class LoadOnlyDiagnosticTests : IDisposable
     [InlineData("ISOX5005")]
     [InlineData("ISOX5007")]
     [InlineData("ISOX5008")]
-    [InlineData("ISOX5017")]
-    [InlineData("ISOX5018")]
     public async Task Loading_reports_it_and_validation_does_not(string code)
     {
         var loaded = await LoadWith(code);
@@ -92,9 +89,6 @@ public sealed class LoadOnlyDiagnosticTests : IDisposable
         var customer = """<CTR A="CTR1" B="Miller"/>""";
         switch (code)
         {
-            case "ISOX1001":
-                store.SetFile("TASKDATA.XML", Utf8(Header + customer + """<TSK A="TSK1" G="x"/>""" + End));
-                break;
             case "ISOX1003":
                 store.SetFile("TASKDATA.XML", Utf8(Header + """<CTR A="CTR1" B="Miller" Z="1"/>""" + End));
                 break;
@@ -123,13 +117,6 @@ public sealed class LoadOnlyDiagnosticTests : IDisposable
                 store.SetFile("TASKDATA.XML", Utf8(Header + customer + End));
                 store.SetFile("TLG00001.BIN", [1]);
                 store.SetFile("tlg00001.bin", [2]);
-                break;
-            case "ISOX5017":
-                store.SetFile("TASKDATA.XML", Utf8(Header + """<XFR A="CTR00001" B="1"/><XFR A="CTR00001" B="1"/>""" + End));
-                store.SetFile("CTR00001.XML", Utf8("<XFC>" + customer + "</XFC>"));
-                break;
-            case "ISOX5018":
-                store.SetFile("TASKDATA.XML", Utf8(Header + customer + """<XFR A="CUSTOMERS" B="1"/>""" + End));
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(code), code, "No case for this code.");

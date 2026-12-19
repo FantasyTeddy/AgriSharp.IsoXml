@@ -59,8 +59,9 @@ A single XML file holds no other files of the set, such as TimeLogs. Each save t
 ISOX5010, an error. Save as a folder or zip file to keep them.
 
 A save writes the set even when it reports errors; it does not stop at the first problem. Elements are written as
-they are: an invalid value as it was read, and a reference that names no element with its ID. What a save cannot write
-is reported: a required attribute without a value (ISOX1005), a reference to an element without an ID (ISOX2004), the
+they are: an invalid value as it was read, and a reference that names no element with its ID. Such a value is reported
+again (ISOX1001), and so is an external file reference with an invalid name (ISOX5018). What a save cannot write is
+reported: a required attribute without a value (ISOX1005), a reference to an element without an ID (ISOX2004), the
 other files of a single XML file (ISOX5010), a file the set cannot use (ISOX5004), and a missing or unreadable external
 file it leaves out (ISOX5015, ISOX5016, with `FileOutcome.LeftOut` or `LeftOutUnreadable` as their argument; one it
 keeps is saved unchanged). The table below shows this file by file. A file that is damaged but was not checked while loading, because the set was loaded
@@ -249,6 +250,11 @@ External files (`XFR`, e.g. `TSK00001.XML`) hold elements outside `TASKDATA.XML`
 `SaveOptions.ExternalFiles` decides how they are saved: `ExternalFilesMode.Preserve` (the default) writes each
 element to its file, `ExternalFilesMode.Merge` writes all elements to `TASKDATA.XML`. A single XML file always merges
 them. The set keeps the placement either way.
+
+The schema names external files with the code of a kind an external file may hold. Some real sets also keep their
+attached files or task controller capabilities in one (`AFE00000.XML`, `TCC00000.XML`), which the schema does not
+allow. Loading reads them all the same and reports the reference (ISOX5018), as does every save that writes it; to save
+a valid set, call `RemoveExternalFile("TCC00000")`. A reference with any other invalid name reads no file.
 
 ## All files of a source
 

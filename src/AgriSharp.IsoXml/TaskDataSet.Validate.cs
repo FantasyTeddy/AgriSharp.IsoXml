@@ -95,6 +95,7 @@ public sealed partial class TaskDataSet
                 FilePath: TaskDataPath,
                 Placement: snapshot,
                 TopLevelSequence: TaskDataChildren(snapshot, WritesReference, merge: false, options.Normalize))));
+        ReportReferenceNames(diagnostics, TaskDataPath, WritesReference);
         foreach (var file in generated)
         {
             diagnostics.AddRange(TaskDataXml.Check(

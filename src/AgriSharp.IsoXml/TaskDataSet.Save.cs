@@ -525,6 +525,10 @@ public sealed partial class TaskDataSet
             plan.TaskData,
             new XmlWriteOptions(
                 options.Normalize, options.DropUnknownContent, FilePath: TaskDataFileName, Placement: merge ? null : snapshot, TopLevelSequence: children)));
+        if (!merge)
+        {
+            ReportReferenceNames(diagnostics, TaskDataFileName, WritesReference);
+        }
 
         foreach (var file in written)
         {

@@ -17,6 +17,13 @@ public sealed partial class TaskDataSet
     private static readonly Regex ExternalFileNameV3 = new("^(CCG|CCT|CLD|CPC|CTP|CTR|DVC|FRM|OTQ|PDT|PFD|PGP|TSK|VPN|WKR)[0-9]{5}$", RegexOptions.CultureInvariant);
     private static readonly Regex ExternalFileNameV4 = new("^(" + Codes + ")[0-9]{5}$", RegexOptions.CultureInvariant);
 
+    /// <summary>
+    /// The names of files that hold elements only <c>TASKDATA.XML</c> may hold, which the schema does not allow but
+    /// real sets use; they are read, and their references reported as invalid.
+    /// </summary>
+    private static readonly Regex TaskDataOnlyFileName =
+        new("^(AFE|TCC)[0-9]{5}$", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
+
     /// <summary>The names a loaded reference may use: any version's, in any case, as files are matched ignoring case.</summary>
     private static readonly Regex ExternalFileNameLoaded = new("^(" + Codes + ")[0-9]{5}$", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
 
@@ -88,7 +95,8 @@ public sealed partial class TaskDataSet
         Guard.NotNull(element);
         Guard.NotNull(fileName);
         CheckTopLevel(element, nameof(element));
-        if (!ExternalFileKinds.IsKnownChildCode(element.ElementCode))
+        if (!ExternalFileKinds.IsKnownChildCode(element.ElementCode)
+            || element is IsoAttachedFile or IsoTaskControllerCapabilities)
         {
             throw new ArgumentException($"An external file cannot hold a {element.ElementCode} element.", nameof(element));
         }
@@ -291,6 +299,7 @@ public sealed partial class TaskDataSet
             var reference = placement.LoadedReferences[references++];
             if (placement.FileOfReference(reference) is { IsReadable: true } file && merged.Add(file))
             {
+                Move(file.Contents.AttachedFiles, root.AttachedFiles, file);
                 Move(file.Contents.BaseStations, root.BaseStations, file);
                 Move(file.Contents.CodedCommentGroups, root.CodedCommentGroups, file);
                 Move(file.Contents.CodedComments, root.CodedComments, file);
@@ -304,6 +313,7 @@ public sealed partial class TaskDataSet
                 Move(file.Contents.Products, root.Products, file);
                 Move(file.Contents.Partfields, root.Partfields, file);
                 Move(file.Contents.ProductGroups, root.ProductGroups, file);
+                Move(file.Contents.TaskControllerCapabilities, root.TaskControllerCapabilities, file);
                 Move(file.Contents.Tasks, root.Tasks, file);
                 Move(file.Contents.ValuePresentations, root.ValuePresentations, file);
                 Move(file.Contents.Workers, root.Workers, file);
@@ -335,6 +345,43 @@ public sealed partial class TaskDataSet
             }
 
             counts[code] = at + items.Count;
+        }
+    }
+
+    /// <summary>
+    /// Reports the external file references that are written with a name that is not an external file name
+    /// (ISOX5018), or that name a file an earlier reference names (ISOX5017), as loading reports them.
+    /// </summary>
+    private void ReportReferenceNames(
+        List<Diagnostic> diagnostics, string taskDataPath, Func<IsoExternalFileReference, bool> writesReference)
+    {
+        foreach (var reference in TaskData.ExternalFileReferences.Where(writesReference))
+        {
+            var name = reference.FileName;
+            if (name.Length == 0)
+            {
+                continue;
+            }
+
+            if (!ExternalFileNameLoaded.IsMatch(name))
+            {
+                diagnostics.Add(Diagnostic.Create(
+                    IsoXmlDiagnostics.InvalidExternalFileName,
+                    reference,
+                    ElementLocation.For(reference, taskDataPath),
+                    name));
+            }
+
+            // A file named for AFE or TCC is read, so its name can be invalid and referenced twice.
+            if (_placement.FileOfReference(reference) is { } file
+                && !ReferenceEquals(file.References[0], reference))
+            {
+                diagnostics.Add(Diagnostic.Create(
+                    IsoXmlDiagnostics.DuplicateExternalFileReference,
+                    reference,
+                    ElementLocation.For(reference, taskDataPath),
+                    name + ".XML"));
+            }
         }
     }
 

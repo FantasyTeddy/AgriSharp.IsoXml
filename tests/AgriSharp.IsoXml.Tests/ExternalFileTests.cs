@@ -550,14 +550,90 @@ public sealed class ExternalFileTests : IDisposable
         Assert.DoesNotContain("XFR", Text(target, "TASKDATA.XML"), StringComparison.Ordinal);
     }
 
+    private const string Capabilities =
+        """<TCC A="A00082001CE00014" B="X25*Topcon Precision Agriculture*X25" C="3" D="55" E="6" F="254" G="2"/>""";
+
+    [Fact]
+    public async Task A_file_named_for_task_controller_capabilities_is_read_and_can_be_removed()
+    {
+        // As a real export has it: the schema's names for external files have no TCC.
+        var store = new MemoryTaskDataStore();
+        store.SetFile("TASKDATA.XML", Encoding.UTF8.GetBytes(Root + """<XFR A="TCC00000" B="1"/></ISO11783_TaskData>"""));
+        store.SetFile("TCC00000.XML", Encoding.UTF8.GetBytes("<XFC>" + Capabilities + "</XFC>"));
+        var loaded = await TaskDataSet.LoadAsync(store, cancellationToken: Ct);
+        var set = loaded.TaskDataSet;
+
+        Assert.Equal(["ISOX5018"], loaded.Diagnostics.Select(d => d.Code));
+        Assert.Equal("X25*Topcon Precision Agriculture*X25", Assert.Single(set.TaskData.TaskControllerCapabilities).Designator);
+        Assert.Equal("TCC00000", set.GetExternalFile(set.TaskData.TaskControllerCapabilities[0]));
+        await Assert.ThrowsAsync<IsoXmlDiagnosticsException>(
+            () => set.SaveAsync(new MemoryTaskDataStore(), new SaveOptions { Strict = true }, Ct));
+
+        var merged = new MemoryTaskDataStore();
+        await set.SaveAsync(merged, new SaveOptions { ExternalFiles = ExternalFilesMode.Merge, Strict = true }, Ct);
+        Assert.Contains("<TCC ", Text(merged, "TASKDATA.XML"), StringComparison.Ordinal);
+
+        Assert.True(set.RemoveExternalFile("TCC00000"));
+        var target = new MemoryTaskDataStore();
+        var saved = await set.SaveAsync(target, new SaveOptions { Strict = true }, Ct);
+        Assert.Empty(saved.Diagnostics);
+        Assert.Contains("<TCC ", Text(target, "TASKDATA.XML"), StringComparison.Ordinal);
+        Assert.DoesNotContain("XFR", Text(target, "TASKDATA.XML"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_file_named_for_task_controller_capabilities_referenced_twice_is_reported_as_loading_does()
+    {
+        var store = new MemoryTaskDataStore();
+        store.SetFile("TASKDATA.XML", Encoding.UTF8.GetBytes(
+            Root + """<XFR A="TCC00000" B="1"/><XFR A="TCC00000" B="1"/></ISO11783_TaskData>"""));
+        store.SetFile("TCC00000.XML", Encoding.UTF8.GetBytes("<XFC>" + Capabilities + "</XFC>"));
+        var loaded = await TaskDataSet.LoadAsync(store, cancellationToken: Ct);
+        static string[] Codes(IsoXmlResult result) => result.Diagnostics.Select(d => d.Code).OrderBy(c => c, StringComparer.Ordinal).ToArray();
+
+        Assert.Equal(["ISOX5017", "ISOX5018", "ISOX5018"], Codes(loaded));
+        Assert.Equal(Codes(loaded), Codes(await loaded.TaskDataSet.ValidateAsync(cancellationToken: Ct)));
+        Assert.Equal(Codes(loaded), Codes(await loaded.TaskDataSet.SaveAsync(new MemoryTaskDataStore(), cancellationToken: Ct)));
+    }
+
+    [Fact]
+    public async Task A_file_named_for_attached_files_is_read()
+    {
+        var store = new MemoryTaskDataStore();
+        store.SetFile("TASKDATA.XML", Encoding.UTF8.GetBytes(Root + """<XFR A="AFE00000" B="1"/></ISO11783_TaskData>"""));
+        store.SetFile("AFE00000.XML", Encoding.UTF8.GetBytes("""<XFC><AFE A="ABC00001.BIN" B="2" C="" D="1"/></XFC>"""));
+        store.SetFile("ABC00001.BIN", [1]);
+        var loaded = await TaskDataSet.LoadAsync(store, cancellationToken: Ct);
+
+        Assert.Contains(loaded.Diagnostics, d => d.Code == "ISOX5018");
+        Assert.Equal("ABC00001.BIN", Assert.Single(loaded.TaskDataSet.TaskData.AttachedFiles).FileNameWithExtension);
+    }
+
+    [Fact]
+    public async Task Task_controller_capabilities_in_a_file_of_another_name_stay_unknown_and_cannot_be_moved_there()
+    {
+        var store = new MemoryTaskDataStore();
+        store.SetFile("TASKDATA.XML", Encoding.UTF8.GetBytes(Root + Capabilities + """<XFR A="TSK00001" B="1"/></ISO11783_TaskData>"""));
+        store.SetFile("TSK00001.XML", Encoding.UTF8.GetBytes("""<XFC><TSK A="TSK1" G="1"/>""" + Capabilities + "</XFC>"));
+        var loaded = await TaskDataSet.LoadAsync(store, cancellationToken: Ct);
+        var set = loaded.TaskDataSet;
+
+        Assert.Equal(["ISOX1004"], loaded.Diagnostics.Select(d => d.Code));
+        Assert.Single(set.TaskData.TaskControllerCapabilities);
+        Assert.Throws<ArgumentException>(() => set.MoveToExternalFile(set.TaskData.TaskControllerCapabilities[0], "TSK00001"));
+    }
+
     [Fact]
     public void An_external_file_can_hold_every_kind_of_the_root_its_schema_allows()
     {
         // The root, the external file root (XFC) and the file names an external file may have must list the same kinds;
         // a kind missing in XFC would stay unknown content when it is in an external file. The external file schemas
-        // allow every kind of the root except attached files and task controller capabilities.
+        // allow every kind of the root except attached files and task controller capabilities, which XFC also holds
+        // for the files real sets name for them.
         var root = ChildCodes(typeof(IsoTaskData)).Except(["AFE", "TCC", "XFR"]).OrderBy(c => c, StringComparer.Ordinal);
-        var external = ChildCodes(typeof(IsoExternalFileContents)).OrderBy(c => c, StringComparer.Ordinal);
+        var external = ChildCodes(typeof(IsoExternalFileContents)).Except(["AFE", "TCC"]).OrderBy(c => c, StringComparer.Ordinal);
+        Assert.Equal(ChildCodes(typeof(IsoTaskData)).Except(["XFR"]).OrderBy(c => c, StringComparer.Ordinal),
+            ChildCodes(typeof(IsoExternalFileContents)).OrderBy(c => c, StringComparer.Ordinal));
         var names = ((string)typeof(TaskDataSet).GetField("Codes", BindingFlags.NonPublic | BindingFlags.Static)!.GetRawConstantValue()!)
             .Split('|').OrderBy(c => c, StringComparer.Ordinal);
 

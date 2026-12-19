@@ -55,18 +55,34 @@ internal static class TaskDataXml
     /// <param name="input">The file.</param>
     /// <param name="filePath">Its path.</param>
     /// <param name="version">The version of the task data, whose rules apply to the file.</param>
-    public static (IsoExternalFileContents Root, IReadOnlyList<Diagnostic> Diagnostics) ParseExternal(TextReader input, string filePath, IsoVersion version) =>
-        ParseRoot(input, filePath, IsoExternalFileContents.XmlName, () => new IsoExternalFileContents(), version);
+    /// <param name="holdsTaskDataOnly">
+    /// Whether the file is named for an element only <c>TASKDATA.XML</c> may hold (<c>AFE</c> or <c>TCC</c> and five
+    /// digits); then both kinds are read as such, otherwise they are unknown elements.
+    /// </param>
+    public static (IsoExternalFileContents Root, IReadOnlyList<Diagnostic> Diagnostics) ParseExternal(
+        TextReader input, string filePath, IsoVersion version, bool holdsTaskDataOnly = false) =>
+        ParseRoot(
+            input,
+            filePath,
+            IsoExternalFileContents.XmlName,
+            () => new IsoExternalFileContents(),
+            version,
+            holdsTaskDataOnly);
 
     /// <summary>Parses a link list (<c>LINKLIST.XML</c>) without resolving references.</summary>
     public static (IsoLinkList Root, IReadOnlyList<Diagnostic> Diagnostics) ParseLinkList(TextReader input, string filePath) =>
         ParseRoot(input, filePath, IsoLinkList.XmlName, () => new IsoLinkList());
 
     private static (T Root, IReadOnlyList<Diagnostic> Diagnostics) ParseRoot<T>(
-        TextReader input, string? filePath, string rootName, Func<T> create, IsoVersion version = IsoVersion.V4)
+        TextReader input,
+        string? filePath,
+        string rootName,
+        Func<T> create,
+        IsoVersion version = IsoVersion.V4,
+        bool holdsTaskDataOnly = false)
         where T : IsoElement
     {
-        var context = new ReadContext(filePath, version);
+        var context = new ReadContext(filePath, version) { ReadsTaskDataOnlyElements = holdsTaskDataOnly };
         if (input.Peek() < 0)
         {
             // Empty, or only a byte order mark: an XML reader would say "root element is missing", without a position.
@@ -197,6 +213,13 @@ internal static class TaskDataXml
             }
 
             var child = element.CreateChildElement(reader.LocalName);
+            if (element is IsoExternalFileContents
+                && child is IsoAttachedFile or IsoTaskControllerCapabilities
+                && !context.ReadsTaskDataOnlyElements)
+            {
+                child = null;
+            }
+
             if (child is null)
             {
                 context.Report(IsoXmlDiagnostics.UnknownElement, reader.LocalName, element.ElementCode);

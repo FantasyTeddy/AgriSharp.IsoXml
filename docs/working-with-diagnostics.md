@@ -99,7 +99,8 @@ foreach (var d in result.Diagnostics.Where(d => d.Code is "ISOX1001" or "ISOX100
 ```
 
 These describe the set as it was loaded: a value set in code since is not missing any more. Validation and saving
-report a missing value again (ISOX1005), but not one that could not be read, as a save writes its text back as it was.
+report both again while they last: a missing value (ISOX1005), and one that could not be read (ISOX1001), whose text a
+save writes back as it was; a strict save refuses either.
 
 ## Results
 
@@ -170,15 +171,16 @@ areas (ISOX3004, ISOX3005). It reads every binary point file and the header of e
 (ISOX5019, ISOX5020, ISOX5032), but no grid cells or TimeLog records.
 
 Validation checks the set as it is now, so it repeats what loading reported about structure, references and files,
-except what only reading the source can find: values that cannot be read (ISOX1001; a save writes their text back as it
-was), preserved unknown content (ISOX1003, ISOX1004), the encoding (ISOX5001, ISOX5007), how the set's files were chosen
-(ISOX5002, ISOX5003, ISOX5005, ISOX5008) and problems with the names of external files (ISOX5017, ISOX5018). Their
-descriptors have `IsLoadOnly` set, and their entries in [the catalog](diagnostics.md) say so. For structure problems its
-locations name the same file, element path and ID, but no line or column, since the model holds no line numbers
-(`TASKDATA/TASKDATA.XML ISO11783_TaskData/CTR[1] [CTR2]` where loading said
-`TASKDATA/TASKDATA.XML(9,4) ISO11783_TaskData/CTR[1] [CTR2]`). To show one list, take the validation result and add
-the load-only diagnostics from loading, rather than all of them: if validation no longer reports a problem it checks,
-the problem was fixed, while a load-only diagnostic describes the source as it was read:
+except what only reading the source can find: preserved unknown content (ISOX1003, ISOX1004), the encoding (ISOX5001,
+ISOX5007) and how the set's files were chosen (ISOX5002, ISOX5003, ISOX5005, ISOX5008). Values that cannot be read
+(ISOX1001) and problems with the names of external files (ISOX5017, ISOX5018) are repeated: a save writes them back as
+they were read, and reports them as it does. Only the descriptors of what reading alone finds have `IsLoadOnly` set, and
+their entries in [the catalog](diagnostics.md) say so. For structure problems its locations name the same file, element
+path and ID, but no line or column, since the model holds no line numbers (`TASKDATA/TASKDATA.XML
+ISO11783_TaskData/CTR[1] [CTR2]` where loading said `TASKDATA/TASKDATA.XML(9,4) ISO11783_TaskData/CTR[1] [CTR2]`). To
+show one list, take the validation result and add the load-only diagnostics from loading, rather than all of them: if
+validation no longer reports a problem it checks, the problem was fixed, while a load-only diagnostic describes the
+source as it was read:
 
 ```csharp
 var loaded = await TaskDataSet.LoadAsync("TASKDATA.zip");
@@ -189,8 +191,8 @@ var all = validation.Diagnostics.Concat(loaded.Diagnostics.Where(d => d.Descript
 ```
 
 A load-only diagnostic no longer applies once its subject has changed: its element was removed, for example by a
-conversion (`diagnostic.Element is { } e && !set.Contains(e)`), the value that could not be read was set (ISOX1001),
-or the unknown content was removed (ISOX1003, ISOX1004).
+conversion (`diagnostic.Element is { } e && !set.Contains(e)`), or the unknown content was removed (ISOX1003,
+ISOX1004).
 
 By default, IDs and references count as they were read. With `ValidationOptions.Normalize`, they count in their
 canonical spelling, as a save with `SaveOptions.Normalize` writes them; then `CTR1` and `CTR01` are one ID used twice

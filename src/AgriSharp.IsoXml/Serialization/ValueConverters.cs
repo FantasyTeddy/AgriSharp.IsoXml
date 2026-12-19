@@ -400,6 +400,11 @@ internal static class ValueWriter
             return false;
         }
 
+        if (formatted is null && e.InvalidValueType(attribute) is { } type)
+        {
+            context.Report(e, IsoXmlDiagnostics.InvalidAttributeValue, text, e.AttributeName(attribute), type);
+        }
+
         writer.WriteAttributeString(attribute, text);
         return true;
     }

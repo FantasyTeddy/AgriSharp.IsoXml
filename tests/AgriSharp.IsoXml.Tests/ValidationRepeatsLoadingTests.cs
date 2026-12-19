@@ -6,6 +6,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using AgriSharp.IsoXml.Diagnostics;
+using AgriSharp.IsoXml.Model;
 using AgriSharp.IsoXml.Storage;
 
 namespace AgriSharp.IsoXml.Tests;
@@ -28,9 +29,9 @@ public sealed class ValidationRepeatsLoadingTests
     /// <summary>The codes loading reports that are not load-only, each with a set that gives it.</summary>
     public static TheoryData<string> Codes =>
     [
-        "ISOX1002", "ISOX1005", "ISOX1010", "ISOX1011", "ISOX1012", "ISOX1013",
+        "ISOX1001", "ISOX1002", "ISOX1005", "ISOX1010", "ISOX1011", "ISOX1012", "ISOX1013",
         "ISOX2001", "ISOX2002", "ISOX2003", "ISOX2005", "ISOX2006", "ISOX2007", "ISOX2008", "ISOX2009", "ISOX2010",
-        "ISOX5004", "ISOX5006", "ISOX5013", "ISOX5014", "ISOX5015", "ISOX5016", "ISOX5030",
+        "ISOX5004", "ISOX5006", "ISOX5013", "ISOX5014", "ISOX5015", "ISOX5016", "ISOX5017", "ISOX5018", "ISOX5030",
     ];
 
     [Theory]
@@ -48,6 +49,38 @@ public sealed class ValidationRepeatsLoadingTests
         Assert.Equal(expected, Of(validation.Diagnostics, code));
     }
 
+    [Fact]
+    public async Task A_strict_save_refuses_a_value_loading_could_not_read_until_it_is_set()
+    {
+        var store = new MemoryTaskDataStore();
+        store.SetFile("TASKDATA.XML", Utf8(Header + Customer + """<TSK A="TSK1" G="x"/>""" + End));
+        var set = (await TaskDataSet.LoadAsync(store, cancellationToken: Ct)).TaskDataSet;
+
+        var refused = await Assert.ThrowsAsync<IsoXmlDiagnosticsException>(
+            () => set.SaveAsync(new MemoryTaskDataStore(), new SaveOptions { Strict = true }, Ct));
+        Assert.Contains(refused.Diagnostics, d => d.Descriptor == IsoXmlDiagnostics.InvalidAttributeValue);
+
+        set.TaskData.Tasks[0].Status = IsoTaskStatus.Planned;
+        var saved = await set.SaveAsync(new MemoryTaskDataStore(), new SaveOptions { Strict = true }, Ct);
+        Assert.DoesNotContain(saved.Diagnostics, d => d.Descriptor == IsoXmlDiagnostics.InvalidAttributeValue);
+    }
+
+    [Fact]
+    public async Task A_strict_save_refuses_an_invalid_external_file_name_but_a_single_xml_file_writes_no_reference()
+    {
+        var store = new MemoryTaskDataStore();
+        store.SetFile("TASKDATA.XML", Utf8(Header + Customer + """<XFR A="CUSTOMERS" B="1"/>""" + End));
+        var set = (await TaskDataSet.LoadAsync(store, cancellationToken: Ct)).TaskDataSet;
+
+        var refused = await Assert.ThrowsAsync<IsoXmlDiagnosticsException>(
+            () => set.SaveAsync(new MemoryTaskDataStore(), new SaveOptions { Strict = true }, Ct));
+        Assert.Contains(refused.Diagnostics, d => d.Descriptor == IsoXmlDiagnostics.InvalidExternalFileName);
+
+        using var xml = new MemoryStream();
+        var single = await set.SaveXmlAsync(xml, cancellationToken: Ct);
+        Assert.DoesNotContain(single.Diagnostics, d => d.Descriptor == IsoXmlDiagnostics.InvalidExternalFileName);
+    }
+
     private static async Task<LoadResult> LoadWith(string code)
     {
         var store = new MemoryTaskDataStore();
@@ -57,6 +90,16 @@ public sealed class ValidationRepeatsLoadingTests
             + """<DET A="DET1" B="1" C="1" D="Sprayer" E="0" F="0"><DOR A="10"/></DET>""" + content + "</DVC>";
         switch (code)
         {
+            case "ISOX1001":
+                TaskData(Customer + """<TSK A="TSK1" G="x"/>""");
+                break;
+            case "ISOX5017":
+                TaskData("""<XFR A="CTR00001" B="1"/><XFR A="CTR00001" B="1"/>""");
+                store.SetFile("CTR00001.XML", Utf8("<XFC>" + Customer + "</XFC>"));
+                break;
+            case "ISOX5018":
+                TaskData(Customer + """<XFR A="CUSTOMERS" B="1"/>""");
+                break;
             case "ISOX1002":
                 // Spelled differently from the canonical 9: validation names it as it is kept and written.
                 TaskData("""<TSK A="TSK1" G="09"/>""");

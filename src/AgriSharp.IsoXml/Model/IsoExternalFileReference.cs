@@ -23,10 +23,22 @@ internal sealed partial class IsoExternalFileReference : IsoElement
 /// The root element of an external file (<c>XFC</c>). Its elements are moved into <see cref="IsoTaskData"/> when the
 /// set is loaded; it keeps their order and the unknown elements of the file for writing it again.
 /// </summary>
+/// <remarks>
+/// It also holds the two elements <c>TASKDATA.XML</c> can hold and an external file cannot (<c>AFE</c>, <c>TCC</c>),
+/// both of them in a file named <c>AFE</c> or <c>TCC</c> and five digits; in any other file they stay unknown
+/// elements.
+/// </remarks>
 [IsoElement(XmlName)]
 internal sealed partial class IsoExternalFileContents : IsoElement
 {
     internal const string XmlName = "XFC";
+
+    /// <summary>
+    /// The attached files (<c>AFE</c>), read only from a file named <c>AFE</c> or <c>TCC</c> and five digits, which
+    /// the schema does not allow; real sets hold such files.
+    /// </summary>
+    [IsoChild]
+    internal partial IsoList<IsoAttachedFile> AttachedFiles { get; }
 
     /// <summary>The base stations (<c>BSN</c>).</summary>
     [IsoChild]
@@ -79,6 +91,13 @@ internal sealed partial class IsoExternalFileContents : IsoElement
     /// <summary>The product groups (<c>PGP</c>).</summary>
     [IsoChild]
     internal partial IsoList<IsoProductGroup> ProductGroups { get; }
+
+    /// <summary>
+    /// The task controller capabilities (<c>TCC</c>), read only from a file named <c>AFE</c> or <c>TCC</c> and five
+    /// digits, which the schema does not allow; real exports hold such files.
+    /// </summary>
+    [IsoChild]
+    internal partial IsoList<IsoTaskControllerCapabilities> TaskControllerCapabilities { get; }
 
     /// <summary>The tasks (<c>TSK</c>).</summary>
     [IsoChild]

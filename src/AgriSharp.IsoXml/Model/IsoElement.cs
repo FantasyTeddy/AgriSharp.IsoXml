@@ -42,6 +42,10 @@ public abstract class IsoElement
     // property is set, so an entry always describes the value as it was read. Allocated only when needed.
     private Dictionary<string, string>? _rawValues;
 
+    // Of the raw values, those that are not a valid value of their attribute, with the type expected, as reading
+    // described it; writing reports them again. Removed with the raw value.
+    private Dictionary<string, string>? _invalidTypes;
+
     // Attributes the model does not define (proprietary content, namespace declarations).
     private List<UnknownAttribute>? _unknownAttributes;
 
@@ -356,13 +360,35 @@ public abstract class IsoElement
     internal void ClearRawValue(string attribute)
     {
         _rawValues?.Remove(attribute);
+        _invalidTypes?.Remove(attribute);
     }
+
+    /// <summary>Keeps the text of a value that is not valid for its attribute, and the type it should have.</summary>
+    internal void SetInvalidValue(string attribute, string raw, string typeName)
+    {
+        SetRawValue(attribute, raw);
+        (_invalidTypes ??= new Dictionary<string, string>(StringComparer.Ordinal))[attribute] = typeName;
+    }
+
+    /// <summary>
+    /// The type expected for an attribute whose kept text is not a valid value, or <see langword="null"/> if its text
+    /// is valid or none is kept.
+    /// </summary>
+    internal string? InvalidValueType(string attribute) =>
+        _invalidTypes is not null && _invalidTypes.TryGetValue(attribute, out var type) ? type : null;
 
     /// <summary>Returns a function that puts the raw values back as they are now, e.g. to undo a change of the model.</summary>
     internal Action RememberRawValues()
     {
         var saved = _rawValues is null ? null : new Dictionary<string, string>(_rawValues, StringComparer.Ordinal);
-        return () => _rawValues = saved is null ? null : new Dictionary<string, string>(saved, StringComparer.Ordinal);
+        var invalid = _invalidTypes is null
+            ? null
+            : new Dictionary<string, string>(_invalidTypes, StringComparer.Ordinal);
+        return () =>
+        {
+            _rawValues = saved is null ? null : new Dictionary<string, string>(saved, StringComparer.Ordinal);
+            _invalidTypes = invalid is null ? null : new Dictionary<string, string>(invalid, StringComparer.Ordinal);
+        };
     }
 
     internal IReadOnlyList<UnknownAttribute> UnknownAttributes => (IReadOnlyList<UnknownAttribute>?)_unknownAttributes ?? Array.Empty<UnknownAttribute>();
@@ -395,6 +421,11 @@ public abstract class IsoElement
         if (_rawValues is not null)
         {
             clone._rawValues = new Dictionary<string, string>(_rawValues, StringComparer.Ordinal);
+        }
+
+        if (_invalidTypes is not null)
+        {
+            clone._invalidTypes = new Dictionary<string, string>(_invalidTypes, StringComparer.Ordinal);
         }
 
         if (_unknownAttributes is not null)

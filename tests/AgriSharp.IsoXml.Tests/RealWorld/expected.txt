@@ -5,8 +5,10 @@
 
 [isoxml-dotnet/ExternalFiles/AFE.zip]
 load ISOX1001 Invalid attribute value x7  # LINKLIST.XML links GRD and TLG names, which the pattern of LNK.A does not list; kept as written
+save ISOX1001 Invalid attribute value x7  # kept as read, so saving reports it again
 load ISOX2007 Unresolved object ID x13  # DPD.F names value presentation 65534, which device DVC-3 does not have (65534 lies within the schema's range of object IDs, 1 to 65534)
 load ISOX5018 Invalid external file name  # XFR names AFE00000; no agreed schema copy allows AFE external files
+save ISOX5018 Invalid external file name  # the reference is written as it is, so saving reports it again
 save ISOX2007 Unresolved object ID x13  # saved as it is
 timelog ISOX5022 TimeLog records with the same time x3  # records repeat a time, as real recordings do
 
@@ -75,12 +77,14 @@ load refused IsoXmlFormatException  # deliberately broken: not a zip file
 
 [isoxml-dotnet/LoadFromStream/MultiSubFolder.zip]
 load ISOX1001 Invalid attribute value  # DVC.G holds an FF byte after the first, which the schema's pattern forbids
+save ISOX1001 Invalid attribute value  # kept as read, so saving reports it again
 load ISOX2001 Unresolved reference  # PAN.A references PAN1, an ID of the wrong type; the file has no such product
 save ISOX2001 Unresolved reference  # still unresolved when saving
 timelog ISOX5022 TimeLog records with the same time  # records repeat a time, as real recordings do
 
 [isoxml-dotnet/LoadFromStream/MultiSubFolderAndMac.zip]
 load ISOX1001 Invalid attribute value  # DVC.G holds an FF byte after the first, which the schema's pattern forbids
+save ISOX1001 Invalid attribute value  # kept as read, so saving reports it again
 load ISOX2001 Unresolved reference  # PAN.A references PAN1, an ID of the wrong type; the file has no such product
 save ISOX2001 Unresolved reference  # still unresolved when saving
 timelog ISOX5022 TimeLog records with the same time  # records repeat a time, as real recordings do
@@ -102,6 +106,7 @@ roundtrip changed TASKDATA.XML: /ISO11783_TaskData/TSK[1]/GRD[1]/@H value  # the
 
 [isoxml-dotnet/LoadFromStream/SingleDPD.zip]
 load ISOX1001 Invalid attribute value  # DVC.G holds an FF byte after the first, which the schema's pattern forbids
+save ISOX1001 Invalid attribute value  # kept as read, so saving reports it again
 load ISOX2001 Unresolved reference  # PAN.A references PDT-2147483648; the file has no such product
 save ISOX2001 Unresolved reference  # still unresolved when saving
 timelog ISOX5022 TimeLog records with the same time  # records repeat a time, as real recordings do
@@ -205,6 +210,7 @@ timelog ISOX5025 TimeLog value index not in the header  # deliberately damaged r
 
 [isoxml-go/synthetic-version4-elements]
 load ISOX1001 Invalid attribute value x2  # CAT.C and CAT.D start with FF, which the schema's pattern forbids; kept as written
+save ISOX1001 Invalid attribute value x2  # kept as read, so saving reports it again
 
 [isoxml-py/v3/empty]
 
@@ -228,6 +234,7 @@ load ISOX1003 Unknown attribute x11  # vendor attributes; kept
 load ISOX1004 Unknown element x2  # vendor elements; kept
 load ISOX2007 Unresolved object ID x11  # DPD.F names value presentation 65534, which device DVC-3 does not have (65534 lies within the schema's range of object IDs, 1 to 65534)
 load ISOX5018 Invalid external file name  # XFR names TCC00000; the schema's name pattern has no TCC (real Deutz-Fahr export)
+save ISOX5018 Invalid external file name  # the reference is written as it is, so saving reports it again
 save ISOX1005 Missing required attribute  # the LGP still has no LinkGroupId
 save ISOX2007 Unresolved object ID x11  # saved as it is
 
