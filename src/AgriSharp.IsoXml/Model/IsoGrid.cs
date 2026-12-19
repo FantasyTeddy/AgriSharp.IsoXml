@@ -1,3 +1,6 @@
+using System;
+using AgriSharp.IsoXml.Geometry;
+using AgriSharp.IsoXml.Internal;
 using AgriSharp.IsoXml.Serialization;
 
 namespace AgriSharp.IsoXml.Model;
@@ -62,6 +65,174 @@ public sealed partial class IsoGrid : IsoElement, IStatesFileLength
     /// </summary>
     [IsoAttr("J", Min = 0, Max = 254)]
     public partial byte? TreatmentZoneCode { get; set; }
+
+    /// <summary>
+    /// Lays the grid over <paramref name="bounds"/> with square cells of <paramref name="cellSize"/> metres: sets the
+    /// south-west corner, the cell size in degrees and the number of rows and columns. The grid starts at the box's
+    /// south-west corner and has as many rows and columns as it takes to cover the box, so that it reaches past its
+    /// northern and eastern edge by less than a cell; e.g.
+    /// <c>grid.SetLayout((await set.ReadRegionAsync(partfield)).GetBounds().Value, 10)</c>.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// A cell's size in metres holds at the box's middle latitude (<see cref="GeoMeasure.MetresPerDegreeNorth"/>,
+    /// <see cref="GeoMeasure.MetresPerDegreeEast"/>); the grid stores it in degrees, so its cells are a little
+    /// narrower towards the pole and wider towards the equator. The corner is rounded down to the 9 decimals the grid
+    /// is saved with, so that the saved grid still covers the box, as <see cref="Grids.GridCells.TryGetCell"/> finds
+    /// cells. The standard does not say how to lay out a grid; this layout is the library's.
+    /// </para>
+    /// <para>
+    /// Only the layout changes; the type, the treatment zone code and the file name stay. Set the layout before
+    /// creating the cells: cells read or created before no longer fit the grid.
+    /// </para>
+    /// </remarks>
+    /// <param name="bounds">The box to cover, e.g. a field's from <see cref="GeoRegion.GetBounds"/>.</param>
+    /// <param name="cellSize">The width and height of a cell in metres.</param>
+    /// <exception cref="ArgumentException">
+    /// <paramref name="bounds"/> is not a box on the earth with its southern edge not north of its northern edge and
+    /// its western edge not east of its eastern edge (a box across the 180th meridian is not supported).
+    /// </exception>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// <paramref name="cellSize"/> is not positive and finite, a cell would be larger than the grid's 1 degree, or
+    /// the box would need more rows or columns than a grid can have.
+    /// </exception>
+    public void SetLayout(GeoBounds bounds, double cellSize)
+    {
+        if (!(cellSize > 0) || double.IsInfinity(cellSize))
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(cellSize), cellSize, "A cell size is a positive number of metres.");
+        }
+
+        var (south, west) = CheckedCorner(bounds);
+        var middle = (bounds.South + bounds.North) / 2;
+        var north = cellSize / GeoMeasure.MetresPerDegreeNorth(middle);
+        var east = cellSize / GeoMeasure.MetresPerDegreeEast(middle);
+        if (!(north <= 1 && east <= 1))
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(cellSize), cellSize, "A grid's cell is at most 1 degree in size.");
+        }
+
+        if (CellsToCover(south, bounds.North, north) is not { } rows
+            || CellsToCover(west, bounds.East, east) is not { } columns)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(cellSize), cellSize, "The box needs more rows or columns than a grid can have.");
+        }
+
+        ApplyLayout(south, west, north, east, rows, columns);
+    }
+
+    /// <summary>
+    /// Lays the grid over <paramref name="bounds"/> in <paramref name="rows"/> rows and <paramref name="columns"/>
+    /// columns of equal size: sets the south-west corner, the cell size in degrees and the number of rows and columns.
+    /// The grid starts at the box's south-west corner and ends at its north-east corner.
+    /// </summary>
+    /// <remarks>
+    /// The corner is rounded down to the 9 decimals the grid is saved with, and the cells are sized from there, so
+    /// that the saved grid still covers the box, as <see cref="Grids.GridCells.TryGetCell"/> finds cells. The
+    /// standard does not say how to lay out a grid; this layout is the library's. Only the layout changes; the type,
+    /// the treatment zone code and the file name stay. Set the layout before creating the cells: cells read or created
+    /// before no longer fit the grid.
+    /// </remarks>
+    /// <param name="bounds">The box to cover, e.g. a field's from <see cref="GeoRegion.GetBounds"/>.</param>
+    /// <param name="rows">The number of rows, at least 1.</param>
+    /// <param name="columns">The number of columns, at least 1.</param>
+    /// <exception cref="ArgumentException">
+    /// <paramref name="bounds"/> is not a box on the earth with its southern edge south of its northern edge and its
+    /// western edge west of its eastern edge (a box across the 180th meridian is not supported).
+    /// </exception>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// <paramref name="rows"/> or <paramref name="columns"/> is less than 1, or a cell would be larger than the
+    /// grid's 1 degree.
+    /// </exception>
+    public void SetLayout(GeoBounds bounds, int rows, int columns)
+    {
+        if (rows < 1)
+        {
+            throw new ArgumentOutOfRangeException(nameof(rows), rows, "A grid has at least one row.");
+        }
+
+        if (columns < 1)
+        {
+            throw new ArgumentOutOfRangeException(nameof(columns), columns, "A grid has at least one column.");
+        }
+
+        var (south, west) = CheckedCorner(bounds);
+        if (!(bounds.North > bounds.South && bounds.East > bounds.West))
+        {
+            throw new ArgumentException(
+                "To divide a box into rows and columns, it needs a height and a width.", nameof(bounds));
+        }
+
+        var north = SizeToReach(south, bounds.North, rows);
+        var east = SizeToReach(west, bounds.East, columns);
+        if (!(north <= 1 && east <= 1))
+        {
+            throw new ArgumentOutOfRangeException(
+                north > 1 ? nameof(rows) : nameof(columns), "A grid's cell is at most 1 degree in size.");
+        }
+
+        ApplyLayout(south, west, north, east, (uint)rows, (uint)columns);
+    }
+
+    // The box's south-west corner, rounded down to the 9 decimals the grid is saved with.
+    private static (double South, double West) CheckedCorner(GeoBounds bounds)
+    {
+        if (!(bounds.South >= -90 && bounds.South <= bounds.North && bounds.North <= 90
+            && bounds.West >= -180 && bounds.West <= bounds.East && bounds.East <= 180))
+        {
+            throw new ArgumentException(
+                "The bounds are not a box on the earth from south to north and from west to east.", nameof(bounds));
+        }
+
+        return (Floor9(bounds.South), Floor9(bounds.West));
+
+        // Down from the value's 15 digits, and once more if those rounded it up past a ninth decimal.
+        static double Floor9(double value)
+        {
+            var floor = Math.Floor(DecimalOf.Double(value) * 1_000_000_000m) / 1_000_000_000m;
+            return (double)floor > value ? (double)(floor - 0.000_000_001m) : (double)floor;
+        }
+    }
+
+    // The cells from start it takes to reach end, at least 1, or null if more than a grid can have. A cell less is
+    // taken only if its last edge, as the grid's cells compute it, still reaches end.
+    private static uint? CellsToCover(double start, double end, double cell)
+    {
+        var cells = Math.Max(1, Math.Ceiling((end - start) / cell));
+        if (cells > 1 && start + ((cells - 1) * cell) >= end)
+        {
+            cells--;
+        }
+
+        return cells <= uint.MaxValue ? (uint)cells : null;
+    }
+
+    // The size of count equal cells from start to end, made a little larger if rounding leaves their last edge short.
+    private static double SizeToReach(double start, double end, int count)
+    {
+        var size = (end - start) / count;
+        while (start + (count * size) < end)
+        {
+            size = NextUp(size);
+        }
+
+        return size;
+
+        static double NextUp(double value) => BitConverter.Int64BitsToDouble(BitConverter.DoubleToInt64Bits(value) + 1);
+    }
+
+    private void ApplyLayout(double south, double west, double north, double east, uint rows, uint columns)
+    {
+        MinimumNorthPosition = south;
+        MinimumEastPosition = west;
+        CellNorthSize = north;
+        CellEastSize = east;
+        MaximumRow = rows;
+        MaximumColumn = columns;
+    }
 }
 
 /// <summary>What the cells of a grid hold (GRD.I <c>GridType</c>).</summary>

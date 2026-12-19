@@ -72,7 +72,7 @@ for (var row = 0; row < cells.Rows; row++)
 {
     for (var column = 0; column < cells.Columns; column++)
     {
-        GridCellBounds bounds = cells.GetBounds(row, column);   // South, West, North, East in degrees
+        GeoBounds bounds = cells.GetBounds(row, column);   // South, West, North, East in degrees
         foreach (GridValue value in cells.GetValues(row, column))
         {
             Console.WriteLine($"{bounds.South} {bounds.West}: DDI {value.Variable.Ddi} = {value.Value}");
@@ -185,6 +185,34 @@ does not map them to colours.
 Create empty cells for a task, fill them, and store them with `SetGridCells`. Nothing changes in the set until then.
 `SetGridCells` sets the file content and the grid's stated file length. A grid that is not yet part of the task is
 added to it, with the next free file name `GRDnnnnn` if it has none. The change reaches storage with the next save.
+
+### Laying out a grid
+
+`SetLayout` sets the six layout attributes from a box to cover, a `GeoBounds` of south, west, north and east in
+degrees. A field's box comes from its region (`GeoRegion.GetBounds`, the box of its outer rings), or the app gives its
+own, e.g. from a shape drawn by the user. There are two ways to fill the box:
+
+```csharp
+var bounds = (await set.ReadRegionAsync(partfield)).GetBounds()
+    ?? throw new InvalidOperationException("The field has no boundary.");
+
+grid.SetLayout(bounds, 10);      // cells of 10 m × 10 m, as many as it takes to cover the box
+grid.SetLayout(bounds, 40, 60);  // 40 rows and 60 columns of equal size, ending exactly at the box
+```
+
+With a cell size in metres, the cells have that size at the box's middle latitude (see
+[Metres and degrees](geometry.md#metres-and-degrees)). The grid starts at the box's south-west corner and reaches past
+its northern and eastern edge by less than a cell, so that the cells have the size asked for, e.g. to match a machine's
+working width. With rows and columns, the box is divided evenly: the grid ends exactly at the box, and the cells have
+the size that gives. Either way the corner is rounded down to the 9 decimals the grid is saved with, so that the saved
+grid still covers the box. The standard does not say how to lay out a grid; both layouts are the library's.
+
+A grid is a rectangle, so cells lie outside the field wherever its outline does not fill the box; the app decides what
+they hold, e.g. a rate of 0. `SetLayout` changes only the layout: set it before creating the cells. It throws
+`ArgumentException` for a box that is not one on the earth or, divided into rows and columns, has no height or width,
+and `ArgumentOutOfRangeException` for a cell larger than the grid's 1 degree, or more rows or columns than a grid can
+have. A box across the 180th meridian is not supported: that of such a field spans the other way round the earth (see
+[Metres and degrees](geometry.md#metres-and-degrees)).
 
 ### Type 2: a value per cell
 

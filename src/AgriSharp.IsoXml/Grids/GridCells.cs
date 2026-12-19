@@ -93,11 +93,11 @@ public abstract class GridCells
     /// north and <paramref name="column"/> cell widths east, one cell in size.
     /// </summary>
     /// <exception cref="ArgumentOutOfRangeException">The cell is outside the grid.</exception>
-    public GridCellBounds GetBounds(int row, int column)
+    public GeoBounds GetBounds(int row, int column)
     {
         _ = IndexOf(row, column);
         // Each edge is computed as the start of a row or column, so that neighbouring cells share it exactly.
-        return new GridCellBounds(
+        return new GeoBounds(
             Start(Grid.MinimumNorthPosition, Grid.CellNorthSize, row),
             Start(Grid.MinimumEastPosition, Grid.CellEastSize, column),
             Start(Grid.MinimumNorthPosition, Grid.CellNorthSize, row + 1),
@@ -371,13 +371,6 @@ public sealed class ValueGridCells : GridCells
 /// <param name="Variable">The variable: its DDI, product and value presentation.</param>
 /// <param name="Value">The raw value.</param>
 public readonly record struct GridValue(IsoProcessDataVariable Variable, int Value);
-
-/// <summary>The area of a grid cell, in degrees (WGS84, as the grid states its position).</summary>
-/// <param name="South">The southern edge (latitude).</param>
-/// <param name="West">The western edge (longitude).</param>
-/// <param name="North">The northern edge (latitude).</param>
-/// <param name="East">The eastern edge (longitude).</param>
-public readonly record struct GridCellBounds(double South, double West, double North, double East);
 
 /// <summary>What the cells of a grid hold and how large they are, taken from the grid and its task.</summary>
 internal sealed record GridLayout(

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using AgriSharp.IsoXml.Diagnostics;
 using AgriSharp.IsoXml.Model;
@@ -39,4 +40,32 @@ public sealed class GeoRegion
     /// fewer than three different positions (<see cref="IsoXmlDiagnostics.RingTooFewPositions"/>).
     /// </summary>
     public IReadOnlyList<Diagnostic> Diagnostics { get; }
+
+    /// <summary>
+    /// Returns the box around the outer rings: their southernmost, westernmost, northernmost and easternmost positions;
+    /// e.g. the area to lay a grid over (<see cref="Model.IsoGrid.SetLayout(GeoBounds, double)"/>). Holes are not
+    /// counted: they belong inside the outer rings.
+    /// </summary>
+    /// <remarks>
+    /// The box runs from the smallest to the largest longitude, so that of a region across the 180th meridian spans the
+    /// other way round the earth.
+    /// </remarks>
+    /// <returns>The box, or <see langword="null"/> if the region has no outer ring with a position.</returns>
+    public GeoBounds? GetBounds()
+    {
+        double south = double.PositiveInfinity, west = double.PositiveInfinity;
+        double north = double.NegativeInfinity, east = double.NegativeInfinity;
+        foreach (var ring in Exteriors)
+        {
+            foreach (var point in ring)
+            {
+                south = Math.Min(south, point.Latitude);
+                north = Math.Max(north, point.Latitude);
+                west = Math.Min(west, point.Longitude);
+                east = Math.Max(east, point.Longitude);
+            }
+        }
+
+        return south <= north ? new GeoBounds(south, west, north, east) : null;
+    }
 }

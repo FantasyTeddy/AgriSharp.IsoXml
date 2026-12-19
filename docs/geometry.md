@@ -44,6 +44,11 @@ var eastSize = 10 / GeoMeasure.MetresPerDegreeEast(latitude);     // about 0.000
 A degree east shortens towards the poles: at 50° by about 0.2 % for every 10 km north. Use the latitude of the middle
 of what is measured, e.g. of a grid's or a field's area.
 
+A region's `GetBounds` gives the box around its outer rings as a `GeoBounds` (south, west, north and east in degrees),
+or `null` if it has none, e.g. to lay a grid over a field (see [Laying out a grid](grids.md#laying-out-a-grid)). The
+box runs from the smallest to the largest longitude, so that of a field across the 180th meridian spans the other way
+round the earth.
+
 ## Rings and holes
 
 A region gives its outer rings and its holes as two lists, because a hole is not always written in the polygon of

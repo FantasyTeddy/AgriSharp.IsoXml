@@ -12,3 +12,44 @@ AgriSharp.IsoXml.Model.IsoDeviceValuePresentation.GetRawValue(double displayValu
 AgriSharp.IsoXml.Model.IsoValuePresentation.GetRawValue(double displayValue) -> int?
 static AgriSharp.IsoXml.Geometry.GeoMeasure.MetresPerDegreeEast(double latitude) -> double
 static AgriSharp.IsoXml.Geometry.GeoMeasure.MetresPerDegreeNorth(double latitude) -> double
+*REMOVED*AgriSharp.IsoXml.Grids.GridCellBounds
+*REMOVED*AgriSharp.IsoXml.Grids.GridCellBounds.Deconstruct(out double South, out double West, out double North, out double East) -> void
+*REMOVED*AgriSharp.IsoXml.Grids.GridCellBounds.East.get -> double
+*REMOVED*AgriSharp.IsoXml.Grids.GridCellBounds.East.init -> void
+*REMOVED*AgriSharp.IsoXml.Grids.GridCellBounds.Equals(AgriSharp.IsoXml.Grids.GridCellBounds other) -> bool
+*REMOVED*override AgriSharp.IsoXml.Grids.GridCellBounds.GetHashCode() -> int
+*REMOVED*AgriSharp.IsoXml.Grids.GridCellBounds.GridCellBounds() -> void
+*REMOVED*AgriSharp.IsoXml.Grids.GridCellBounds.GridCellBounds(double South, double West, double North, double East) -> void
+*REMOVED*AgriSharp.IsoXml.Grids.GridCellBounds.North.get -> double
+*REMOVED*AgriSharp.IsoXml.Grids.GridCellBounds.North.init -> void
+*REMOVED*AgriSharp.IsoXml.Grids.GridCellBounds.South.get -> double
+*REMOVED*AgriSharp.IsoXml.Grids.GridCellBounds.South.init -> void
+*REMOVED*AgriSharp.IsoXml.Grids.GridCellBounds.West.get -> double
+*REMOVED*AgriSharp.IsoXml.Grids.GridCellBounds.West.init -> void
+*REMOVED*static AgriSharp.IsoXml.Grids.GridCellBounds.operator !=(AgriSharp.IsoXml.Grids.GridCellBounds left, AgriSharp.IsoXml.Grids.GridCellBounds right) -> bool
+*REMOVED*static AgriSharp.IsoXml.Grids.GridCellBounds.operator ==(AgriSharp.IsoXml.Grids.GridCellBounds left, AgriSharp.IsoXml.Grids.GridCellBounds right) -> bool
+*REMOVED*AgriSharp.IsoXml.Grids.GridCells.GetBounds(int row, int column) -> AgriSharp.IsoXml.Grids.GridCellBounds
+*REMOVED*~override AgriSharp.IsoXml.Grids.GridCellBounds.Equals(object obj) -> bool
+*REMOVED*~override AgriSharp.IsoXml.Grids.GridCellBounds.ToString() -> string
+AgriSharp.IsoXml.Geometry.GeoBounds
+AgriSharp.IsoXml.Geometry.GeoBounds.Deconstruct(out double South, out double West, out double North, out double East) -> void
+AgriSharp.IsoXml.Geometry.GeoBounds.East.get -> double
+AgriSharp.IsoXml.Geometry.GeoBounds.East.init -> void
+AgriSharp.IsoXml.Geometry.GeoBounds.Equals(AgriSharp.IsoXml.Geometry.GeoBounds other) -> bool
+override AgriSharp.IsoXml.Geometry.GeoBounds.GetHashCode() -> int
+AgriSharp.IsoXml.Geometry.GeoBounds.GeoBounds() -> void
+AgriSharp.IsoXml.Geometry.GeoBounds.GeoBounds(double South, double West, double North, double East) -> void
+AgriSharp.IsoXml.Geometry.GeoBounds.North.get -> double
+AgriSharp.IsoXml.Geometry.GeoBounds.North.init -> void
+AgriSharp.IsoXml.Geometry.GeoBounds.South.get -> double
+AgriSharp.IsoXml.Geometry.GeoBounds.South.init -> void
+AgriSharp.IsoXml.Geometry.GeoBounds.West.get -> double
+AgriSharp.IsoXml.Geometry.GeoBounds.West.init -> void
+static AgriSharp.IsoXml.Geometry.GeoBounds.operator !=(AgriSharp.IsoXml.Geometry.GeoBounds left, AgriSharp.IsoXml.Geometry.GeoBounds right) -> bool
+static AgriSharp.IsoXml.Geometry.GeoBounds.operator ==(AgriSharp.IsoXml.Geometry.GeoBounds left, AgriSharp.IsoXml.Geometry.GeoBounds right) -> bool
+AgriSharp.IsoXml.Grids.GridCells.GetBounds(int row, int column) -> AgriSharp.IsoXml.Geometry.GeoBounds
+~override AgriSharp.IsoXml.Geometry.GeoBounds.Equals(object obj) -> bool
+~override AgriSharp.IsoXml.Geometry.GeoBounds.ToString() -> string
+AgriSharp.IsoXml.Geometry.GeoRegion.GetBounds() -> AgriSharp.IsoXml.Geometry.GeoBounds?
+AgriSharp.IsoXml.Model.IsoGrid.SetLayout(AgriSharp.IsoXml.Geometry.GeoBounds bounds, double cellSize) -> void
+AgriSharp.IsoXml.Model.IsoGrid.SetLayout(AgriSharp.IsoXml.Geometry.GeoBounds bounds, int rows, int columns) -> void
