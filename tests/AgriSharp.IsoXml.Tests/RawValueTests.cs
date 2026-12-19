@@ -103,4 +103,14 @@ public class RawValueTests
 
     // Through the interface, as code that takes either presentation calls it.
     private static int? RawOf(IIsoValuePresentation presentation, double value) => presentation.GetRawValue(value);
+
+    [Theory]
+    [InlineData(1e-29, 1.5e-29, 2)]
+    [InlineData(1e-29, 2.4e-29, 2)]
+    [InlineData(1e30, 1.5e30, 2)]
+    [InlineData(1e30, -2.5e30, -3)]
+    public void A_resolution_beyond_decimal_still_rounds(double resolution, double value, int expected)
+    {
+        Assert.Equal(expected, new DdiEntry(new IsoDdi(1), "Rate") { Resolution = resolution }.GetRawValue(value));
+    }
 }
