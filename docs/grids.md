@@ -133,12 +133,15 @@ more than 15.
 
 Like any required attribute of an element built in code, a value presentation's offset and scale count as missing
 until they are set, although `Offset` reads 0. `GetDisplayValue` returns `null` until then, and saving reports each
-required attribute that is missing (ISOX1005), the number of decimals too. Set the offset to 0 for none:
+required attribute that is missing (ISOX1005), the number of decimals too. Set the offset to 0 for none.
+
+For DDI 1, a setpoint volume per area application rate in mm³/m² with a resolution of 0.01 (ISO 11783-11 data
+dictionary), one raw unit is 0.0001 l/ha:
 
 ```csharp
 var presentation = new IsoValuePresentation
 {
-    Id = new IsoId("VPN", 1), Offset = 0, Scale = 0.01, NumberOfDecimals = 2, UnitDesignator = "l/ha",
+    Id = new IsoId("VPN", 1), Offset = 0, Scale = 0.0001, NumberOfDecimals = 0, UnitDesignator = "l/ha",
 };
 ```
 
@@ -149,12 +152,12 @@ of decimals (see [DDI data dictionary](ddi-dictionary.md)).
 
 ### Entering a value
 
-`GetRawValue` goes the other way: from a value as presented, such as a rate a user typed or one computed for a cell,
-to the raw value a variable or cell holds. It divides by `Scale`, subtracts `Offset` and rounds to the nearest whole
-number, an exact half of the raw value away from zero (with no offset, 150.5 gives 151). The value and the scale count
-as written, to 15 significant digits, so 1.005 with a scale of 0.01 is the half 100.5 and gives 101. ISO 11783-10
-states only the presenting direction, for the device's value presentation; this direction and its rounding are the
-library's. It returns `null` if the presentation has no usable offset or scale, or the raw value does not fit the 32
+`GetRawValue` goes the other way: from a value as presented, such as a rate a user typed or one computed for a cell, to
+the raw value a variable or cell holds. It divides by `Scale`, subtracts `Offset` and rounds to the nearest whole
+number, an exact half of the raw value away from zero (with no offset, a quotient of 150.5 gives 151). The value and the
+scale count as written, to 15 significant digits, so 1.005 with a scale of 0.01 is the half 100.5 and gives 101. ISO
+11783-10 states only the presenting direction, for the device's value presentation; this direction and its rounding are
+the library's. It returns `null` if the presentation has no usable offset or scale, or the raw value does not fit the 32
 bits that process data values and the values in type 2 grid cells have:
 
 ```csharp
@@ -233,7 +236,7 @@ var grid = new IsoGrid
 };
 
 var cells = set.CreateValueGridCells(task, grid);
-cells.SetValues(0, 0, 20_000);   // one value for each of cells.Variables, in order
+cells.SetValues(0, 0, 1_500_000);   // one value for each of cells.Variables, in order: 150 l/ha for DDI 1
 set.SetGridCells(cells);
 ```
 
@@ -245,9 +248,9 @@ alike.
 
 ```csharp
 var low = new IsoTreatmentZone { Code = 1, Designator = "Low" };
-low.ProcessDataVariables.Add(new IsoProcessDataVariable { Ddi = new IsoDdi(0x0001), Value = 15_000 });
+low.ProcessDataVariables.Add(new IsoProcessDataVariable { Ddi = new IsoDdi(0x0001), Value = 1_000_000 });   // 100 l/ha
 var high = new IsoTreatmentZone { Code = 2, Designator = "High" };
-high.ProcessDataVariables.Add(new IsoProcessDataVariable { Ddi = new IsoDdi(0x0001), Value = 25_000 });
+high.ProcessDataVariables.Add(new IsoProcessDataVariable { Ddi = new IsoDdi(0x0001), Value = 2_000_000 });   // 200 l/ha
 task.TreatmentZones.Add(low);
 task.TreatmentZones.Add(high);
 

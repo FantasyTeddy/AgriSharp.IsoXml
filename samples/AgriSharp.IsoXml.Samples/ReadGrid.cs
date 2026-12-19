@@ -20,7 +20,8 @@ public static class ReadGrid
         set.TaskData.ManagementSoftwareVersion = "1.0";
 
         // The template zone's process data variable says what the cells hold: DDI 0x0001, a setpoint volume per area
-        // application rate (in mm³/m²).
+        // application rate in mm³/m² with a resolution of 0.01 (ISO 11783-11 data dictionary): 1,500,000 is
+        // 15,000 mm³/m², or 150 l/ha.
         var task = new IsoTask { Id = new IsoId("TSK", 1), Designator = "Spraying", Status = IsoTaskStatus.Planned };
         var template = new IsoTreatmentZone { Code = 1 };
         template.ProcessDataVariables.Add(new IsoProcessDataVariable { Ddi = new IsoDdi(0x0001), Value = 0 });
@@ -44,7 +45,7 @@ public static class ReadGrid
         {
             for (var column = 0; column < cells.Columns; column++)
             {
-                cells.SetValues(row, column, 20_000 + (row * 1_000) + (column * 500));
+                cells.SetValues(row, column, 1_500_000 + (row * 100_000) + (column * 50_000));
             }
         }
 
