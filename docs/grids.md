@@ -15,7 +15,8 @@ element classes are in `AgriSharp.IsoXml.Model`.
 The layout of an `IsoGrid`:
 
 - `MinimumNorthPosition` and `MinimumEastPosition`: the south-west corner, in degrees (WGS84).
-- `CellNorthSize` and `CellEastSize`: the size of a cell, in degrees.
+- `CellNorthSize` and `CellEastSize`: the size of a cell, in degrees; for metres see
+  [Metres and degrees](geometry.md#metres-and-degrees).
 - `MaximumRow` and `MaximumColumn`: the number of rows and columns (a count, not the last index).
 - `FileName`: the binary file without extension, e.g. `GRD00001`.
 

@@ -5,7 +5,7 @@ using AgriSharp.IsoXml.Internal;
 namespace AgriSharp.IsoXml.Geometry;
 
 /// <summary>
-/// Measures on WGS 84 coordinates: areas and lengths; e.g.
+/// Measures on WGS 84 coordinates: areas, lengths and the metres of a degree; e.g.
 /// <c>GeoMeasure.Area(await set.ReadRegionAsync(partfield))</c> or
 /// <c>GeoMeasure.Length(await set.ReadPointsAsync(lineString.Points))</c>. Every call computes from what it is given;
 /// nothing is kept between calls.
@@ -106,6 +106,56 @@ public static class GeoMeasure
 
     /// <summary>How many different positions a ring has, counting at most three.</summary>
     internal static int DifferentPositions(IReadOnlyList<PointRecord> ring) => DifferentPositions<PointRecord, RecordLatLon>(ring);
+
+    /// <summary>
+    /// The metres of one degree of latitude, northwards, at a latitude on the WGS 84 ellipsoid; e.g. a grid's cell
+    /// height in metres (<c>grid.CellNorthSize * GeoMeasure.MetresPerDegreeNorth(latitude)</c>) or the cell size north
+    /// of cells 10 m high (<c>10 / GeoMeasure.MetresPerDegreeNorth(latitude)</c>).
+    /// </summary>
+    /// <remarks>
+    /// The length at the latitude itself, from the ellipsoid's curvature there, as
+    /// <see cref="Length(IReadOnlyList{GeoPosition})"/> measures a short segment: from about 110,574 m at the equator
+    /// to about 111,694 m at the poles.
+    /// </remarks>
+    /// <param name="latitude">The latitude in degrees, from −90 to 90.</param>
+    /// <returns>The metres per degree north.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="latitude"/> is not between −90 and 90.</exception>
+    public static double MetresPerDegreeNorth(double latitude)
+    {
+        var (meridian, _) = Radii(CheckedLatitude(latitude) * DegreesToRadians, out _);
+        return meridian * DegreesToRadians;
+    }
+
+    /// <summary>
+    /// The metres of one degree of longitude, eastwards, at a latitude on the WGS 84 ellipsoid; e.g. a grid's cell
+    /// width in metres (<c>grid.CellEastSize * GeoMeasure.MetresPerDegreeEast(latitude)</c>) or the cell size east of
+    /// cells 10 m wide (<c>10 / GeoMeasure.MetresPerDegreeEast(latitude)</c>).
+    /// </summary>
+    /// <remarks>
+    /// The length at the latitude itself, from the ellipsoid's curvature there, as
+    /// <see cref="Length(IReadOnlyList{GeoPosition})"/> measures a short segment. It shortens towards the poles: at
+    /// 50° by about 0.2 % for every 10 km north. Use the latitude of the middle of what is measured, e.g. of a grid's
+    /// area.
+    /// </remarks>
+    /// <param name="latitude">The latitude in degrees, from −90 to 90.</param>
+    /// <returns>The metres per degree east; 0 at the poles.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="latitude"/> is not between −90 and 90.</exception>
+    public static double MetresPerDegreeEast(double latitude)
+    {
+        if (Math.Abs(CheckedLatitude(latitude)) == 90)
+        {
+            return 0;
+        }
+
+        var (_, primeVertical) = Radii(latitude * DegreesToRadians, out var cosLatitude);
+        return primeVertical * cosLatitude * DegreesToRadians;
+    }
+
+    private static double CheckedLatitude(double latitude) =>
+        latitude >= -90 && latitude <= 90
+            ? latitude
+            : throw new ArgumentOutOfRangeException(
+                nameof(latitude), latitude, "A latitude is from -90 to 90 degrees.");
 
     private static int DifferentPositions<T, TL>(IReadOnlyList<T> ring)
         where TL : struct, ILatLon<T>

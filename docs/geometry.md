@@ -26,6 +26,24 @@ exports of farm management and machine software we know state it in square metre
 within 0.1 %. `ValidateAsync` reports a stated area that differs by more than 1 % (ISOX3004) and one of 0 (ISOX3005).
 `GeoMeasure.Length` measures a line in metres, e.g. to compare with a line string's stated `Length`.
 
+## Metres and degrees
+
+Positions are in degrees of WGS 84, and so is a grid's cell size, so the same size is a different distance at another
+latitude, and away from the equator one degree east is shorter than one degree north.
+`GeoMeasure.MetresPerDegreeNorth` and `MetresPerDegreeEast` give the metres of one degree at a latitude, on the
+WGS 84 ellipsoid:
+
+```csharp
+var latitude = 47.5;
+var cellHeight = grid.CellNorthSize * GeoMeasure.MetresPerDegreeNorth(latitude);   // a grid's cells in metres
+var cellWidth = grid.CellEastSize * GeoMeasure.MetresPerDegreeEast(latitude);
+var northSize = 10 / GeoMeasure.MetresPerDegreeNorth(latitude);   // cells of 10 m: about 0.0000899°
+var eastSize = 10 / GeoMeasure.MetresPerDegreeEast(latitude);     // about 0.0001327°
+```
+
+A degree east shortens towards the poles: at 50° by about 0.2 % for every 10 km north. Use the latitude of the middle
+of what is measured, e.g. of a grid's or a field's area.
+
 ## Rings and holes
 
 A region gives its outer rings and its holes as two lists, because a hole is not always written in the polygon of

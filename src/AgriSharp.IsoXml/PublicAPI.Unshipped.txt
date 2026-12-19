@@ -10,3 +10,5 @@ AgriSharp.IsoXml.DataDictionary.DdiEntry.GetRawValue(double scaledValue) -> int?
 AgriSharp.IsoXml.Model.IIsoValuePresentation.GetRawValue(double displayValue) -> int?
 AgriSharp.IsoXml.Model.IsoDeviceValuePresentation.GetRawValue(double displayValue) -> int?
 AgriSharp.IsoXml.Model.IsoValuePresentation.GetRawValue(double displayValue) -> int?
+static AgriSharp.IsoXml.Geometry.GeoMeasure.MetresPerDegreeEast(double latitude) -> double
+static AgriSharp.IsoXml.Geometry.GeoMeasure.MetresPerDegreeNorth(double latitude) -> double
