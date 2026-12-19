@@ -14,7 +14,8 @@ namespace AgriSharp.IsoXml.Validation;
 /// treatment zone of its task that has process data variables,
 /// and its binary file is rows × columns × the size of a cell long (1 byte for type 1, 4 bytes per process data
 /// variable of the zone for type 2). The cells are not read. Treatment zone codes that several zones of a task with
-/// grids have are reported too, as they name no zone.
+/// grids have are reported too, as they name no zone, and so are a task with more than one grid and a grid whose file
+/// another element also names.
 /// </summary>
 /// <remarks>
 /// Source (implementations; none cites the standard for the check): for the zones of a grid of type 1, isoxml-go
@@ -22,7 +23,8 @@ namespace AgriSharp.IsoXml.Validation;
 /// <c>ISOGridFile</c> and isoxml-js <c>Grid</c> require exactly this size, counting every process data variable of the
 /// zone; IO-Tool (sdsd <c>Grid</c>) reports short files and counts only the variables with the value 0. Left to the
 /// checks that report them: a grid without a type of 1 or 2; for the size, a grid without rows or columns, without a
-/// file name, or whose file is missing, unavailable or of unknown length.
+/// file name, or whose file is missing, unavailable or of unknown length. That a task has at most one grid, and each
+/// grid a file of its own, is official (ISO 11783-10, Annex D.27).
 /// </remarks>
 internal sealed class GridLayoutRule : ISemanticRule
 {
@@ -41,6 +43,16 @@ internal sealed class GridLayoutRule : ISemanticRule
                 continue;
             }
 
+            for (var i = 1; i < task.Grids.Count; i++)
+            {
+                context.Report(
+                    IsoXmlDiagnostics.TaskHasSeveralGrids,
+                    task.Grids[i],
+                    ElementLocation.Describe(task.Grids[i]),
+                    ElementLocation.Describe(task),
+                    task.Grids.Count);
+            }
+
             var zones = GridZones.Unique(task, out var duplicated);
             GridZones.ReportDuplicates(task, duplicated, context.Report);
             foreach (var grid in task.Grids)
@@ -51,6 +63,52 @@ internal sealed class GridLayoutRule : ISemanticRule
                 }
             }
         }
+
+        CheckOwnFiles(context);
+    }
+
+    /// <summary>Reports each grid whose file another element names too, once, with the first such element.</summary>
+    private static void CheckOwnFiles(SemanticContext context)
+    {
+        var namedBy = new Dictionary<string, List<IsoElement>>(System.StringComparer.OrdinalIgnoreCase);
+        foreach (var (element, fileName) in context.FileReferences)
+        {
+            if (!namedBy.TryGetValue(fileName, out var elements))
+            {
+                namedBy.Add(fileName, elements = []);
+            }
+
+            if (!elements.Contains(element))
+            {
+                elements.Add(element);
+            }
+        }
+
+        foreach (var (element, fileName) in context.FileReferences)
+        {
+            if (element is IsoGrid grid && namedBy[fileName].Find(e => !ReferenceEquals(e, grid)) is { } other)
+            {
+                context.Report(IsoXmlDiagnostics.GridFileShared, grid, fileName, Named(grid), Named(other));
+            }
+        }
+    }
+
+    /// <summary>An element's code and ID; for one without an ID, also those of the nearest ancestor with one.</summary>
+    private static string Named(IsoElement element)
+    {
+        var named = ElementLocation.Describe(element);
+        if (element.ReferenceId is null)
+        {
+            for (var parent = element.Parent; parent is not null; parent = parent.Parent)
+            {
+                if (parent.ReferenceId is not null)
+                {
+                    return $"{named} of {ElementLocation.Describe(parent)}";
+                }
+            }
+        }
+
+        return named;
     }
 
     /// <summary>The size of a cell of the grid, or <see langword="null"/> if it is not known; reports an unusable zone.</summary>

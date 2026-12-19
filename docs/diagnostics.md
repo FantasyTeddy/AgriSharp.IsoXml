@@ -412,6 +412,8 @@ Arguments:
 | [ISOX3003](#isox3003) | Ring of too few positions | Warning |
 | [ISOX3004](#isox3004) | Stated area differs from computed | Warning |
 | [ISOX3005](#isox3005) | Stated area is 0 | Info |
+| [ISOX3006](#isox3006) | Task with more than one grid | Error |
+| [ISOX3007](#isox3007) | Grid file named by another element | Error |
 
 ### ISOX3001
 
@@ -485,6 +487,34 @@ Arguments:
 
 - `{0}` the attribute and the element's ID
 - `{1}` the computed area, rounded to square metres
+
+### ISOX3006
+
+**Task with more than one grid**: Error, category Semantic, `IsoXmlDiagnostics.TaskHasSeveralGrids`
+
+A task has more than one grid, though a task has at most one (ISO 11783-10, Annex D.27). Reported by `TaskDataSet.ValidateAsync` at each grid after the first; `TaskDataSet.SetGridCells` refuses to add a second one.
+
+Message: `{0} is one of {2} grids of {1}; a task has at most one`
+
+Arguments:
+
+- `{0}` the grid
+- `{1}` the task (code and ID)
+- `{2}` the number of its grids
+
+### ISOX3007
+
+**Grid file named by another element**: Error, category Semantic, `IsoXmlDiagnostics.GridFileShared`
+
+The binary file of a grid is also named by another element, though each grid has a file of its own, whose name is unique in the set (ISO 11783-10, Annex D.27). Reported by `TaskDataSet.ValidateAsync` at each such grid, naming the first other element; `TaskDataSet.SetGridCells` refuses to store cells in such a file.
+
+Message: `The grid file '{0}' of {1} is also named by {2}; each grid has a file of its own`
+
+Arguments:
+
+- `{0}` the file name
+- `{1}` the grid and its task
+- `{2}` the other element
 
 ## Files (ISOX5xxx)
 

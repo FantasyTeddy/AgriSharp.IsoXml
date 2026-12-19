@@ -301,10 +301,11 @@ set.Files.Remove(grid.FileName + ".BIN");
 
 ## Validation
 
-`ValidateAsync` checks each grid against the length of its file, without reading its cells: a file size that does
-not match the layout (ISOX3001), an unusable treatment zone (ISOX3002, with a `GridZoneProblem` argument) and
-treatment zones of the task that share a code (ISOX2012). A grid that passes can still be too large to read into
-memory.
+`ValidateAsync` checks each grid against the length of its file, without reading its cells: a file size that does not
+match the layout (ISOX3001), an unusable treatment zone (ISOX3002, with a `GridZoneProblem` argument), treatment zones
+of the task that share a code (ISOX2012), a task with more than one grid (ISOX3006) and a grid file that another element
+names too (ISOX3007); the standard allows neither (ISO 11783-10, Annex D.27). A grid that passes can still be too large
+to read into memory.
 
 See [ReadGrid.cs](../samples/AgriSharp.IsoXml.Samples/ReadGrid.cs) for a runnable prescription map, and
 [BuildPrescription.cs](../samples/AgriSharp.IsoXml.Samples/BuildPrescription.cs) for one built for a field from start

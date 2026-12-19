@@ -38,6 +38,7 @@ internal sealed class SemanticContext
     /// <param name="taskData">The task data, with the elements of its external files.</param>
     /// <param name="options">The options of the validation.</param>
     /// <param name="findFile">Finds a file of the set by the name a reference gives, ignoring case.</param>
+    /// <param name="fileReferences">Each element of the task data that names a file, with the name.</param>
     /// <param name="readPoints">Reads the points of a list as validation reads them, those of binary point files included.</param>
     /// <param name="taskDataPath">The path of <c>TASKDATA.XML</c>.</param>
     /// <param name="placement">Where top-level elements are placed, so that locations name their external file.</param>
@@ -46,6 +47,7 @@ internal sealed class SemanticContext
         IsoTaskData taskData,
         ValidationOptions options,
         Func<string, TaskDataSetFile?> findFile,
+        IReadOnlyList<(IsoElement Element, string FileName)> fileReferences,
         Func<IsoList<IsoPoint>, CancellationToken, PointValidation, Task<PointList>> readPoints,
         string taskDataPath,
         IElementPlacement placement,
@@ -54,6 +56,7 @@ internal sealed class SemanticContext
         TaskData = taskData;
         Options = options;
         _findFile = findFile;
+        FileReferences = fileReferences;
         _readPoints = readPoints;
         _taskDataPath = taskDataPath;
         _placement = placement;
@@ -71,6 +74,9 @@ internal sealed class SemanticContext
     /// contain it. The file may be unavailable, and its length may be unknown.
     /// </summary>
     public TaskDataSetFile? FindFile(string name) => _findFile(name);
+
+    /// <summary>Each element of the task data that names a file, with the name it gives, in model order.</summary>
+    public IReadOnlyList<(IsoElement Element, string FileName)> FileReferences { get; }
 
     /// <summary>
     /// Reads the points of a list, those of binary point files included, and reports what reading finds: a point file

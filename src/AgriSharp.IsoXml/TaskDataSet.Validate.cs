@@ -141,6 +141,7 @@ public sealed partial class TaskDataSet
                 TaskData,
                 options,
                 name => FindReferencedFile(name) is { } file ? Describe(file) : null,
+                [.. FileReferencesOf(TaskData).Select(r => (r.Element, r.FileName))],
                 (points, token, validation) => ReadPointsCoreAsync(points, token, validation),
                 TaskDataPath,
                 snapshot,

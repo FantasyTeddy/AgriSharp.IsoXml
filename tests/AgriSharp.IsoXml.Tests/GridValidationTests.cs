@@ -77,6 +77,61 @@ public sealed class GridValidationTests
     }
 
     [Fact]
+    public async Task A_task_with_two_grids_is_reported_at_the_second()
+    {
+        var second = """<GRD A="47" B="8" C="0.0001" D="0.0002" E="3" F="2" G="GRD00002" I="1"/>""";
+        var store = new MemoryTaskDataStore();
+        store.SetFile("TASKDATA.XML", Encoding.UTF8.GetBytes(Root + Task(Grid + """I="1"/>""" + second) + "</ISO11783_TaskData>"));
+        store.SetFile("GRD00001.BIN", new byte[6]);
+        store.SetFile("GRD00002.BIN", new byte[6]);
+        var set = (await TaskDataSet.LoadAsync(store, cancellationToken: Ct)).TaskDataSet;
+
+        var diagnostic = Assert.Single((await set.ValidateAsync(cancellationToken: Ct)).Diagnostics);
+
+        Assert.Equal(IsoXmlDiagnostics.TaskHasSeveralGrids, diagnostic.Descriptor);
+        Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
+        Assert.Equal("GRD is one of 2 grids of TSK TSK1; a task has at most one", diagnostic.Message);
+        Assert.Equal("ISO11783_TaskData/TSK[0]/GRD[1]", diagnostic.Location.ElementPath);
+    }
+
+    [Fact]
+    public async Task A_grid_file_another_element_names_too_is_reported_at_each_grid()
+    {
+        var other = """<TSK A="TSK2" G="1"><TZN A="1"><PDV A="0001" B="1"/></TZN>""" + Grid + """I="1"/></TSK>""";
+        var store = new MemoryTaskDataStore();
+        store.SetFile("TASKDATA.XML", Encoding.UTF8.GetBytes(Root + Task(Grid + """I="1"/>""") + other + "</ISO11783_TaskData>"));
+        store.SetFile("GRD00001.BIN", new byte[6]);
+        var set = (await TaskDataSet.LoadAsync(store, cancellationToken: Ct)).TaskDataSet;
+
+        var diagnostics = (await set.ValidateAsync(cancellationToken: Ct)).Diagnostics;
+
+        Assert.All(diagnostics, d => Assert.Equal(IsoXmlDiagnostics.GridFileShared, d.Descriptor));
+        Assert.Equal(
+            ["ISO11783_TaskData/TSK[0]/GRD[0]", "ISO11783_TaskData/TSK[1]/GRD[0]"],
+            diagnostics.Select(d => d.Location.ElementPath));
+        Assert.Equal(
+            "The grid file 'GRD00001.BIN' of GRD of TSK TSK1 is also named by GRD of TSK TSK2; each grid has a file of its own",
+            diagnostics[0].Message);
+    }
+
+    [Fact]
+    public async Task A_grid_file_a_TimeLog_names_too_is_reported_with_the_TimeLog()
+    {
+        var store = new MemoryTaskDataStore();
+        store.SetFile("TASKDATA.XML", Encoding.UTF8.GetBytes(
+            Root + """<TSK A="TSK1" G="1">""" + Zones + Grid + """I="1"/><TLG A="GRD00001" C="1"/></TSK></ISO11783_TaskData>"""));
+        store.SetFile("GRD00001.BIN", new byte[6]);
+        var set = (await TaskDataSet.LoadAsync(store, cancellationToken: Ct)).TaskDataSet;
+
+        var diagnostic = Assert.Single(
+            (await set.ValidateAsync(cancellationToken: Ct)).Diagnostics, d => d.Descriptor == IsoXmlDiagnostics.GridFileShared);
+
+        Assert.Equal(
+            "The grid file 'GRD00001.BIN' of GRD of TSK TSK1 is also named by TLG of TSK TSK1; each grid has a file of its own",
+            diagnostic.Message);
+    }
+
+    [Fact]
     public async Task The_file_is_found_ignoring_case_and_named_as_the_set_has_it()
     {
         var set = await Load(Task(Grid + """I="1"/>"""), 5, fileName: "grd00001.bin");

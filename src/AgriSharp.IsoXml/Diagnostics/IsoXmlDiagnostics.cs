@@ -431,6 +431,33 @@ public static class IsoXmlDiagnostics
         DiagnosticCategory.Semantic);
 
     /// <summary>
+    /// ISOX3006: a task has more than one grid, though a task has at most one (ISO 11783-10, Annex D.27). Reported by
+    /// <see cref="TaskDataSet.ValidateAsync"/> at each grid after the first; <see cref="TaskDataSet.SetGridCells"/>
+    /// refuses to add a second one.
+    /// </summary>
+    /// <remarks>Arguments: {0} the grid, {1} the task (code and ID), {2} the number of its grids.</remarks>
+    public static DiagnosticDescriptor TaskHasSeveralGrids { get; } = BuiltIn(
+        "ISOX3006",
+        "Task with more than one grid",
+        "{0} is one of {2} grids of {1}; a task has at most one",
+        DiagnosticSeverity.Error,
+        DiagnosticCategory.Semantic);
+
+    /// <summary>
+    /// ISOX3007: the binary file of a grid is also named by another element, though each grid has a file of its own,
+    /// whose name is unique in the set (ISO 11783-10, Annex D.27). Reported by <see cref="TaskDataSet.ValidateAsync"/>
+    /// at each such grid, naming the first other element; <see cref="TaskDataSet.SetGridCells"/> refuses to store
+    /// cells in such a file.
+    /// </summary>
+    /// <remarks>Arguments: {0} the file name, {1} the grid and its task, {2} the other element.</remarks>
+    public static DiagnosticDescriptor GridFileShared { get; } = BuiltIn(
+        "ISOX3007",
+        "Grid file named by another element",
+        "The grid file '{0}' of {1} is also named by {2}; each grid has a file of its own",
+        DiagnosticSeverity.Error,
+        DiagnosticCategory.Semantic);
+
+    /// <summary>
     /// ISOX5001: an XML file is not encoded as UTF-8, which the standard requires. It is read with the
     /// encoding it declares (or with <see cref="LoadOptions.Encoding"/>) and written as UTF-8.
     /// </summary>
