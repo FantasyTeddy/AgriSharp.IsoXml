@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using AgriSharp.IsoXml.Internal;
 using AgriSharp.IsoXml.Model;
 using AgriSharp.IsoXml.Storage;
 
@@ -129,4 +130,28 @@ public sealed partial class TaskDataSet
 
     /// <summary>The other files of the set, such as TimeLogs and grids: to list, read, add, replace and remove them.</summary>
     public TaskDataSetFiles Files { get; }
+
+    /// <summary>
+    /// Whether an element is part of the set: it is <see cref="TaskData"/> or <see cref="LinkList"/>, or leads up to one
+    /// of them through <see cref="IsoElement.Parent"/>; e.g. after an app undoes a change or after a conversion,
+    /// <c>if (!set.Contains(partfield)) { /* it was removed */ }</c>.
+    /// </summary>
+    /// <remarks>
+    /// An element removed from its list, or one inside it, is no longer part of the set, nor is one not yet added, nor
+    /// are the elements a conversion removed (<see cref="Diagnostics.IsoXmlDiagnostics.RemovedByConversion"/>), nor is a
+    /// link list once <see cref="LinkList"/> is set to another one or to <see langword="null"/>.
+    /// </remarks>
+    /// <param name="element">The element.</param>
+    /// <returns><see langword="true"/> if the element is part of the set.</returns>
+    public bool Contains(IsoElement element)
+    {
+        Guard.NotNull(element);
+        var root = element;
+        while (root.Parent is { } parent)
+        {
+            root = parent;
+        }
+
+        return ReferenceEquals(root, TaskData) || ReferenceEquals(root, LinkList);
+    }
 }

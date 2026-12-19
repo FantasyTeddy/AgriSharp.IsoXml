@@ -1,1 +1,3 @@
 #nullable enable
+AgriSharp.IsoXml.Model.IsoElement.IsDescendantOf(AgriSharp.IsoXml.Model.IsoElement! ancestor) -> bool
+AgriSharp.IsoXml.TaskDataSet.Contains(AgriSharp.IsoXml.Model.IsoElement! element) -> bool

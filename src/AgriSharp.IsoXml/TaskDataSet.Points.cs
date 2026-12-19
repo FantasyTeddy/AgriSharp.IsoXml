@@ -532,13 +532,7 @@ public sealed partial class TaskDataSet
     /// <summary>Checks that an element is part of the set's task data.</summary>
     private void CheckPartOfSet(IsoElement element, string paramName)
     {
-        var root = element;
-        while (root.Parent is not null)
-        {
-            root = root.Parent;
-        }
-
-        if (!ReferenceEquals(root, TaskData))
+        if (!element.IsDescendantOf(TaskData))
         {
             throw new ArgumentException($"The {element.ElementCode} element is not part of the set's task data.", paramName);
         }

@@ -61,6 +61,27 @@ public abstract class IsoElement
     public IsoElement? Parent { get; internal set; }
 
     /// <summary>
+    /// Whether this element lies inside another one: <paramref name="ancestor"/> is its <see cref="Parent"/>, or the
+    /// parent of that, and so on; e.g. <c>deviceElement.IsDescendantOf(device)</c>. An element is not a descendant of
+    /// itself. To ask whether an element is still part of a set, use <see cref="TaskDataSet.Contains"/>.
+    /// </summary>
+    /// <param name="ancestor">The element that may hold this one.</param>
+    /// <returns><see langword="true"/> if <paramref name="ancestor"/> holds this element, directly or further up.</returns>
+    public bool IsDescendantOf(IsoElement ancestor)
+    {
+        Guard.NotNull(ancestor);
+        for (var current = Parent; current is not null; current = current.Parent)
+        {
+            if (ReferenceEquals(current, ancestor))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
     /// The element's code: its XML name in the standard, e.g. <c>TSK</c> for a task, <c>PNT</c> for a point and
     /// <c>ISO11783_TaskData</c> for the root, as element paths
     /// (<see cref="Diagnostics.DiagnosticLocation.ElementPath"/>) and messages use it.

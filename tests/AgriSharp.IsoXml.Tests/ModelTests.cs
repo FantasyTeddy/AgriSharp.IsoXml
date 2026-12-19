@@ -121,4 +121,28 @@ public class ModelTests
         Assert.Null(NameOf(new IsoTask()));
         Assert.Equal("Smith", NameOf(new IsoCustomer { LastName = "Smith" }));
     }
+
+    [Fact]
+    public void IsDescendantOf_follows_the_parent_chain_and_excludes_the_element_itself()
+    {
+        var root = new IsoTaskData();
+        var device = new IsoDevice();
+        var element = new IsoDeviceElement();
+        var other = new IsoDevice();
+        root.Devices.Add(device);
+        root.Devices.Add(other);
+        device.Elements.Add(element);
+
+        Assert.True(element.IsDescendantOf(device));
+        Assert.True(element.IsDescendantOf(root));
+        Assert.True(device.IsDescendantOf(root));
+        Assert.False(element.IsDescendantOf(element));
+        Assert.False(element.IsDescendantOf(other));
+        Assert.False(device.IsDescendantOf(element));
+        Assert.False(root.IsDescendantOf(device));
+        Assert.Throws<ArgumentNullException>(() => element.IsDescendantOf(null!));
+
+        device.Elements.Remove(element);
+        Assert.False(element.IsDescendantOf(device));
+    }
 }

@@ -172,7 +172,8 @@ await set.SaveAsync("TASKDATA");   // a folder
 Give each element whose ID is required one before saving; only the IDs of points, polygons and line strings are
 optional. A save reports an element without its ID as a missing required attribute (ISOX1005), and each reference to
 it (ISOX2004). Required attributes of elements created in code count as
-missing until they are set. The list an element is added to sets its `Parent`.
+missing until they are set. The list an element is added to sets its `Parent`; `set.Contains(element)` tells whether
+an element is part of the set, and `element.IsDescendantOf(device)` whether it lies inside another one.
 
 ## Samples
 

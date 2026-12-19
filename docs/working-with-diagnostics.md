@@ -29,10 +29,10 @@ if (diagnostic.Element is { } element) { /* show it */ }
 
 Every operation that reports a problem with an element sets it, also for elements without an ID, such as most points,
 and for the second of two elements with the same ID (ISOX2002, ISOX2005). It stays the same object when the model
-changes: an element removed since, or one inside it, no longer leads up to `set.TaskData` through `Parent`. Elements
-of the link list lead up to `set.LinkList` instead. A diagnostic about an unknown child element (ISOX1004) names the
-element that holds it. Diagnostics about an element also carry its ID in `Location.ElementId`, if it has one that can
-be read. A diagnostic keeps its element, and with it the whole model, in memory.
+changes: for an element removed since, or one inside it, `set.Contains(element)` is false. A diagnostic about an
+unknown child element (ISOX1004) names the element that holds it. Diagnostics about an element also carry its ID in
+`Location.ElementId`, if it has one that can be read. A diagnostic keeps its element, and with it the whole model, in
+memory.
 
 Codes are stable, so an application can filter or re-rank diagnostics by code. The static class `IsoXmlDiagnostics`
 holds the built-in descriptors, for comparisons without string literals:
@@ -176,8 +176,8 @@ var all = validation.Diagnostics.Concat(loaded.Diagnostics.Where(d => d.Descript
 ```
 
 A load-only diagnostic no longer applies once its subject has changed: its element was removed, for example by a
-conversion (its `Element` no longer leads up to `set.TaskData`, or `set.LinkList`, through `Parent`), the value that
-could not be read was set (ISOX1001), or the unknown content was removed (ISOX1003, ISOX1004).
+conversion (`diagnostic.Element is { } e && !set.Contains(e)`), the value that could not be read was set (ISOX1001),
+or the unknown content was removed (ISOX1003, ISOX1004).
 
 By default, IDs and references count as they were read. With `ValidationOptions.Normalize`, they count in their
 canonical spelling, as a save with `SaveOptions.Normalize` writes them; then `CTR1` and `CTR01` are one ID used twice

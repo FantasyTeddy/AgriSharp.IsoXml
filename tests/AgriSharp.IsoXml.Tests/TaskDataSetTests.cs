@@ -1915,4 +1915,62 @@ public sealed class TaskDataSetTests : IDisposable
     {
         public override bool CanSeek => false;
     }
+
+    // ---- Membership -------------------------------------------------------------------------
+
+    [Fact]
+    public async Task Contains_is_true_for_elements_under_the_task_data_or_the_link_list()
+    {
+        var set = new TaskDataSet(IsoVersion.V4, IsoDataTransferOrigin.Fmis);
+        var customer = new IsoCustomer { Id = new IsoId("CTR", 1), LastName = "Miller" };
+        var station = new IsoBaseStation();
+        var other = new TaskDataSet(IsoVersion.V4, IsoDataTransferOrigin.Fmis);
+        var foreign = new IsoCustomer();
+        other.TaskData.Customers.Add(foreign);
+        var group = new IsoLinkGroup { Id = new IsoId("LGP", 1), Type = IsoLinkGroupType.Uuids };
+        var list = new IsoLinkList
+        {
+            VersionMajor = IsoVersion.V4,
+            VersionMinor = 3,
+            ManagementSoftwareManufacturer = "FMIS",
+            ManagementSoftwareVersion = "1.0",
+            DataTransferOrigin = IsoDataTransferOrigin.Fmis,
+        };
+        list.Groups.Add(group);
+
+        Assert.False(set.Contains(customer));
+        set.TaskData.Customers.Add(customer);
+        set.TaskData.BaseStations.Add(station);
+        Assert.True(set.Contains(customer));
+        Assert.True(set.Contains(set.TaskData));
+        Assert.False(set.Contains(foreign));
+        Assert.False(set.Contains(group));
+        set.LinkList = list;
+        Assert.True(set.Contains(group));
+        Assert.True(set.Contains(list));
+        var replacement = new IsoLinkList
+        {
+            VersionMajor = IsoVersion.V4,
+            VersionMinor = 3,
+            ManagementSoftwareManufacturer = "FMIS",
+            ManagementSoftwareVersion = "1.0",
+            DataTransferOrigin = IsoDataTransferOrigin.Fmis,
+        };
+        set.LinkList = replacement;
+        Assert.False(set.Contains(group));
+        Assert.True(set.Contains(replacement));
+        set.LinkList = list;
+        Assert.Throws<ArgumentNullException>(() => set.Contains(null!));
+
+        set.TaskData.Customers.Remove(customer);
+        set.LinkList = null;
+        Assert.False(set.Contains(customer));
+        Assert.False(set.Contains(group));
+
+        set.TaskData.ManagementSoftwareManufacturer = "FMIS";
+        set.TaskData.ManagementSoftwareVersion = "1.0";
+        var result = await set.ConvertAsync(IsoVersion.V3, cancellationToken: Ct);
+        Assert.False(result.HasErrors);
+        Assert.False(set.Contains(station));
+    }
 }
