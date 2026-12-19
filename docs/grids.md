@@ -200,15 +200,15 @@ var bounds = (await set.ReadRegionAsync(partfield)).GetBounds()
     ?? throw new InvalidOperationException("The field has no boundary.");
 
 grid.SetLayout(bounds, 10);      // cells of 10 m × 10 m, as many as it takes to cover the box
-grid.SetLayout(bounds, 40, 60);  // 40 rows and 60 columns of equal size, ending exactly at the box
+grid.SetLayout(bounds, 40, 60);  // 40 rows and 60 columns of equal size, ending at the box
 ```
 
-With a cell size in metres, the cells have that size at the box's middle latitude (see
-[Metres and degrees](geometry.md#metres-and-degrees)). The grid starts at the box's south-west corner and reaches past
-its northern and eastern edge by less than a cell, so that the cells have the size asked for, e.g. to match a machine's
-working width. With rows and columns, the box is divided evenly: the grid ends exactly at the box, and the cells have
-the size that gives. Either way the corner is rounded down to the 9 decimals the grid is saved with, so that the saved
-grid still covers the box. The standard does not say how to lay out a grid; both layouts are the library's.
+With a cell size in metres, the cells have that size at the box's middle latitude (see [Metres and
+degrees](geometry.md#metres-and-degrees)). The grid starts at the box's south-west corner and reaches past its northern
+and eastern edge by less than a cell, so that the cells have the size asked for, e.g. to match a machine's working
+width. With rows and columns, the box is divided evenly: the grid ends at the box, to the last digits, and the cells
+have the size that gives. Either way the corner is rounded down to the 9 decimals the grid is saved with, so that the
+saved grid still covers the box. The standard does not say how to lay out a grid; both layouts are the library's.
 
 A grid is a rectangle, so cells lie outside the field wherever its outline does not fill the box; the app decides what
 they hold, e.g. a rate of 0. `SetLayout` changes only the layout: set it before creating the cells. It throws

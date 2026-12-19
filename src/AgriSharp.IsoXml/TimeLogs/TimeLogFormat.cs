@@ -81,7 +81,10 @@ internal static class TimeLogFormat
     public static string DecimalText(double value, int fractionDigits = 28) =>
         DecimalOf.Normalize(Math.Round(DecimalOf.Double(value), fractionDigits, MidpointRounding.AwayFromZero)).ToString(CultureInfo.InvariantCulture);
 
-    /// <summary>The value a reader gets from <see cref="DecimalText"/>; parsing gives the double nearest the text on every runtime.</summary>
+    /// <summary>
+    /// The value a reader on this runtime gets from <see cref="DecimalText"/>. .NET Core 3.0 and later parse the double
+    /// nearest the text; .NET Framework parses some texts one unit in the last place off.
+    /// </summary>
     public static double AsWritten(double value, int fractionDigits = 28) =>
         double.Parse(DecimalText(value, fractionDigits), NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture);
 

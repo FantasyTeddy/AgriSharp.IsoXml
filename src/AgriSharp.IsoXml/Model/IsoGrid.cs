@@ -198,7 +198,8 @@ public sealed partial class IsoGrid : IsoElement, IStatesFileLength
     }
 
     // The cells from start it takes to reach end, at least 1, or null if more than a grid can have. A cell less is
-    // taken only if its last edge, as the grid's cells compute it, still reaches end.
+    // taken only if its last edge, as the grid's cells compute it, still reaches end, and one more if the division
+    // rounded the count down. A box of whole cells gets no extra cell, so unlike SizeToReach this keeps no margin.
     private static uint? CellsToCover(double start, double end, double cell)
     {
         var cells = Math.Max(1, Math.Ceiling((end - start) / cell));
@@ -207,22 +208,39 @@ public sealed partial class IsoGrid : IsoElement, IStatesFileLength
             cells--;
         }
 
+        while (cells <= uint.MaxValue && start + (cells * cell) < end)
+        {
+            cells++;
+        }
+
         return cells <= uint.MaxValue ? (uint)cells : null;
     }
 
-    // The size of count equal cells from start to end, made a little larger if rounding leaves their last edge short.
+    // The size of count equal cells from start to a little past end (see Past), made a little larger if rounding
+    // leaves their last edge short.
     private static double SizeToReach(double start, double end, int count)
     {
-        var size = (end - start) / count;
-        while (start + (count * size) < end)
+        var target = Past(start, end);
+        var size = (target - start) / count;
+        while (start + (count * size) < target)
         {
             size = NextUp(size);
         }
 
         return size;
-
-        static double NextUp(double value) => BitConverter.Int64BitsToDouble(BitConverter.DoubleToInt64Bits(value) + 1);
     }
+
+    // A few units in the last place past end, so that the grid still covers the box when a reader gets the corner or
+    // the cell size one unit in the last place off, as .NET Framework parses some numbers. The units are those of the
+    // largest of start, end and the extent, which is the largest of a box across 0.
+    private static double Past(double start, double end)
+    {
+        var magnitude = Math.Max(Math.Max(Math.Abs(start), Math.Abs(end)), end - start);
+        return end + (4 * (NextUp(magnitude) - magnitude));
+    }
+
+    private static double NextUp(double value) =>
+        BitConverter.Int64BitsToDouble(BitConverter.DoubleToInt64Bits(value) + 1);
 
     private void ApplyLayout(double south, double west, double north, double east, uint rows, uint columns)
     {

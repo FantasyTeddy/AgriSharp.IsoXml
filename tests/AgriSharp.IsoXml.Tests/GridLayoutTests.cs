@@ -161,6 +161,48 @@ public class GridLayoutTests
         }
     }
 
+    [Theory]
+    [InlineData(-31.54655377, -0.073426659, -31.542553769999998, 0.02552313873932583, 27)]
+    [InlineData(3.71571676, 0.032591703, 3.71971676, 0.11339338592798952, 33)]
+    public void A_box_of_almost_whole_cells_is_covered_to_its_last_edge(
+        double south, double west, double north, double east, double cellSize)
+    {
+        var bounds = new GeoBounds(south, west, north, east);
+        var grid = new IsoGrid();
+
+        grid.SetLayout(bounds, cellSize);
+
+        AssertCoversWithLessThanACellOver(grid, bounds);
+    }
+
+    [Fact]
+    public void Rows_and_columns_still_cover_the_box_when_read_one_unit_in_the_last_place_off()
+    {
+        // .NET Framework parses some numbers one unit in the last place off; the corner one unit lower and the cells
+        // one unit smaller is the case that could leave the box's edge outside. Half the boxes cross 0, where the
+        // extent is larger than either edge.
+        var random = new Random(11);
+        for (var i = 0; i < 40_000; i++)
+        {
+            var acrossZero = i % 2 == 1;
+            var size = acrossZero ? 0.01 + (random.NextDouble() * 0.98) : 0.000_001 + (random.NextDouble() * 0.01);
+            var south = acrossZero ? -random.NextDouble() * size : (random.NextDouble() * 170) - 85;
+            var west = acrossZero ? -random.NextDouble() * size : (random.NextDouble() * 350) - 175;
+            var bounds = new GeoBounds(south, west, south + size, west + size);
+            var grid = new IsoGrid();
+            grid.SetLayout(bounds, random.Next(1, acrossZero ? 4 : 200), random.Next(1, acrossZero ? 4 : 200));
+
+            var minimumNorth = Lower(grid.MinimumNorthPosition);
+            var minimumEast = Lower(grid.MinimumEastPosition);
+            Assert.True(minimumNorth + (grid.MaximumRow * Lower(grid.CellNorthSize)) >= bounds.North);
+            Assert.True(minimumEast + (grid.MaximumColumn * Lower(grid.CellEastSize)) >= bounds.East);
+        }
+
+        static double Lower(double value) => value == 0
+            ? -double.Epsilon
+            : BitConverter.Int64BitsToDouble(BitConverter.DoubleToInt64Bits(value) + (value > 0 ? -1 : 1));
+    }
+
     [Fact]
     public void A_point_gets_one_cell()
     {
