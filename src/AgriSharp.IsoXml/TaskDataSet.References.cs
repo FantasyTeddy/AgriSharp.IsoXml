@@ -67,10 +67,11 @@ public sealed partial class TaskDataSet
 
     /// <summary>
     /// The files the model references: the header and binary file of each TimeLog, the binary file of each grid, each
-    /// binary point file, and each attached file. This is the only place that knows which elements reference files, so it must walk every
-    /// place where such an element can occur. An element without a file name (reported as a missing attribute)
-    /// references nothing. A name that cannot be a file name next to TASKDATA.XML is still listed, so that it is
-    /// reported as missing; it never matches a file.
+    /// binary point file, and each attached file. This is the only place that knows where such elements occur, so it
+    /// must walk every place where one can; the names they use are also listed in ReportFilesNotNamed, which must name
+    /// each kind of element here that has a numbered name (all but attached files). An element without a file name
+    /// (reported as a missing attribute) references nothing. A name that cannot be a file name next to TASKDATA.XML is
+    /// still listed, so that it is reported as missing; it never matches a file.
     /// </summary>
     private static IEnumerable<FileReference> FileReferencesOf(IsoTaskData root)
     {
@@ -195,7 +196,8 @@ public sealed partial class TaskDataSet
             }
         }
 
-        // GRDnnnnn.BIN, PNTnnnnn.BIN, TLGnnnnn.BIN and TLGnnnnn.XML, as the task data names these files.
+        // GRDnnnnn.BIN, PNTnnnnn.BIN, TLGnnnnn.BIN and TLGnnnnn.XML: the numbered names of the elements
+        // FileReferencesOf walks, attached files aside.
         static bool IsElementFileName(string name)
         {
             if (name.Length != 12 || name[8] != '.')

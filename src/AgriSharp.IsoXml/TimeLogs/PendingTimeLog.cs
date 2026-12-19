@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using AgriSharp.IsoXml.Internal;
 using AgriSharp.IsoXml.Model;
 
 namespace AgriSharp.IsoXml.TimeLogs;
@@ -18,6 +19,8 @@ namespace AgriSharp.IsoXml.TimeLogs;
 /// </remarks>
 public sealed class PendingTimeLog : IAsyncDisposable
 {
+    private const string LimitName = "2 GB, the most that fits in memory";
+
     private readonly TaskDataSet _set;
     private readonly IsoTask _task;
     private readonly MemoryStream _binary = new();
@@ -32,6 +35,11 @@ public sealed class PendingTimeLog : IAsyncDisposable
         _writer = new TimeLogWriter(_binary, header, leaveOpen: true, bufferSize: 0);
     }
 
+    /// <summary>
+    /// The most bytes of records the TimeLog holds: those of the largest byte array; tests set less.
+    /// </summary>
+    internal long MaxBytes { get; set; } = CountingReadStream.MaxArrayLength;
+
     /// <summary>The header of the TimeLog.</summary>
     public TimeLogHeader Header => _writer.Header;
 
@@ -43,9 +51,23 @@ public sealed class PendingTimeLog : IAsyncDisposable
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <exception cref="ArgumentException">The entry cannot be stored as it is (see <see cref="TimeLogWriter.WriteAsync"/>); nothing is written.</exception>
     /// <exception cref="InvalidOperationException">The TimeLog was committed or discarded.</exception>
+    /// <exception cref="IsoXmlLimitExceededException">
+    /// The records could pass 2 GB, the most a TimeLog in memory holds; nothing is written, and the records written so
+    /// far can still be committed.
+    /// </exception>
     public ValueTask WriteAsync(TimeLogEntry entry, CancellationToken cancellationToken = default)
     {
         ThrowIfDone();
+        // Refused before the memory stream would fail, which would leave the TimeLog unusable.
+        if (_writer.BytesWritten + TimeLogFormat.MaxRecordSize > MaxBytes)
+        {
+            throw new IsoXmlLimitExceededException(
+                "The TimeLog's records would pass 2 GB, the most a TimeLog in memory holds; "
+                + "commit it, and write further records into a new one.",
+                LimitName,
+                MaxBytes);
+        }
+
         return _writer.WriteAsync(entry, cancellationToken);
     }
 

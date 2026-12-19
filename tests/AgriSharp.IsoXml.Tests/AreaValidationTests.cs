@@ -410,7 +410,7 @@ public sealed class AreaValidationTests
 
     private static byte[] Coordinate(double degrees)
     {
-        var bytes = BitConverter.GetBytes((long)((decimal)degrees * 10_000_000_000_000_000m));
+        var bytes = BitConverter.GetBytes(PointFileFormat.ToFixedPoint(degrees));
         return BitConverter.IsLittleEndian ? bytes : [.. bytes.AsEnumerable().Reverse()];
     }
 

@@ -458,8 +458,9 @@ public static class IsoXmlDiagnostics
         DiagnosticCategory.Semantic);
 
     /// <summary>
-    /// ISOX5001: an XML file is not encoded as UTF-8, which the standard requires. It is read with the
-    /// encoding it declares (or with <see cref="LoadOptions.Encoding"/>) and written as UTF-8.
+    /// ISOX5001: an XML file is not encoded as UTF-8. Secondary sources say the standard requires UTF-8; the schemas do
+    /// not say. It is read with the encoding it declares (or with <see cref="LoadOptions.Encoding"/>) and written as
+    /// UTF-8.
     /// </summary>
     /// <remarks>Arguments: {0} the name of the encoding.</remarks>
     public static DiagnosticDescriptor NonUtf8Encoding { get; } = BuiltIn(
@@ -481,8 +482,9 @@ public static class IsoXmlDiagnostics
         loadOnly: true);
 
     /// <summary>
-    /// ISOX5003: a folder next to <c>TASKDATA.XML</c>. Files the standard references are always next to
-    /// <c>TASKDATA.XML</c>, so subfolders are not part of the set and are not saved with it.
+    /// ISOX5003: a folder next to <c>TASKDATA.XML</c>. The schemas name files by bare names without a folder, so the
+    /// files the task data names lie next to <c>TASKDATA.XML</c>; subfolders are not part of the set and are not saved
+    /// with it.
     /// </summary>
     /// <remarks>Arguments: {0} the folder's path.</remarks>
     public static DiagnosticDescriptor SubfolderNotPartOfSet { get; } = BuiltIn(
@@ -551,8 +553,9 @@ public static class IsoXmlDiagnostics
 
     /// <summary>
     /// ISOX5008: a single XML file (usually <c>TASKDATA.XML</c>) was loaded by its path and files lie next to it that
-    /// it does not reference. They are not part of the set (only the files of its TimeLogs, grids and attached files
-    /// are), so saving the set elsewhere leaves them behind. Load the folder to include them.
+    /// it does not reference. They are not part of the set (only the files it references are: those of its TimeLogs,
+    /// grids, binary point files and attached files, the link list among them, and its external files), so saving the
+    /// set elsewhere leaves them behind. Load the folder to include them.
     /// </summary>
     /// <remarks>Arguments: {0} the number of files, {1} the path of the XML file.</remarks>
     public static DiagnosticDescriptor FilesNextToSingleTaskData { get; } = BuiltIn(

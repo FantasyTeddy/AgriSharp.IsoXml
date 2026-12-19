@@ -41,7 +41,7 @@ public sealed partial class TaskDataSet
     public async Task<TimeLogReader> OpenTimeLogAsync(IsoTimeLog timeLog, CancellationToken cancellationToken = default)
     {
         Guard.NotNull(timeLog);
-        if (!ReferenceEquals(TopLevelOf(timeLog, nameof(timeLog)).Parent, TaskData))
+        if (!timeLog.IsDescendantOf(TaskData))
         {
             throw new ArgumentException("The TimeLog is not part of the set's task data.", nameof(timeLog));
         }
@@ -194,7 +194,7 @@ public sealed partial class TaskDataSet
     /// <summary>Adds a written TimeLog to a task: its TLG element, with the next free name, and its two files.</summary>
     internal IsoTimeLog AddTimeLog(IsoTask task, TimeLogHeader header, ArraySegment<byte> binary)
     {
-        if (!ReferenceEquals(task.Parent, TaskData))
+        if (!task.IsDescendantOf(TaskData))
         {
             throw new InvalidOperationException("The task is no longer part of the set.");
         }
@@ -210,7 +210,7 @@ public sealed partial class TaskDataSet
 
     private void CheckTaskOfSet(IsoTask task, string paramName)
     {
-        if (!ReferenceEquals(task.Parent, TaskData))
+        if (!task.IsDescendantOf(TaskData))
         {
             throw new ArgumentException("The task is not part of the set's task data.", paramName);
         }

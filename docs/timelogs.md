@@ -110,7 +110,9 @@ would find (ISOX5019, ISOX5020), or that opening it would fail for the header (I
 ## Writing into a set
 
 `CreateTimeLog` starts a new TimeLog for a task of the set. Records are kept in memory until `CommitAsync`, which adds
-a `TLG` element to the task and the two files to `set.Files`. Disposing without a commit discards it.
+a `TLG` element to the task and the two files to `set.Files`. Disposing without a commit discards it. A TimeLog in
+memory holds at most 2 GB of records: `WriteAsync` refuses a record that could pass that with an
+`IsoXmlLimitExceededException`, writing nothing, so what was written can still be committed.
 
 ```csharp
 var definition = new TimeLogValueDefinition(new IsoDdi(0x0074), new IsoId("DET", 1));

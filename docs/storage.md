@@ -11,9 +11,9 @@ The storage types are in the `AgriSharp.IsoXml.Storage` namespace.
 | `TaskDataSet.LoadAsync(stream)` | A zip archive or a single XML file, from the stream's current position |
 | `TaskDataSet.LoadAsync(source)` | Any `ITaskDataSource`: `DirectoryTaskDataSource`, `ZipTaskDataSource`, `MemoryTaskDataStore`, or your own |
 
-A single XML file loaded by its path brings only the files it references: the files of its TimeLogs, grids and
-attached files, and its external files. Other files next to it are not part of the set (ISOX5008); load the folder to
-include them.
+A single XML file loaded by its path brings only the files it references: the files of its TimeLogs, grids, binary point
+files and attached files, and its external files. Other files next to it are not part of the set (ISOX5008); load the
+folder to include them.
 
 A loaded set reads its other files from the source when they are needed: on every save and every read of a TimeLog,
 grid or file. The source must stay available. For a stream, that depends on what it holds and whether it can seek:

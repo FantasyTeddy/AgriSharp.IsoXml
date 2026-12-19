@@ -17,8 +17,8 @@ public sealed partial class TaskDataSet
     /// Loads a set from a folder, a zip file, or a single XML file. In a folder or archive, the
     /// <c>TASKDATA.XML</c> closest to the root is used, at any depth, together with the files next to it.
     /// A single XML file (a path ending in <c>.xml</c>, usually <c>TASKDATA.XML</c>, but any name is accepted) is the
-    /// set's <c>TASKDATA.XML</c> and brings only the files next to it that it references: the TimeLogs, grids, attached
-    /// files and external files. Load the folder to include the other files.
+    /// set's <c>TASKDATA.XML</c> and brings only the files next to it that it references: the TimeLogs, grids, binary
+    /// point files, attached files and external files. Load the folder to include the other files.
     /// </summary>
     /// <exception cref="FileNotFoundException">The path does not exist.</exception>
     /// <exception cref="ArgumentException">The path is a file, not empty, that is neither a zip file nor an XML file (ending in <c>.xml</c>).</exception>
@@ -426,7 +426,7 @@ public sealed partial class TaskDataSet
 
     /// <summary>
     /// Chooses the TASKDATA.XML closest to the root and the files directly next to it. Subfolders are not part of
-    /// the set; files the standard references are always next to TASKDATA.XML.
+    /// the set; the schemas name files by bare names, so the files the task data names lie next to TASKDATA.XML.
     /// </summary>
     private static (TaskDataFile TaskData, List<SetFile> Files) SelectSetFiles(
         IReadOnlyList<TaskDataFile> listed, string sourceName, List<Diagnostic> diagnostics)

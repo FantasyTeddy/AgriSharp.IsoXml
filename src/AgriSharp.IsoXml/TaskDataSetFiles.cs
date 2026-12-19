@@ -91,7 +91,10 @@ public sealed class TaskDataSetFiles : IReadOnlyCollection<TaskDataSetFile>
     /// </summary>
     /// <param name="name">
     /// A file name, without a folder: files of a set lie next to <c>TASKDATA.XML</c>. Any name that every file system
-    /// accepts can be used, except <c>TASKDATA.XML</c>; task data references files such as <c>TLG00001.BIN</c>.
+    /// accepts can be used, except those of the files the set writes itself (<c>TASKDATA.XML</c> or the XML file it was
+    /// loaded from, the link list, its external files), of a file next to a single XML file that is not part of the
+    /// set, and the names reserved for a save's temporary files. Task data references files such as
+    /// <c>TLG00001.BIN</c>.
     /// </param>
     /// <param name="content">The content.</param>
     /// <exception cref="ArgumentException"><paramref name="name"/> cannot be used as the name of a file of the set.</exception>

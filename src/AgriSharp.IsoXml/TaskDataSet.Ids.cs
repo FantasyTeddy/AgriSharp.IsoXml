@@ -1,5 +1,4 @@
 using System;
-using System.Reflection;
 using AgriSharp.IsoXml.Model;
 using AgriSharp.IsoXml.Serialization;
 
@@ -16,8 +15,8 @@ public sealed partial class TaskDataSet
     /// The ID is one past the furthest number of that type code in the set: in the task data, including elements from
     /// external files, and in the link list, both the IDs of elements and the IDs that references name. An ID that a
     /// removed element had is therefore not given out again while the set names a higher one or still refers to it.
-    /// IDs the set cannot see are not counted: those in an external file that could not be read, in TimeLog files, or
-    /// in unknown content. Each call reads the whole set.
+    /// IDs the set cannot see are not counted: those in an external file or a link list that could not be read, in
+    /// TimeLog files, or in unknown content. Each call reads the whole set.
     /// </para>
     /// <para>
     /// The sign follows the set's <see cref="IsoTaskData.DataTransferOrigin"/>: negative numbers for a task controller
@@ -38,7 +37,7 @@ public sealed partial class TaskDataSet
     public IsoId NextId<T>()
         where T : IsoElement, IIsoIdentifiable
     {
-        var code = IdCode<T>.Code;
+        var code = IdIndex.CodeOf<T>();
         var collector = new IdCollector(code);
         collector.Add(TaskData);
         if (LinkList is { } linkList)
@@ -53,12 +52,6 @@ public sealed partial class TaskDataSet
             ? new IsoId(code, next)
             : throw new InvalidOperationException(
                 $"The set names {new IsoId(code, furthest)}, the furthest a {code} ID can hold.");
-    }
-
-    private static class IdCode<T>
-        where T : IsoElement
-    {
-        public static readonly string Code = typeof(T).GetCustomAttribute<IsoElementAttribute>()!.Code;
     }
 
     /// <summary>Collects the highest positive and the lowest negative number of one type code.</summary>
@@ -86,11 +79,7 @@ public sealed partial class TaskDataSet
 
         private void Visit(IsoElement element)
         {
-            if (element is IIsoIdentifiable identifiable)
-            {
-                Note(identifiable.Id);
-            }
-
+            Note(element.ReferenceId);
             element.VisitReferences(this);
         }
 

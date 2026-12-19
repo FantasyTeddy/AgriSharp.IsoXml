@@ -557,7 +557,7 @@ Arguments:
 
 **Not encoded as UTF-8**: Info, category Files, `IsoXmlDiagnostics.NonUtf8Encoding`
 
-An XML file is not encoded as UTF-8, which the standard requires. It is read with the encoding it declares (or with `LoadOptions.Encoding`) and written as UTF-8.
+An XML file is not encoded as UTF-8. Secondary sources say the standard requires UTF-8; the schemas do not say. It is read with the encoding it declares (or with `LoadOptions.Encoding`) and written as UTF-8.
 
 Only loading reports it; validation cannot repeat it (`IsLoadOnly`).
 
@@ -586,7 +586,7 @@ Arguments:
 
 **Subfolder is not part of the set**: Warning, category Files, `IsoXmlDiagnostics.SubfolderNotPartOfSet`
 
-A folder next to `TASKDATA.XML`. Files the standard references are always next to `TASKDATA.XML`, so subfolders are not part of the set and are not saved with it.
+A folder next to `TASKDATA.XML`. The schemas name files by bare names without a folder, so the files the task data names lie next to `TASKDATA.XML`; subfolders are not part of the set and are not saved with it.
 
 Only loading reports it; validation cannot repeat it (`IsLoadOnly`).
 
@@ -658,7 +658,7 @@ Arguments:
 
 **Files next to a single TASKDATA.XML are not part of the set**: Warning, category Files, `IsoXmlDiagnostics.FilesNextToSingleTaskData`
 
-A single XML file (usually `TASKDATA.XML`) was loaded by its path and files lie next to it that it does not reference. They are not part of the set (only the files of its TimeLogs, grids and attached files are), so saving the set elsewhere leaves them behind. Load the folder to include them.
+A single XML file (usually `TASKDATA.XML`) was loaded by its path and files lie next to it that it does not reference. They are not part of the set (only the files it references are: those of its TimeLogs, grids, binary point files and attached files, the link list among them, and its external files), so saving the set elsewhere leaves them behind. Load the folder to include them.
 
 Only loading reports it; validation cannot repeat it (`IsLoadOnly`).
 

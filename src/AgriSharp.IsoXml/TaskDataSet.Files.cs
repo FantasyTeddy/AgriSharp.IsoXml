@@ -273,8 +273,6 @@ internal sealed class SetFile
         }
     }
 
-
-
     public void MarkUnavailable(string reason) => UnavailableReason = reason;
 
     public void Replace(ArraySegment<byte> content)

@@ -189,7 +189,7 @@ public sealed partial class TaskDataSet
 
         var task = cells.Task;
         var grid = cells.Grid;
-        if (!ReferenceEquals(task.Parent, TaskData))
+        if (!task.IsDescendantOf(TaskData))
         {
             throw new InvalidOperationException("The task is no longer part of the set.");
         }
@@ -249,7 +249,7 @@ public sealed partial class TaskDataSet
 
     /// <summary>The task of the set that holds a grid.</summary>
     private IsoTask TaskOfGrid(IsoGrid grid, string paramName) =>
-        grid.Parent is IsoTask task && ReferenceEquals(task.Parent, TaskData)
+        grid.Parent is IsoTask task && task.IsDescendantOf(TaskData)
             ? task
             : throw new ArgumentException("The grid is not part of a task of the set's task data.", paramName);
 

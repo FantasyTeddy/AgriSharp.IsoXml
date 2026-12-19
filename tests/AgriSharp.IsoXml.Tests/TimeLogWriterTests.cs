@@ -79,6 +79,23 @@ public sealed class TimeLogWriterTests
     }
 
     [Fact]
+    public async Task A_record_that_could_pass_the_memory_limit_is_refused_and_the_rest_can_be_committed()
+    {
+        var (set, task) = NewSet();
+        await using var log = set.CreateTimeLog(task, new TimeLogHeader([Definition(0x0043, 1)], Gnss));
+        await log.WriteAsync(Entry(Day), Ct);
+        var written = log.BytesWritten;
+        log.MaxBytes = written + TimeLogFormat.MaxRecordSize - 1;
+
+        var ex = await Assert.ThrowsAsync<IsoXmlLimitExceededException>(() => log.WriteAsync(Entry(Day.AddSeconds(1)), Ct).AsTask());
+
+        Assert.Equal(log.MaxBytes, ex.Limit);
+        Assert.Equal(written, log.BytesWritten);
+        var timeLog = await log.CommitAsync(Ct);
+        Assert.Equal(written, (long?)timeLog.FileLength);
+    }
+
+    [Fact]
     public async Task Committing_adds_the_time_log_and_its_files()
     {
         var (set, task) = NewSet();

@@ -11,9 +11,10 @@ internal static class DecimalOf
 
     /// <summary>
     /// The decimal of <paramref name="value"/> rounded to 15 significant digits, the most that every double keeps
-    /// through text, without trailing zeros: 0.1 gives 0.1. A cast does not do this on every runtime: since .NET 11
-    /// it gives the double's exact binary value (0.1000000000000000055511151231). On .NET Framework, a value exactly
-    /// halfway between two 15-digit decimals may round the other way than on .NET Core (in its last digit).
+    /// through text, without trailing zeros: 0.1 gives 0.1. A cast does not do this on every runtime: before .NET 11
+    /// it keeps 15 significant digits but does not always round the last to the nearest, and since .NET 11 it gives the
+    /// double's exact binary value (0.1000000000000000055511151231). On .NET Framework, a value exactly halfway
+    /// between two 15-digit decimals may round the other way than on .NET Core (in its last digit).
     /// </summary>
     /// <exception cref="OverflowException">The value is not finite, or its 15 digits are beyond the range of a decimal.</exception>
     public static decimal Double(double value)

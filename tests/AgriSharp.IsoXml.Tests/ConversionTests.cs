@@ -298,6 +298,19 @@ public sealed class ConversionTests
     }
 
     [Fact]
+    public async Task A_link_list_that_cannot_be_read_is_removed_with_the_attached_file_that_announces_it()
+    {
+        var set = await Load(Root4 + """<AFE A="LINKLIST.XML" B="2" C="" D="1"/>""", ("LINKLIST.XML", Encoding.UTF8.GetBytes("not XML")));
+
+        var result = await set.ConvertAsync(IsoVersion.V3, cancellationToken: Ct);
+
+        Assert.Equal(["The link list 'LINKLIST.XML' is not defined in ISOXML version 3 and is removed"], result.Diagnostics.Select(d => d.Message));
+        Assert.Empty(set.TaskData.AttachedFiles);
+        var (_, store) = await Save(set);
+        Assert.DoesNotContain("LINKLIST.XML", store.Paths);
+    }
+
+    [Fact]
     public async Task Content_that_needs_an_interpretation_refuses_the_conversion()
     {
         var set = await Load(Root4 + """
