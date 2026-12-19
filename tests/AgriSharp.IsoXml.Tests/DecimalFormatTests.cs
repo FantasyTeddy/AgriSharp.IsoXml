@@ -1,4 +1,6 @@
 using System;
+using System.Globalization;
+using System.Numerics;
 using AgriSharp.IsoXml.Internal;
 using AgriSharp.IsoXml.Serialization;
 using AgriSharp.IsoXml.TimeLogs;
@@ -57,6 +59,29 @@ public sealed class DecimalFormatTests
     }
 
     [Theory]
+    [InlineData(4618374110623270304L)]   // 5.94021915734757 reads back as this value on .NET Framework only
+    [InlineData(4591870180066957722L)]   // 0.1
+    [InlineData(4546256821246921765L)]   // a 10 m cell in degrees north
+    public void A_double_attribute_reads_back_in_a_reader_that_parses_exactly(long bits)
+    {
+        var value = BitConverter.Int64BitsToDouble(bits);
+        var text = ValueFormat.Format(value, ValueFormat.Shortest);
+
+        Assert.True(IsNearest(text, value), text);
+    }
+
+    [Fact]
+    public void Random_double_attributes_read_back_in_a_reader_that_parses_exactly()
+    {
+        var random = new Random(3);
+        for (var i = 0; i < 20_000; i++)
+        {
+            var value = (random.NextDouble() * 200) - 100;
+            Assert.True(IsNearest(ValueFormat.Format(value, ValueFormat.Shortest), value));
+        }
+    }
+
+    [Theory]
     [InlineData(-0.0)]
     [InlineData(-1e-30)]
     public void Zero_has_no_sign(double value)
@@ -71,5 +96,46 @@ public sealed class DecimalFormatTests
     public void A_value_without_a_decimal_overflows(double value)
     {
         Assert.Throws<OverflowException>(() => DecimalOf.Double(value));
+    }
+
+    // Whether value is the double nearest the decimal text, computed exactly: the text is closer to value than half
+    // the distance to either neighbour of value.
+    private static bool IsNearest(string text, double value)
+    {
+        var (number, scale) = Rational(text);
+        var (vn, vd) = Exact(value);
+        foreach (var neighbour in new[] { Step(value, -1), Step(value, 1) })
+        {
+            var (nn, nd) = Exact(neighbour);
+            var difference = BigInteger.Abs((number * vd) - (vn * scale)) * nd * 2;
+            var gap = BigInteger.Abs((nn * vd) - (vn * nd)) * scale;
+            if (difference >= gap)
+            {
+                return false;
+            }
+        }
+
+        return true;
+
+        static double Step(double v, int by) =>
+            BitConverter.Int64BitsToDouble(BitConverter.DoubleToInt64Bits(v) + (v >= 0 ? by : -by));
+
+        static (BigInteger Number, BigInteger Scale) Rational(string s)
+        {
+            var parts = s.Split('.');
+            var fraction = parts.Length == 2 ? parts[1] : "";
+            return (BigInteger.Parse(parts[0] + fraction, CultureInfo.InvariantCulture), BigInteger.Pow(10, fraction.Length));
+        }
+
+        static (BigInteger Number, BigInteger Denominator) Exact(double v)
+        {
+            var bits = BitConverter.DoubleToInt64Bits(v);
+            var exponent = (int)((bits >> 52) & 0x7FF);
+            var mantissa = bits & 0xF_FFFF_FFFF_FFFF;
+            mantissa = exponent == 0 ? mantissa : mantissa | (1L << 52);
+            exponent = (exponent == 0 ? 1 : exponent) - 1075;
+            var number = new BigInteger(mantissa) * (bits < 0 ? -1 : 1);
+            return exponent >= 0 ? (number * BigInteger.Pow(2, exponent), 1) : (number, BigInteger.Pow(2, -exponent));
+        }
     }
 }

@@ -289,14 +289,37 @@ internal static class ValueFormat
 #if NETCOREAPP3_0_OR_GREATER
         return value.ToString("R", CultureInfo.InvariantCulture);
 #else
-        // "R" of .NET Framework does not always read back; try 15 digits, then 17, which always do. The text may then
-        // differ from .NET Core's in its last digits; it reads back as the same value.
-        var text = value.ToString("G15", CultureInfo.InvariantCulture);
-        return double.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture).Equals(value)
-            ? text
-            : value.ToString("G17", CultureInfo.InvariantCulture);
+        // On .NET Core 3.0 and later, "R" gives the shortest text that reads back. .NET Framework's "R" does not always
+        // read back, and its parsing is one unit in the last place off for some texts, so the text is checked exactly
+        // rather than parsed back: the first of 15, 16 and 17 digits that reads back as the value; 17 digits always do.
+        // The text may differ from .NET Core's in its last digits; it reads back as the same value.
+        if (ParsesExactly)
+        {
+            return value.ToString("R", CultureInfo.InvariantCulture);
+        }
+
+        foreach (var format in ShorterFormats)
+        {
+            var text = value.ToString(format, CultureInfo.InvariantCulture);
+            if (ExactDouble.IsNearest(text, value))
+            {
+                return text;
+            }
+        }
+
+        return value.ToString("G17", CultureInfo.InvariantCulture);
 #endif
     }
+
+#if !NETCOREAPP3_0_OR_GREATER
+    private static readonly string[] ShorterFormats = ["G15", "G16"];
+
+    // Whether this runtime formats "R" and parses doubles exactly: .NET Core 3.0 and later, which may run this build.
+    private static readonly bool ParsesExactly =
+        Environment.Version.Major >= 5
+        || System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription.StartsWith(
+            ".NET Core 3.", StringComparison.Ordinal);
+#endif
 
     /// <summary>Rewrites a number such as <c>-1.5E-05</c> as <c>-0.000015</c>.</summary>
     private static string ExpandExponent(string text)
