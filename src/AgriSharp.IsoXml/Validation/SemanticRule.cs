@@ -98,7 +98,7 @@ internal sealed class SemanticContext
 /// <summary>The semantic rules, in the order <see cref="TaskDataSet.ValidateAsync"/> runs them.</summary>
 internal static class SemanticRules
 {
-    public static IReadOnlyList<ISemanticRule> All { get; } = [new GridLayoutRule(), new PolygonAreaRule()];
+    public static IReadOnlyList<ISemanticRule> All { get; } = [new GridLayoutRule(), new PolygonAreaRule(), new PointFileRule()];
 
     /// <summary>Runs every rule.</summary>
     public static async Task CheckAsync(SemanticContext context, CancellationToken cancellationToken)

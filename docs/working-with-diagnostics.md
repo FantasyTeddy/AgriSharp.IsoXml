@@ -166,7 +166,7 @@ if (result.HasErrors) { /* ... */ }
 It checks the structure against the schema of the set's version, the references as a save writes them, and the set's
 files as loading reports them. Only validation checks rules about meaning that the schema cannot express: each grid
 against the length of its file and its treatment zones (ISOX3001, ISOX3002), the rings of polygons (ISOX3003) and stated
-areas (ISOX3004, ISOX3005). It reads binary point files for the polygons and the header of every binary TimeLog
+areas (ISOX3004, ISOX3005). It reads every binary point file and the header of every binary TimeLog
 (ISOX5019, ISOX5020, ISOX5032), but no grid cells or TimeLog records.
 
 Validation checks the set as it is now, so it repeats what loading reported about structure, references and files,

@@ -51,17 +51,19 @@ public sealed partial class TaskDataSet
     /// into memory.
     /// </para>
     /// <para>
-    /// The rings of every polygon are read, with the points of binary point files, to check that each has at least three
-    /// different positions (<see cref="IsoXmlDiagnostics.RingTooFewPositions"/>) and that the areas partfields and
-    /// polygons state agree with them (<see cref="IsoXmlDiagnostics.StatedAreaDiffers"/>,
-    /// <see cref="IsoXmlDiagnostics.StatedAreaZero"/>). What reading the point files finds is reported as reading them
-    /// reports it (e.g. <see cref="IsoXmlDiagnostics.PointFileTruncated"/>); a point file that cannot be read from
-    /// storage or is damaged is reported (<see cref="IsoXmlDiagnostics.PointFileNotRead"/>), and validation continues.
-    /// The header of every binary TimeLog is read, even without its binary file, and what <see cref="OpenTimeLogAsync"/>
-    /// would find in it is reported (<see cref="IsoXmlDiagnostics.TimeLogHeaderValueIgnored"/>,
-    /// <see cref="IsoXmlDiagnostics.InvalidTimeLogValueDefinition"/>), as is a header it would refuse
-    /// (<see cref="IsoXmlDiagnostics.TimeLogHeaderNotRead"/>). No other file content is read: neither grid cells nor
-    /// TimeLog records.
+    /// The rings of every polygon are read, with the points of binary point files, to check that each has at least
+    /// three different positions (<see cref="IsoXmlDiagnostics.RingTooFewPositions"/>) and that the areas partfields
+    /// and polygons state agree with them (<see cref="IsoXmlDiagnostics.StatedAreaDiffers"/>, <see
+    /// cref="IsoXmlDiagnostics.StatedAreaZero"/>). The binary point files of other line strings, such as guidance lines
+    /// and tram lines, and of partfields' own points are read too. What reading the point files finds is reported as
+    /// reading them reports it (e.g. <see cref="IsoXmlDiagnostics.PointFileTruncated"/>); a point file that cannot be
+    /// read from storage or is damaged is reported (<see cref="IsoXmlDiagnostics.PointFileNotRead"/>), and validation
+    /// continues. The header of every binary TimeLog is read, even without its binary file, and what <see
+    /// cref="OpenTimeLogAsync"/> would find in it is reported (<see
+    /// cref="IsoXmlDiagnostics.TimeLogHeaderValueIgnored"/>, <see
+    /// cref="IsoXmlDiagnostics.InvalidTimeLogValueDefinition"/>), as is a header it would refuse (<see
+    /// cref="IsoXmlDiagnostics.TimeLogHeaderNotRead"/>). No other file content is read: neither grid cells nor TimeLog
+    /// records.
     /// </para>
     /// </remarks>
     /// <param name="options">The options, or <see langword="null"/> for the defaults.</param>

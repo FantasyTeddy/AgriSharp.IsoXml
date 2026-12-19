@@ -128,7 +128,7 @@ Arguments:
 
 **Point file layout unknown**: Error, category Structure, `IsoXmlDiagnostics.PointFileLayoutUnknown`
 
-A point names a binary point file but writes no attribute empty, so what the file holds is unknown. Reported by `TaskDataSet.ReadPointsAsync` and `TaskDataSet.ReadRegionAsync`, which leave the point and the points of its file out, by `TaskDataSet.ValidateAsync` for the rings of polygons, and by `TaskDataSet.ConvertAsync` and `TaskDataSet.PreviewConversionAsync` when converting to version 3, for point lists that name a binary point file.
+A point names a binary point file but writes no attribute empty, so what the file holds is unknown. Reported by `TaskDataSet.ReadPointsAsync` and `TaskDataSet.ReadRegionAsync`, which leave the point and the points of its file out, by `TaskDataSet.ValidateAsync` for every such point, and by `TaskDataSet.ConvertAsync` and `TaskDataSet.PreviewConversionAsync` when converting to version 3, for point lists that name a binary point file.
 
 Message: `{0} names the point file '{1}' but writes no attribute empty, so what the file holds is unknown; the point and the points of its file are left out`
 
@@ -899,7 +899,7 @@ Arguments:
 
 **Point file ends within a point**: Error, category Files, `IsoXmlDiagnostics.PointFileTruncated`
 
-A binary point file ends within a point; the whole points are read, the bytes after them are not. Reported by `TaskDataSet.ReadPointsAsync` and `TaskDataSet.ReadPointFileAsync`, and by `TaskDataSet.ValidateAsync` for the rings of polygons.
+A binary point file ends within a point; the whole points are read, the bytes after them are not. Reported by `TaskDataSet.ReadPointsAsync` and `TaskDataSet.ReadPointFileAsync`, and by `TaskDataSet.ValidateAsync` for every point file.
 
 Message: `The point file '{0}' has {1} bytes, which is not a whole number of {2}-byte points; the {3} bytes after the last whole point are not read`
 
@@ -914,7 +914,7 @@ Arguments:
 
 **Point file value out of range**: Warning, category Files, `IsoXmlDiagnostics.PointFileValueOutOfRange`
 
-Points of a binary point file hold a value outside the schema's range, e.g. an undefined type or a colour of 255; the values are kept as read, and storing them again with `TaskDataSet.SetPointFile` is refused until they are corrected. Reported once per value by `TaskDataSet.ReadPointsAsync` and `TaskDataSet.ReadPointFileAsync`, and by `TaskDataSet.ValidateAsync` for the rings of polygons.
+Points of a binary point file hold a value outside the schema's range, e.g. an undefined type or a colour of 255; the values are kept as read, and storing them again with `TaskDataSet.SetPointFile` is refused until they are corrected. Reported once per value by `TaskDataSet.ReadPointsAsync` and `TaskDataSet.ReadPointFileAsync`, and by `TaskDataSet.ValidateAsync` for every point file.
 
 Message: `In the point file '{0}', {1} points hold a value outside the schema's range (the {2} must be from {4} to {5}); the values are kept as read; the first is the point at index {3} of the points read`
 

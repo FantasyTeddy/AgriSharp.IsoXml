@@ -141,4 +141,5 @@ A point list's `Diagnostics` name the points that were left out and the problems
 Build polygons, line strings and points in the model as any other element (see
 [Getting started](getting-started.md)). In version 4, `SetPointFile` stores many points as a binary point file of one
 point element; `ReadPointFileAsync` reads such a file back exactly as it is stored. `ValidateAsync` checks the rings
-and the stated areas (ISOX3003 to ISOX3005).
+and the stated areas (ISOX3003 to ISOX3005), and reads every binary point file, of rings and of other line strings and
+points alike, reporting what reading finds (e.g. ISOX5028).

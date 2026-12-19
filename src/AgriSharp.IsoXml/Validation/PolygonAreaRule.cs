@@ -36,6 +36,11 @@ internal sealed class PolygonAreaRule : ISemanticRule
     // A computed area below this (in square metres) counts as none, e.g. that of a polygon with only holes.
     private const double NoArea = 0.5;
 
+    /// <summary>Whether a line string is a ring this rule reads: an outer ring or a hole of a polygon.</summary>
+    public static bool IsRing(IsoLineString lineString) =>
+        lineString.Parent is IsoPolygon
+        && lineString.Type is IsoLineStringType.PolygonExterior or IsoLineStringType.PolygonInterior;
+
     public async Task CheckAsync(SemanticContext context, CancellationToken cancellationToken)
     {
         // The area of each polygon's rings, or null when it has no rings or a ring's positions cannot all be read.
@@ -47,16 +52,12 @@ internal sealed class PolygonAreaRule : ISemanticRule
             var complete = true;
             foreach (var lineString in polygon.LineStrings.ToList())
             {
-                var sign = lineString.Type switch
-                {
-                    IsoLineStringType.PolygonExterior => 1,
-                    IsoLineStringType.PolygonInterior => -1,
-                    _ => 0,
-                };
-                if (sign == 0)
+                if (!IsRing(lineString))
                 {
                     continue;
                 }
+
+                var sign = lineString.Type == IsoLineStringType.PolygonExterior ? 1 : -1;
 
                 var (points, read) = await context.ReadPointsAsync(lineString.Points, cancellationToken).ConfigureAwait(false);
                 complete &= read;
@@ -88,7 +89,7 @@ internal sealed class PolygonAreaRule : ISemanticRule
             foreach (var polygon in partfield.Polygons.Where(p => p.Type == IsoPolygonType.PartfieldBoundary))
             {
                 var polygonArea = areas[polygon];
-                if (polygonArea is null && polygon.LineStrings.Any(l => l.Type is IsoLineStringType.PolygonExterior or IsoLineStringType.PolygonInterior))
+                if (polygonArea is null && polygon.LineStrings.Any(IsRing))
                 {
                     complete = false;
                     break;

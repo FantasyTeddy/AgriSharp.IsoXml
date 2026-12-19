@@ -109,12 +109,14 @@ public sealed class RealWorldTests
         _ = await plain.TaskDataSet.SaveAsync(withoutValidation, cancellationToken: Ct);
         var normalized = await plain.TaskDataSet.SaveAsync(new MemoryTaskDataStore(), new SaveOptions { Normalize = true }, Ct);
 
-        // Structure and references: exactly what the save reports. Duplicated zone codes come from the grid rule.
+        // Structure and references: exactly what the save reports. Duplicated zone codes come from the grid rule, an
+        // unknown point file layout from reading the point files.
         // Validation names the files as loading found them, e.g. in a folder of a zip or as a single XML file of another
         // name; the save names those it wrote, next to TASKDATA.XML.
         static string[] Checks(IEnumerable<Diagnostic> diagnostics) => diagnostics
             .Where(d => d.Code.StartsWith("ISOX1", StringComparison.Ordinal) || d.Code.StartsWith("ISOX2", StringComparison.Ordinal))
-            .Where(d => d.Descriptor != IsoXmlDiagnostics.DuplicateTreatmentZoneCode)
+            .Where(d => d.Descriptor != IsoXmlDiagnostics.DuplicateTreatmentZoneCode
+                && d.Descriptor != IsoXmlDiagnostics.PointFileLayoutUnknown)
             .Select(d => $"{d.Code} {AsSaved(d.Location)} {d.Message}")
             .OrderBy(t => t, StringComparer.Ordinal)
             .ToArray();
@@ -122,7 +124,8 @@ public sealed class RealWorldTests
         Assert.Equal(Checks(normalized.Diagnostics), Checks(normalizedValidation.Diagnostics));
 
         // The set's files: the problems with them that loading reported, and no other kinds, besides those in TimeLog
-        // headers, which loading does not read, and files no element names, which only validation reports.
+        // headers and point files, which loading does not read, and files no element names, which only validation
+        // reports.
         var loaded = plain.Diagnostics.Select(d => d.Code).ToHashSet(StringComparer.Ordinal);
         var validatedCodes = validation.Diagnostics.Select(d => d.Code).ToHashSet(StringComparer.Ordinal);
         Assert.DoesNotContain(
@@ -291,7 +294,8 @@ public sealed class RealWorldTests
 
     private static readonly string[] TimeLogHeaderCodes = ["ISOX5019", "ISOX5020", "ISOX5032"];
 
-    private static readonly string[] ValidationOnlyFileCodes = [.. TimeLogHeaderCodes, "ISOX5033"];
+    private static readonly string[] ValidationOnlyFileCodes =
+        [.. TimeLogHeaderCodes, "ISOX5028", "ISOX5029", "ISOX5031", "ISOX5033"];
 
     private static async Task AssertTimeLogHeadersMatchTheReaderAsync(TaskDataSet set, ValidationResult validation)
     {

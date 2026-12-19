@@ -97,7 +97,7 @@ public static class IsoXmlDiagnostics
     /// <summary>
     /// ISOX1008: a point names a binary point file but writes no attribute empty, so what the file holds is unknown.
     /// Reported by <see cref="TaskDataSet.ReadPointsAsync"/> and <see cref="TaskDataSet.ReadRegionAsync"/>, which leave
-    /// the point and the points of its file out, by <see cref="TaskDataSet.ValidateAsync"/> for the rings of polygons,
+    /// the point and the points of its file out, by <see cref="TaskDataSet.ValidateAsync"/> for every such point,
     /// and by <see cref="TaskDataSet.ConvertAsync"/> and <see cref="TaskDataSet.PreviewConversionAsync"/> when
     /// converting to version 3, for point lists that name a binary point file.
     /// </summary>
@@ -765,7 +765,7 @@ public static class IsoXmlDiagnostics
     /// <summary>
     /// ISOX5028: a binary point file ends within a point; the whole points are read, the bytes after them are not.
     /// Reported by <see cref="TaskDataSet.ReadPointsAsync"/> and <see cref="TaskDataSet.ReadPointFileAsync"/>, and by
-    /// <see cref="TaskDataSet.ValidateAsync"/> for the rings of polygons.
+    /// <see cref="TaskDataSet.ValidateAsync"/> for every point file.
     /// </summary>
     /// <remarks>Arguments: {0} the point file, {1} its length in bytes, {2} the bytes of a point, {3} the bytes not read.</remarks>
     public static DiagnosticDescriptor PointFileTruncated { get; } = BuiltIn(
@@ -780,7 +780,7 @@ public static class IsoXmlDiagnostics
     /// colour of 255; the values are kept as read, and storing them again with
     /// <see cref="TaskDataSet.SetPointFile"/> is refused until they are corrected. Reported once per value by
     /// <see cref="TaskDataSet.ReadPointsAsync"/> and <see cref="TaskDataSet.ReadPointFileAsync"/>, and by
-    /// <see cref="TaskDataSet.ValidateAsync"/> for the rings of polygons.
+    /// <see cref="TaskDataSet.ValidateAsync"/> for every point file.
     /// </summary>
     /// <remarks>Arguments: {0} the point file, {1} the number of points, {2} the value (<see cref="Model.PointFileFields"/>), {3} the index of the first point, {4} and {5} the smallest and largest value allowed.</remarks>
     public static DiagnosticDescriptor PointFileValueOutOfRange { get; } = BuiltIn(

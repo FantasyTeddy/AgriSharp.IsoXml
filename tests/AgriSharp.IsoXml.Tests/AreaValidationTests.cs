@@ -184,6 +184,53 @@ public sealed class AreaValidationTests
         Assert.DoesNotContain(validation.Diagnostics, d => d.Descriptor == IsoXmlDiagnostics.StatedAreaDiffers);
     }
 
+    [Theory]
+    [InlineData("""<LSG A="3"><PNT A="2" C="" D="" J="PNT00001"/></LSG>""")]
+    [InlineData("""<PLN A="1"><LSG A="3"><PNT A="2" C="" D="" J="PNT00001"/></LSG></PLN>""")]
+    [InlineData("""<LSG A="1"><PNT A="2" C="" D="" J="PNT00001"/></LSG>""")]
+    [InlineData("""<PNT A="2" C="" D="" J="PNT00001"/>""")]
+    [InlineData("""<GGP A="GGP1"><GPN A="GPN1" C="1"><LSG A="5"><PNT A="6" C="" D="" J="PNT00001"/></LSG></GPN></GGP>""")]
+    public async Task A_point_file_outside_a_ring_is_read_too(string content)
+    {
+        var set = await LoadAsync(Partfield(900000, content), ("PNT00001.BIN", [.. BoxFile(), 0, 0, 0, 0]));
+
+        var validation = await set.ValidateAsync(cancellationToken: Ct);
+
+        var diagnostic = Assert.Single(validation.Diagnostics, d => d.Descriptor == IsoXmlDiagnostics.PointFileTruncated);
+        Assert.Equal("PNT00001.BIN", diagnostic.Location.FilePath);
+    }
+
+    [Fact]
+    public async Task A_point_file_of_a_treatment_zone_s_line_that_is_not_a_ring_is_read_too()
+    {
+        var xml = Root4
+            + """<TSK A="TSK1" G="1"><TZN A="1"><PLN A="3"><LSG A="3"><PNT A="2" C="" D="" J="PNT00001"/></LSG></PLN></TZN></TSK>"""
+            + "</ISO11783_TaskData>";
+        var set = await LoadAsync(xml, ("PNT00001.BIN", [.. BoxFile(), 0, 0, 0, 0]));
+
+        var validation = await set.ValidateAsync(cancellationToken: Ct);
+
+        Assert.Single(validation.Diagnostics, d => d.Descriptor == IsoXmlDiagnostics.PointFileTruncated);
+    }
+
+    [Fact]
+    public async Task A_value_out_of_range_or_an_unknown_layout_outside_a_ring_is_reported()
+    {
+        var outOfRange = Box.SelectMany(p => Position(p).Concat(new byte[] { 255 })).ToArray();
+        var set = await LoadAsync(
+            Partfield(
+                900000,
+                """<LSG A="3"><PNT A="2" C="" D="" F="" J="PNT00001"/></LSG>""",
+                """<LSG A="6"><PNT A="2" C="1" D="1" J="PNT00002"/></LSG>"""),
+            ("PNT00001.BIN", outOfRange),
+            ("PNT00002.BIN", BoxFile()));
+
+        var validation = await set.ValidateAsync(cancellationToken: Ct);
+
+        Assert.Single(validation.Diagnostics, d => d.Descriptor == IsoXmlDiagnostics.PointFileValueOutOfRange);
+        Assert.Single(validation.Diagnostics, d => d.Descriptor == IsoXmlDiagnostics.PointFileLayoutUnknown);
+    }
+
     [Fact]
     public async Task A_value_out_of_range_besides_the_positions_is_reported_and_the_area_still_compared()
     {
