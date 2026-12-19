@@ -141,6 +141,18 @@ invalid calls throw the usual .NET exceptions.
 | `IsoDevice.GetElementTree` | `DeviceElementTree.Diagnostics` | Broken object ID links within the device (ISOX2007 to ISOX2010); loading, validation and saving report them too |
 | `DdiDictionary.LoadIsobusNetExportAsync` | `DdiLoadResult` | Problems in the export (ISOX6xxx) |
 
+To show one device's broken links as the entries of a list the app already shows, match them against the device's
+tree: the codes alone do not say which device an entry is about, and loading, validation and saving report the same
+descriptor and element that the tree does. Take a list of the set as it is now, such as a validation result after the
+last change; load diagnostics still describe the device as it was read.
+
+```csharp
+var tree = device.GetElementTree();
+var brokenLinks = validation.Diagnostics
+    .Where(d => tree.Diagnostics.Any(t => t.Descriptor == d.Descriptor && t.Element == d.Element))
+    .ToList();
+```
+
 ## Validating
 
 `ValidateAsync` checks the set without saving or changing it:

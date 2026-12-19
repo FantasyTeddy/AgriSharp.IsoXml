@@ -132,6 +132,29 @@ public class DiagnosticElementTests
             marked);
     }
 
+    [Fact]
+    public async Task A_devices_broken_links_are_picked_from_validation_by_its_tree()
+    {
+        var set = (await LoadAsync(("TASKDATA.XML", Header
+            + """<DVC A="DVC1" D="A00084000E2A9B12" F="31303030303030" G="FF656E00000000"><DET A="DET1" B="1" C="1" E="0" F="0"><DOR A="99"/></DET></DVC>"""
+            + """<DVC A="DVC2" D="A00084000E2A9B13" F="31303030303031" G="FF656E00000000"><DET A="DET2" B="1" C="1" E="0" F="0"><DOR A="98"/></DET></DVC>"""
+            + """<TSK A="TSK1" C="CTR9" G="1"/></ISO11783_TaskData>"""))).TaskDataSet;
+        var validation = await set.ValidateAsync(cancellationToken: Ct);
+        var device = set.TaskData.Devices[0];
+
+        // As working-with-diagnostics.md shows it.
+        var tree = device.GetElementTree();
+        var brokenLinks = validation.Diagnostics
+            .Where(d => tree.Diagnostics.Any(t => t.Descriptor == d.Descriptor && t.Element == d.Element))
+            .ToList();
+
+        var link = Assert.Single(brokenLinks);
+        Assert.Equal(IsoXmlDiagnostics.UnresolvedObjectId, link.Descriptor);
+        Assert.Same(device.Elements[0].ObjectReferences[0], link.Element);
+        Assert.Contains(validation.Diagnostics, d => d.Descriptor == IsoXmlDiagnostics.UnresolvedObjectId && d.Element == set.TaskData.Devices[1].Elements[0].ObjectReferences[0]);
+        Assert.Contains(validation.Diagnostics, d => d.Descriptor.Category == DiagnosticCategory.Reference && d.Element == set.TaskData.Tasks[0]);
+    }
+
     private static async Task<LoadResult> LoadAsync(params (string Name, string Content)[] files)
     {
         var store = new MemoryTaskDataStore();
