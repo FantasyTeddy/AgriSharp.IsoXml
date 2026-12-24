@@ -3,6 +3,10 @@
 A .NET library for reading, writing, converting and validating ISOXML task data (ISO 11783-10), the format farm
 management systems and ISOBUS task controllers exchange tasks, field boundaries, prescription maps and logged data in.
 
+To look inside ISOXML files without writing code, open them in
+[ISOXML Explorer](https://fantasyteddy.github.io/AgriSharp.IsoXml.Explorer/), a web app built on this library. It runs in
+your browser and does not upload your files.
+
 ## Install
 
 ```shell
@@ -11,10 +15,14 @@ dotnet add package AgriSharp.IsoXml
 
 Targets .NET 10 and .NET Standard 2.0; tested on .NET 10 and .NET Framework 4.7.2.
 
+The library is at 0.x: a new minor version (0.8, 0.9, …) may change the API. The
+[release notes](https://github.com/FantasyTeddy/AgriSharp.IsoXml/releases) say what changed.
+
 ## Example
 
 ```csharp
 using AgriSharp.IsoXml;
+using AgriSharp.IsoXml.Model;
 
 // A folder that contains TASKDATA.XML, a zip file or a single XML file.
 var loaded = await TaskDataSet.LoadAsync("TASKDATA.zip");
@@ -29,7 +37,7 @@ foreach (var task in set.TaskData.Tasks)
     Console.WriteLine($"{task.Id} {task.Designator}: {task.Status}");
 }
 
-set.TaskData.Customers[0].LastName = "Miller";
+set.TaskData.Customers.Add(new IsoCustomer { Id = set.NextId<IsoCustomer>(), LastName = "Miller" });
 await set.SaveAsync("TASKDATA", new SaveOptions { Overwrite = true });
 ```
 
