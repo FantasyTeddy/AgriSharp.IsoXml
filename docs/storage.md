@@ -241,7 +241,8 @@ save over the set's own source (ISOX5011). Give it new content or remove it to r
 ## External files
 
 External files (`XFR`, e.g. `TSK00001.XML`) hold elements outside `TASKDATA.XML`. Loading reads their elements into
-`set.TaskData` where they are referenced. They are not listed in `Files`; `set.ExternalFiles` lists them.
+`set.TaskData` where they are referenced. They are not listed in `Files`; `set.ExternalFiles` lists them (each
+access works the list out anew, so keep it in a variable rather than reading the property repeatedly).
 
 - `GetExternalFile(element)` returns the external file an element is saved in, or `null` for `TASKDATA.XML`.
 - `MoveToExternalFile(element, "TSK00002")` and `MoveToTaskData(element)` change where an element is saved.

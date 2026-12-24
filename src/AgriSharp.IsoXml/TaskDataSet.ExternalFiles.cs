@@ -43,6 +43,10 @@ public sealed partial class TaskDataSet
     /// content the library does not know, and each referenced file that is missing or cannot be read. Their elements
     /// are part of <see cref="TaskData"/>; see <see cref="GetExternalFile"/>. The list is a snapshot.
     /// </summary>
+    /// <remarks>
+    /// Each access works the list out from all top-level elements of the set; keep it in a variable instead of reading
+    /// the property repeatedly.
+    /// </remarks>
     public IReadOnlyList<TaskDataSetExternalFile> ExternalFiles
     {
         get
