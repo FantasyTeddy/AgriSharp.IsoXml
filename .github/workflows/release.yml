@@ -17,7 +17,7 @@ jobs:
       contents: write # create the GitHub release
       id-token: write # trusted publishing to nuget.org
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
