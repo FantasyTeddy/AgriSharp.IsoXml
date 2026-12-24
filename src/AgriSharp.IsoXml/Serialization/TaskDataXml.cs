@@ -91,7 +91,7 @@ internal static class TaskDataXml
 
         try
         {
-            using var reader = XmlReader.Create(input, ReaderSettings);
+            using var reader = new NestingLimitReader(XmlReader.Create(input, ReaderSettings), "The file", filePath);
             reader.MoveToContent();
             if (reader.NodeType != XmlNodeType.Element
                 || !string.Equals(reader.LocalName, rootName, StringComparison.Ordinal))

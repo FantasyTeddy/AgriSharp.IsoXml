@@ -307,6 +307,12 @@ var folder = used.Substring(0, used.LastIndexOf('/') + 1); // "" or e.g. "TASKDA
 Only bytes actually read count; sizes that a zip or custom source declares are not trusted. Exceeding a limit throws
 `IsoXmlLimitExceededException`, whose `LimitName` and `Limit` name the limit.
 
+An XML file whose elements are nested more than 256 levels deep is not read either, whatever its size, as it could take
+very long to load and grow to gigabytes when saved. This limit is the library's and fixed; the standard's own elements
+nest a few levels deep. It is treated like a file that is not well-formed: loading such a `TASKDATA.XML` and opening a
+TimeLog with such a header throw `IsoXmlFormatException`; an external file, a link list, and a header that validation
+reads are reported as unreadable (ISOX5016, ISOX5030, ISOX5032).
+
 ## Encoding
 
 Saving writes XML files as UTF-8. Loading reads a file in another declared encoding and reports it (ISOX5001). A file

@@ -704,6 +704,14 @@ public sealed class TimeLogTests
     }
 
     [Fact]
+    public async Task A_header_nested_too_deep_cannot_be_opened()
+    {
+        var ex = await Assert.ThrowsAsync<IsoXmlFormatException>(() => OpenAsync("<TIM>" + TestText.Nested(256) + "</TIM>", []));
+
+        Assert.Matches("^The TimeLog header '[^']+' nests elements more than 256 levels deep", ex.Message);
+    }
+
+    [Fact]
     public async Task A_missing_file_or_a_foreign_timelog_cannot_be_opened()
     {
         var store = new MemoryTaskDataStore();

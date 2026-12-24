@@ -16,4 +16,8 @@ internal static class TestText
 
         return result.ToString();
     }
+
+    /// <summary>Elements the standard does not define, nested the given number of levels deep.</summary>
+    public static string Nested(int levels) =>
+        new StringBuilder().Insert(0, "<X>", levels).Insert(3 * levels, "</X>", levels).ToString();
 }

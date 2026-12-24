@@ -35,7 +35,7 @@ internal static class TimeLogHeaderParser
         try
         {
             using var stream = new MemoryStream(content.Array!, content.Offset, content.Count, writable: false);
-            using var reader = XmlReader.Create(stream, ReaderSettings);
+            using var reader = new NestingLimitReader(XmlReader.Create(stream, ReaderSettings), subject, fileName);
             root = XDocument.Load(reader, System.Xml.Linq.LoadOptions.SetLineInfo).Root!;
         }
         catch (XmlException ex)

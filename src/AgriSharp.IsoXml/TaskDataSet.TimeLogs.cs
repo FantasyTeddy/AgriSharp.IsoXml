@@ -32,7 +32,8 @@ public sealed partial class TaskDataSet
     /// <exception cref="IsoXmlFormatException">
     /// The TimeLog has no file name or no type; its type is not 1 (binary), the only one the standard defines; the set
     /// lacks the header or the binary file, or one is not available; or the header does not describe the records: it
-    /// is not XML, its root is not TIM, or it logs a position field the standard does not define.
+    /// is not XML, nests elements more than 256 levels deep, its root is not TIM, or it logs a position field the
+    /// standard does not define.
     /// </exception>
     /// <exception cref="IsoXmlLimitExceededException">The header is larger than <see cref="LoadOptions.MaxSetSize"/>.</exception>
     /// <exception cref="IOException">The header cannot be read.</exception>

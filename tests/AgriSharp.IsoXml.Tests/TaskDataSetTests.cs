@@ -461,6 +461,27 @@ public sealed class TaskDataSetTests : IDisposable
         Assert.Equal("Müller", result.TaskDataSet.TaskData.Customers[0].LastName);
     }
 
+    [Theory]
+    [InlineData(255, true)] // with the root, 256 levels
+    [InlineData(256, false)]
+    [InlineData(200_000, false)]
+    public async Task Taskdata_nested_too_deep_throws(int levels, bool isRead)
+    {
+        var xml = MinimalXml.With("</ISO11783_TaskData>", TestText.Nested(levels) + "</ISO11783_TaskData>");
+
+        if (isRead)
+        {
+            var set = (await LoadBytesAsync(Encoding.UTF8.GetBytes(xml))).TaskDataSet;
+            Assert.Equal(levels, Assert.Single(set.TaskData.GetUnknownElements()).DescendantsAndSelf().Count());
+            return;
+        }
+
+        var ex = await Assert.ThrowsAsync<IsoXmlFormatException>(() => LoadBytesAsync(Encoding.UTF8.GetBytes(xml)));
+
+        Assert.Contains("more than 256 levels deep", ex.Message, StringComparison.Ordinal);
+        Assert.NotNull(ex.Location?.Line);
+    }
+
     [Fact]
     public async Task Too_large_taskdata_throws()
     {

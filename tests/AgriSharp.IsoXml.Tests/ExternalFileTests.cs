@@ -382,6 +382,23 @@ public sealed class ExternalFileTests : IDisposable
     }
 
     [Fact]
+    public async Task An_external_file_nested_too_deep_is_reported_and_kept()
+    {
+        var source = Store();
+        var nested = "<XFC>" + TestText.Nested(256) + "</XFC>";
+        source.SetFile("TSK00001.XML", Encoding.UTF8.GetBytes(nested));
+        var result = await TaskDataSet.LoadAsync(source, cancellationToken: Ct);
+        var target = new MemoryTaskDataStore();
+
+        await result.TaskDataSet.SaveAsync(target, cancellationToken: Ct);
+
+        var unreadable = Assert.Single(result.Diagnostics);
+        Assert.Equal("ISOX5016", unreadable.Code);
+        Assert.Contains("256 levels deep", unreadable.Message, StringComparison.Ordinal);
+        Assert.Equal(nested, Text(target, "TSK00001.XML"));
+    }
+
+    [Fact]
     public async Task Saving_back_to_a_zip_rewrites_external_files()
     {
         var zip = Path.Combine(_root, "set.zip");

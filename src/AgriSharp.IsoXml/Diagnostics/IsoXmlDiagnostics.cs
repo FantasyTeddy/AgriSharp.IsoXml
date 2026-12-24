@@ -863,8 +863,9 @@ public static class IsoXmlDiagnostics
         DiagnosticCategory.Files);
 
     /// <summary>
-    /// ISOX5032: a TimeLog header cannot be read, or does not describe the records: it is not well-formed XML, has a
-    /// root element other than TIM, or logs a position field whose size in a record is not known; or it cannot be read
+    /// ISOX5032: a TimeLog header cannot be read, or does not describe the records: it is not well-formed XML, nests
+    /// elements more than 256 levels deep, has a root element other than TIM, or logs a position field whose size in a
+    /// record is not known; or it cannot be read
     /// from storage, e.g. because it was removed or locked after loading, access to it is denied, it is larger than
     /// <see cref="LoadOptions.MaxSetSize"/> allows, or its zip entry is damaged or does not match its stated size or
     /// checksum.

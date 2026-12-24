@@ -215,6 +215,18 @@ public sealed class LinkListTests
     }
 
     [Fact]
+    public async Task A_link_list_nested_too_deep_is_reported_as_unreadable()
+    {
+        var source = Store(linkList: "<ISO11783LinkList>" + TestText.Nested(256) + "</ISO11783LinkList>");
+
+        var result = await TaskDataSet.LoadAsync(source, cancellationToken: Ct);
+
+        var unreadable = Assert.Single(result.Diagnostics);
+        Assert.Equal(IsoXmlDiagnostics.LinkListUnreadable, unreadable.Descriptor);
+        Assert.Contains("256 levels deep", unreadable.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task An_unreadable_link_list_is_reported_and_kept_unchanged_until_it_is_replaced()
     {
         var source = Store(linkList: "<ISO11783LinkList");
