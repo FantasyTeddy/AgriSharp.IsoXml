@@ -12,7 +12,7 @@
   </ItemGroup>
 
   <ItemGroup Label="Polyfills for netstandard2.0">
-    <PackageVersion Include="Microsoft.Bcl.AsyncInterfaces" Version="10.0.15" />
+    <PackageVersion Include="Microsoft.Bcl.AsyncInterfaces" Version="10.0.16" />
     <PackageVersion Include="System.Memory" Version="4.6.3" />
   </ItemGroup>
 
