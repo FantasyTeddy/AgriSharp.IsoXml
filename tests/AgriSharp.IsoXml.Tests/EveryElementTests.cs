@@ -225,5 +225,6 @@ public sealed class EveryElementTests
         element.GetType().GetProperties()
             .Select(p => (Property: p, Attribute: p.GetCustomAttribute<IsoAttrAttribute>()))
             .Where(a => a.Attribute is not null)
+            .OrderBy(a => a.Attribute!.Name, StringComparer.Ordinal) // .NET Framework may change the order between calls
             .Select(a => (a.Property, a.Attribute!));
 }
