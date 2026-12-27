@@ -117,6 +117,17 @@ public sealed class TimeLogHeader
     internal FixedPositionValues FixedPosition { get; }
 
     /// <summary>
+    /// Whether the header, as read from its file, gives values for the time, latitude, longitude and status and leaves
+    /// no position field to the records: sets of versions before 3 do so although the records hold them all
+    /// (see <see cref="TimeLogFormat.StartsWithEveryField"/>).
+    /// </summary>
+    internal bool StatesTimeAndPosition { get; init; }
+
+    /// <summary>The header with the same value definitions, but every position field logged in the records. It takes over the definitions: this header is not to be used afterwards.</summary>
+    internal TimeLogHeader WithEveryFieldLogged() =>
+        new(TimeLogFormat.EveryField, TimeLogPositionFields.None, default, [.. ValueDefinitions]);
+
+    /// <summary>
     /// The first way the header breaks the schema, so that it cannot be written, or <see langword="null"/>. Only a
     /// header read from a file can: one created with the constructor was checked then.
     /// </summary>

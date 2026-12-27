@@ -63,7 +63,7 @@ public sealed partial class TaskDataSet
     /// cref="IsoXmlDiagnostics.TimeLogHeaderValueIgnored"/>, <see
     /// cref="IsoXmlDiagnostics.InvalidTimeLogValueDefinition"/>), as is a header it would refuse (<see
     /// cref="IsoXmlDiagnostics.TimeLogHeaderNotRead"/>). No other file content is read: neither grid cells nor TimeLog
-    /// records.
+    /// records, so <see cref="IsoXmlDiagnostics.TimeLogHeaderNotFollowed"/> is not reported.
     /// </para>
     /// </remarks>
     /// <param name="options">The options, or <see langword="null"/> for the defaults.</param>

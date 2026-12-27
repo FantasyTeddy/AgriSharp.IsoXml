@@ -31,7 +31,7 @@ namespace AgriSharp.IsoXml.TimeLogs;
 /// in the records read, one diagnostic per kind; a list obtained earlier does not change.
 /// </para>
 /// <para>
-/// The binary file is opened when the enumeration starts and closed when it ends or the reader is disposed. Reading it
+/// The binary file is read when the enumeration starts and closed when it ends or the reader is disposed. Reading it
 /// can still fail: the enumeration then throws, e.g. an <see cref="IOException"/>, an
 /// <see cref="UnauthorizedAccessException"/>, an <see cref="IsoXmlFormatException"/> if the set no longer holds the file
 /// or it is shorter or longer than the length its source listed when the set was loaded, or an <see cref="InvalidOperationException"/> if the set was loaded from a stream

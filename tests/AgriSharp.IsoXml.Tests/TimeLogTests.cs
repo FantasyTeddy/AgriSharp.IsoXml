@@ -1098,6 +1098,137 @@ public sealed class TimeLogTests
         Assert.False(await headers.MoveNextAsync());
     }
 
+    // As an old AGCO terminal writes it: the header gives the first record's time and position, with an exponent, and the
+    // last record ends before its count of values.
+    private const string FilledHeader =
+        """<TIM A="2026-12-05T08:00:00" D="4" B="2026-12-05T08:00:02"><PTN A="4.750000E+01" B="8.500000E+00" D="4"/><DLV A="0043" B="" C="DET1"/><DLV A="0074" B="" C="DET1"/></TIM>""";
+
+    private static readonly byte[] FullRecords =
+    [
+        .. FullRecord(Day.AddHours(8), 475_000_000, (0, 5), (1, 6)),
+        .. FullRecord(Day.AddHours(8).AddSeconds(1), 475_000_010, (1, 7)),
+        .. FullRecord(Day.AddHours(8).AddSeconds(2), 475_000_020).Take(30),
+    ];
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task Before_version_3_records_that_hold_every_position_field_are_read_so_whatever_the_header_says(int version)
+    {
+        var set = await LoadAsync(FilledHeader, FullRecords, version);
+        await using var log = await set.OpenTimeLogAsync(set.TaskData.Tasks[0].TimeLogs[0], Ct);
+
+        var warning = Assert.Single(log.Diagnostics, d => d.Descriptor == IsoXmlDiagnostics.TimeLogHeaderNotFollowed);
+        Assert.Equal(["TLG00001.XML", version], warning.Arguments);
+        Assert.Equal("TLG00001.XML", warning.Location.FilePath);
+        Assert.Equal("LLLLLLLLL", Shape(log.Header.Position));
+
+        var records = await ReadAsync(log);
+
+        Assert.Equal([47.5, 47.500001, 47.500002], records.Select(r => r.Position!.Value.Latitude));
+        Assert.Equal([TimeLogIssue.None, TimeLogIssue.None, TimeLogIssue.Truncated], records.Select(r => r.Issue));
+        Assert.Equal(0, log.UnreadBytes);
+        var first = records[0];
+        Assert.Equal(Day.AddHours(8), first.Time);
+        Assert.Equal(new GeoPosition(47.5, 8.5, 432_100), first.Position);
+        Assert.Equal(IsoPositionStatus.RtkFixedInteger, first.PositionStatus);
+        Assert.Equal(1.5, first.Pdop);
+        Assert.Equal(0.8, first.Hdop);
+        Assert.Equal((byte)12, first.Satellites);
+        Assert.Equal(new DateTime(2026, 12, 5, 7, 0, 0, DateTimeKind.Utc), first.GpsUtcTime);
+        Assert.True(first.TryGetValue(log.Header.ValueDefinitions[1], out var value));
+        Assert.Equal(6, value);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(3)]
+    [InlineData(4)]
+    public async Task In_other_versions_the_header_is_followed(int version)
+    {
+        var set = await LoadAsync(FilledHeader, FullRecords, version);
+
+        await AssertFollowsHeaderAsync(set, "---F-----");
+    }
+
+    [Theory]
+    [InlineData("""<TIM A="" D="4"><PTN A="47.5" B="8.5" D="4"/><DLV A="0043" B="" C="DET1"/><DLV A="0074" B="" C="DET1"/></TIM>""", "FF-F-----")]
+    [InlineData("""<TIM A="2026-12-05T08:00:00" D="4"><PTN A="47.5" B="8.5" D=""/><DLV A="0043" B="" C="DET1"/><DLV A="0074" B="" C="DET1"/></TIM>""", "FF-L-----")]
+    [InlineData("""<TIM A="2026-12-05T08:00:00" D="4"><DLV A="0043" B="" C="DET1"/><DLV A="0074" B="" C="DET1"/></TIM>""", "---------")]
+    [InlineData("""<TIM A="2026-12-05T08:00:00" D="4"><PTN A="47.5" B="8.5" C="" D="4"/><DLV A="0043" B="" C="DET1"/><DLV A="0074" B="" C="DET1"/></TIM>""", "FFLF-----")]
+    [InlineData("""<TIM A="2026-12-05T08:00:00" D="4"><PTN A="47.5" B="8.5"/><DLV A="0043" B="" C="DET1"/><DLV A="0074" B="" C="DET1"/></TIM>""", "FF-------")]
+    public async Task Before_version_3_a_header_that_leaves_something_to_the_records_is_followed(string header, string shape)
+    {
+        var set = await LoadAsync(header, FullRecords, version: 1);
+
+        await AssertFollowsHeaderAsync(set, shape);
+    }
+
+    [Fact]
+    public async Task Before_version_3_a_filled_header_is_followed_if_the_records_fit_it()
+    {
+        // The time, the count and the values only: the position really is the header's.
+        const string Fixed = """<TIM A="2026-12-05T08:00:00" D="4"><PTN A="47.5" B="8.5" D="4"/><DLV A="0043" B="" C="DET1"/></TIM>""";
+        byte[] records = [.. Enumerable.Range(0, 20).SelectMany(i => new byte[][] { Time(Day.AddSeconds(i)), [1, 0], Int32(i) }.SelectMany(b => b))];
+        var set = await LoadAsync(Fixed, records, version: 1);
+        await using var log = await AssertFollowsHeaderAsync(set, "FF-F-----");
+
+        var read = await ReadAsync(log);
+
+        Assert.Equal(20, read.Count);
+        Assert.All(read, r => Assert.Equal(new GeoPosition(47.5, 8.5), r.Position));
+    }
+
+    [Fact]
+    public void Tells_from_the_first_record_whether_it_holds_every_position_field()
+    {
+        var record = FullRecord(Day.AddHours(8), 475_000_000, (0, 5), (1, 6));
+        var next = Time(Day.AddHours(8).AddSeconds(1));
+        static bool Fits(params byte[][] parts) => TimeLogFormat.StartsWithEveryField(new ArraySegment<byte>([.. parts.SelectMany(p => p)]), 2);
+        byte[] With(int at, params byte[] bytes) => [.. record.Take(at), .. bytes, .. record.Skip(at + bytes.Length)];
+
+        Assert.True(Fits(record));
+        Assert.True(Fits(record, next));
+        Assert.True(Fits(With(6, Int32(int.MaxValue)), next));
+        Assert.True(Fits(FullRecord(Day, 0), Time(Day)));
+
+        Assert.False(Fits());
+        Assert.False(Fits([.. record.Take(30)]));
+        Assert.False(Fits([.. record.Take(record.Length - 1)]));
+        Assert.False(Fits(record, [.. next.Take(5)]));
+        Assert.False(Fits(record, Time(Day.AddDays(-1))));
+        Assert.False(Fits(record, Time(Day.AddDays(4))));
+        Assert.False(Fits(With(0, Int32(86_400_000)), next));
+        Assert.False(Fits(With(6, Int32(900_000_001)), next));
+        Assert.False(Fits(With(10, Int32(-1_800_000_001)), next));
+        Assert.False(Fits(With(18, 16), next));
+        Assert.False(Fits(With(31, 2), next));
+    }
+
+    private static async Task<TimeLogReader> AssertFollowsHeaderAsync(TaskDataSet set, string shape)
+    {
+        var log = await set.OpenTimeLogAsync(set.TaskData.Tasks[0].TimeLogs[0], Ct);
+        Assert.Equal(shape, Shape(log.Header.Position));
+        Assert.DoesNotContain(log.Diagnostics, d => d.Descriptor == IsoXmlDiagnostics.TimeLogHeaderNotFollowed);
+        return log;
+    }
+
+    /// <summary>A record with every position field: 432,100 mm, status 4, PDOP 1.5, HDOP 0.8, 12 satellites, an hour behind in UTC.</summary>
+    private static byte[] FullRecord(DateTime time, int north, params (byte Index, int Value)[] values) =>
+    [
+        .. Time(time),
+        .. Int32(north),
+        .. Int32(85_000_000),
+        .. Int32(432_100),
+        4,
+        .. UInt16(15),
+        .. UInt16(8),
+        12,
+        .. Time(time.AddHours(-1)),
+        (byte)values.Length,
+        .. values.SelectMany(v => new[] { v.Index }.Concat(Int32(v.Value))),
+    ];
+
     private static async Task<List<TimeLogHeaderResult>> ReadAllHeadersAsync(TaskDataSet set, IEnumerable<IsoTimeLog> timeLogs)
     {
         var results = new List<TimeLogHeaderResult>();
@@ -1125,10 +1256,11 @@ public sealed class TimeLogTests
         return zip.ToArray();
     }
 
-    private static async Task<TaskDataSet> LoadAsync(string header, byte[] binary)
+    private static async Task<TaskDataSet> LoadAsync(string header, byte[] binary, int version = 4)
     {
         var store = new MemoryTaskDataStore();
-        store.SetFile("TASKDATA.XML", Encoding.UTF8.GetBytes(TaskData));
+        var taskData = new StringBuilder(TaskData).Replace("VersionMajor=\"4\"", FormattableString.Invariant($"VersionMajor=\"{version}\"")).ToString();
+        store.SetFile("TASKDATA.XML", Encoding.UTF8.GetBytes(taskData));
         store.SetFile("TLG00001.XML", Encoding.UTF8.GetBytes(header));
         store.SetFile("TLG00001.BIN", binary);
         return (await TaskDataSet.LoadAsync(store, cancellationToken: Ct)).TaskDataSet;

@@ -54,6 +54,9 @@ internal static class TimeLogFormat
     /// </summary>
     public static readonly int MaxRecordSize = TimeSize + Layout.Sum(f => f.Size) + 1 + (byte.MaxValue * PairSize);
 
+    /// <summary>All position fields.</summary>
+    public static readonly TimeLogPositionFields EveryField = Layout.Aggregate(TimeLogPositionFields.None, (all, f) => all | f.Field);
+
     /// <summary>The largest number of days since 1980-01-01 a record's time can hold.</summary>
     public const int MaxDays = ushort.MaxValue;
 
@@ -113,4 +116,63 @@ internal static class TimeLogFormat
 
     /// <summary>Whether a GPS date in days since 1980-01-01 is in the schema's range 0 to 65534.</summary>
     public static bool IsGpsDate(long days) => days is >= 0 and <= 65_534;
+
+    /// <summary>
+    /// Whether the first record of a binary file holds every position field although its header leaves none to the
+    /// records: the record fits that layout, with a possible position, and does not fit the header's, the time and the
+    /// values only. ADAPT's ISOv4Plugin tells such files, found in sets of versions before 3, by comparing the days of
+    /// the first two records in the full layout; records of the header's layout can pass that by chance.
+    /// </summary>
+    /// <param name="start">The start of the file: <see cref="MaxRecordSize"/> + <see cref="TimeSize"/> bytes, or the whole file if it is shorter.</param>
+    /// <param name="valueDefinitions">The number of values the header defines.</param>
+    public static bool StartsWithEveryField(ArraySegment<byte> start, int valueDefinitions)
+    {
+        const int NotAvailable = int.MaxValue;
+        if (!FirstRecordFits(start, Layout.Sum(f => f.Size), valueDefinitions) || FirstRecordFits(start, 0, valueDefinitions))
+        {
+            return false;
+        }
+
+        var (north, east) = (Int32(start, TimeSize), Int32(start, TimeSize + 4));
+        return (north == NotAvailable || IsLatitude(north / 1e7))
+            && (east == NotAvailable || IsLongitude(east / 1e7))
+            && IsStatus(start.Array![start.Offset + TimeSize + 12]);
+    }
+
+    /// <summary>
+    /// Whether the first record can have position fields of <paramref name="positionSize"/> bytes: its time is one, the
+    /// header defines its values, and a time that can follow comes next, or the end of the file.
+    /// </summary>
+    private static bool FirstRecordFits(ArraySegment<byte> start, int positionSize, int valueDefinitions)
+    {
+        const int MillisecondsPerDay = 86_400_000;
+        var countAt = TimeSize + positionSize;
+        if (start.Count <= countAt)
+        {
+            return false;
+        }
+
+        var data = start.Array!;
+        var milliseconds = Int32(start, 0);
+        var end = countAt + 1 + (data[start.Offset + countAt] * PairSize);
+        if (milliseconds is < 0 or >= MillisecondsPerDay || end > start.Count)
+        {
+            return false;
+        }
+
+        for (var pair = countAt + 1; pair < end; pair += PairSize)
+        {
+            if (data[start.Offset + pair] >= valueDefinitions)
+            {
+                return false;
+            }
+        }
+
+        return end == start.Count
+            || (end + TimeSize <= start.Count && CanFollow(Int32(start, end), UInt16(start, end + 4), milliseconds, UInt16(start, 4)));
+    }
+
+    private static int Int32(ArraySegment<byte> bytes, int at) => UInt16(bytes, at) | (UInt16(bytes, at + 2) << 16);
+
+    private static int UInt16(ArraySegment<byte> bytes, int at) => bytes.Array![bytes.Offset + at] | (bytes.Array[bytes.Offset + at + 1] << 8);
 }

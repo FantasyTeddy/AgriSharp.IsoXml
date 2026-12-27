@@ -28,16 +28,21 @@ public sealed partial class TaskDataSet
     /// in its <see cref="IsoXmlResult.Diagnostics"/>; <see cref="TimeLogReader.ThrowIfErrors"/> refuses errors among
     /// them. The reader reads the binary file as the set holds it when the enumeration starts.
     /// </returns>
+    /// <remarks>
+    /// In a set of version 1 or 2, neither of which the library supports, the records are read with every position field
+    /// if the header gives fixed values for the time and position but the first record shows that they hold their own
+    /// (<see cref="IsoXmlDiagnostics.TimeLogHeaderNotFollowed"/>).
+    /// </remarks>
     /// <exception cref="ArgumentException">The TimeLog is not part of the set.</exception>
     /// <exception cref="IsoXmlFormatException">
     /// The TimeLog has no file name or no type; its type is not 1 (binary), the only one the standard defines; the set
     /// lacks the header or the binary file, or one is not available; or the header does not describe the records: it
     /// is not XML, nests elements more than 256 levels deep, its root is not TIM, or it logs a position field the
-    /// standard does not define.
+    /// standard does not define; or the binary file is damaged, if it is needed to tell what the records hold.
     /// </exception>
     /// <exception cref="IsoXmlLimitExceededException">The header is larger than <see cref="LoadOptions.MaxSetSize"/>.</exception>
-    /// <exception cref="IOException">The header cannot be read.</exception>
-    /// <exception cref="UnauthorizedAccessException">The header cannot be read, as access to it is denied.</exception>
+    /// <exception cref="IOException">The header, or the binary file if it is needed to tell what the records hold, cannot be read.</exception>
+    /// <exception cref="UnauthorizedAccessException">One of these files cannot be read, as access to it is denied.</exception>
     /// <exception cref="InvalidOperationException">The set was loaded from a stream that is now closed.</exception>
     public async Task<TimeLogReader> OpenTimeLogAsync(IsoTimeLog timeLog, CancellationToken cancellationToken = default)
     {
@@ -70,6 +75,16 @@ public sealed partial class TaskDataSet
         var binaryPath = TaskDataFolder + binary.RelativePath;
         var binaryLength = Describe(binary).Length;
         var (header, diagnostics) = await ReadTimeLogHeaderAsync(headerFile, session: null, subject: null, cancellationToken).ConfigureAwait(false);
+        if (header.StatesTimeAndPosition
+            && (int)TaskData.VersionMajor is 1 or 2
+            && await StartsWithEveryFieldAsync(binary, header, cancellationToken).ConfigureAwait(false))
+        {
+            header = header.WithEveryFieldLogged();
+            var headerPath = TaskDataFolder + headerFile.RelativePath;
+            diagnostics.Add(Diagnostic.Create(
+                IsoXmlDiagnostics.TimeLogHeaderNotFollowed, new DiagnosticLocation(headerPath), headerPath, (int)TaskData.VersionMajor));
+        }
+
         return new TimeLogReader(
             timeLog.FileName,
             header,
@@ -97,7 +112,8 @@ public sealed partial class TaskDataSet
     /// or one that cannot be read or does not describe the records (<see cref="IsoXmlDiagnostics.TimeLogHeaderNotRead"/>,
     /// also for a TimeLog of a type other than 1). A TimeLog without its file name or type gives
     /// <see cref="IsoXmlDiagnostics.MissingRequiredAttribute"/>. Problems in a header that can be read are listed with it,
-    /// as in <see cref="TimeLogReader"/>.
+    /// as in <see cref="TimeLogReader"/>. As no binary file is read, a header that <see cref="OpenTimeLogAsync"/> does
+    /// not follow (<see cref="IsoXmlDiagnostics.TimeLogHeaderNotFollowed"/>) is given as it is written.
     /// </para>
     /// <para>
     /// Reading the content the set holds in memory, such as a set loaded with <see cref="LoadOptions.Detach"/> or from a
@@ -274,6 +290,29 @@ public sealed partial class TaskDataSet
         }
 
         return TimeLogHeaderParser.Parse(content, TaskDataFolder + headerFile.RelativePath, subject);
+    }
+
+    /// <summary>Whether the records of a binary file hold every position field (see <see cref="TimeLogFormat.StartsWithEveryField"/>).</summary>
+    private async Task<bool> StartsWithEveryFieldAsync(SetFile binary, TimeLogHeader header, CancellationToken cancellationToken)
+    {
+        var start = new byte[TimeLogFormat.MaxRecordSize + TimeLogFormat.TimeSize];
+        var length = 0;
+        var stream = await OpenContentAsync(binary, session: null, budget: null, cancellationToken).ConfigureAwait(false);
+        try
+        {
+            int read;
+            while (length < start.Length
+                && (read = await stream.ReadChunkAsync(start, length, start.Length - length, cancellationToken).ConfigureAwait(false)) > 0)
+            {
+                length += read;
+            }
+        }
+        finally
+        {
+            await stream.DisposeAsync().ConfigureAwait(false);
+        }
+
+        return TimeLogFormat.StartsWithEveryField(new ArraySegment<byte>(start, 0, length), header.ValueDefinitions.Count);
     }
 
     /// <summary>

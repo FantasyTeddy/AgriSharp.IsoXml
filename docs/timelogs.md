@@ -100,12 +100,25 @@ or the reader is disposed, it is replaced by a list that also sums up the proble
 per kind (ISOX5021 to ISOX5026). `reader.ThrowIfErrors()` throws if there are errors.
 
 `OpenTimeLogAsync` throws `IsoXmlFormatException` if the TimeLog has no file name, if its type is not 1 (binary), if
-the set lacks the header or the binary file, or if the header does not describe the records. It throws
+the set lacks the header or the binary file, if the header does not describe the records, or if a binary file needed to
+tell what the records hold ([versions 1 and 2](#timelogs-of-versions-1-and-2)) is damaged. It throws
 `IsoXmlLimitExceededException` if the header is larger than `LoadOptions.MaxSetSize`, and `ArgumentException` only for
 a TimeLog that is not part of the set.
 
 `ValidateAsync` reads the header of every binary TimeLog, even without its binary file, and reports what opening it
 would find (ISOX5019, ISOX5020), or that opening it would fail for the header (ISOX5032). It does not read the records.
+
+### TimeLogs of versions 1 and 2
+
+The library supports versions 3 and 4 only. In sets of earlier versions, a header can give values for the time and the
+position, which would make them the same for every record, although every record holds its own time and all nine position
+fields. `OpenTimeLogAsync` then reads the fields from the records, warns (ISOX5034), and `reader.Header.Position` shows
+every field as logged. It does so only if the set states version 1 or 2, the header gives the time, latitude, longitude
+and status and leaves no position field to the records, and the first record fits that layout but not the header's. This rests on ADAPT's ISOv4Plugin, which reads
+such TimeLogs so too, and on an export of an old AGCO terminal, not on the standard.
+
+`ReadTimeLogHeadersAsync` and `ValidateAsync` do not read the binary file, so they take the header as it is written.
+Changing `VersionMajor` to 3 or 4 does not correct the headers: the TimeLogs are then no longer read this way.
 
 ## Writing into a set
 

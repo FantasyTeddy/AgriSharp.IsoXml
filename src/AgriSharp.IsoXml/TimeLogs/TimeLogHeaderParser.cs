@@ -84,8 +84,15 @@ internal static class TimeLogHeaderParser
                 TimeLogFormat.MaxValues));
         }
 
-        return (new TimeLogHeader(logged, fixedFields, fixedValues, values), diagnostics);
+        var header = new TimeLogHeader(logged, fixedFields, fixedValues, values)
+        {
+            StatesTimeAndPosition = HasValue(root, "A") && logged == TimeLogPositionFields.None && positions.Count > 0
+                && HasValue(positions[0], "A") && HasValue(positions[0], "B") && HasValue(positions[0], "D"),
+        };
+        return (header, diagnostics);
     }
+
+    private static bool HasValue(XElement element, string attribute) => element.Attribute(attribute) is { Value.Length: > 0 };
 
     private static (TimeLogPositionFields Logged, TimeLogPositionFields Fixed, FixedPositionValues Values) ParsePosition(
         XElement ptn, string fileName, string subject, List<Diagnostic> diagnostics)

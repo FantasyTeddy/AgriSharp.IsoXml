@@ -27,6 +27,10 @@ content to fit another version, convert the set.
 A set whose `VersionMajor` is neither 3 nor 4 can still be loaded; the value is reported as not defined by the
 standard (ISOX1002), and the rules of version 4 apply to its checks. It cannot be converted (ISOX7007).
 
+Versions 1 and 2 are not supported: such a set is read as far as it matches the later versions, so parts of it may be
+missing or misread. One difference is known and handled: a [TimeLog header that does not describe its
+records](timelogs.md#timelogs-of-versions-1-and-2).
+
 ## ConvertAsync
 
 `ConvertAsync` converts the set to another version, in place:

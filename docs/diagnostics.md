@@ -552,6 +552,7 @@ Arguments:
 | [ISOX5031](#isox5031) | Point file not read | Error |
 | [ISOX5032](#isox5032) | TimeLog header not read | Error |
 | [ISOX5033](#isox5033) | File not named | Warning |
+| [ISOX5034](#isox5034) | TimeLog header not followed | Warning |
 
 ### ISOX5001
 
@@ -1001,6 +1002,19 @@ Message: `No element of the task data names the file '{0}'; a save keeps it with
 Arguments:
 
 - `{0}` the file's path in the set
+
+### ISOX5034
+
+**TimeLog header not followed**: Warning, category Files, `IsoXmlDiagnostics.TimeLogHeaderNotFollowed`
+
+In a set of version 1 or 2, a TimeLog header gives values for the time and the position, which would then be the same for every record, but the first record shows that the records hold the time and every position field themselves. They are read from the records. The library does not support these versions and knows no schema of them; ADAPT's ISOv4Plugin reads such TimeLogs so too. Reported by `TaskDataSet.OpenTimeLogAsync` only, as it takes the binary file to tell.
+
+Message: `The TimeLog header '{0}' gives fixed values for the position, but the first record holds its own; the records are read with every position field. Version {1} is not supported`
+
+Arguments:
+
+- `{0}` the header file
+- `{1}` the major version of the set, as a number
 
 ## DDI data dictionary (ISOX6xxx)
 

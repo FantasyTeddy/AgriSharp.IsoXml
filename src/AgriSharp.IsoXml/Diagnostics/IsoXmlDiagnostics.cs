@@ -901,6 +901,21 @@ public static class IsoXmlDiagnostics
         DiagnosticCategory.Files);
 
     /// <summary>
+    /// ISOX5034: in a set of version 1 or 2, a TimeLog header gives values for the time and the position, which would
+    /// then be the same for every record, but the first record shows that the records hold the time and every position
+    /// field themselves. They are read from the records. The library does not support these versions and knows no schema of them; ADAPT's
+    /// ISOv4Plugin reads such TimeLogs so too. Reported by <see cref="TaskDataSet.OpenTimeLogAsync"/> only, as it takes
+    /// the binary file to tell.
+    /// </summary>
+    /// <remarks>Arguments: {0} the header file, {1} the major version of the set, as a number.</remarks>
+    public static DiagnosticDescriptor TimeLogHeaderNotFollowed { get; } = BuiltIn(
+        "ISOX5034",
+        "TimeLog header not followed",
+        "The TimeLog header '{0}' gives fixed values for the position, but the first record holds its own; the records are read with every position field. Version {1} is not supported",
+        DiagnosticSeverity.Warning,
+        DiagnosticCategory.Files);
+
+    /// <summary>
     /// ISOX6001: a field of a DDI export entry cannot be read; it is left empty. Reported by
     /// <see cref="DataDictionary.DdiDictionary.LoadIsobusNetExportAsync"/>.
     /// </summary>
