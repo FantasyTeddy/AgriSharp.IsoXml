@@ -49,6 +49,7 @@ AgriSharp.IsoXml.Devices.LoggedValueSource.ProcessData.get -> AgriSharp.IsoXml.D
 AgriSharp.IsoXml.Devices.LoggedValueSource.Property.get -> AgriSharp.IsoXml.Devices.DevicePropertyNode?
 AgriSharp.IsoXml.Devices.LoggedValueSource.Tree.get -> AgriSharp.IsoXml.Devices.DeviceElementTree!
 AgriSharp.IsoXml.Devices.LoggedValueSource.ValuePresentation.get -> AgriSharp.IsoXml.Model.IsoDeviceValuePresentation?
+static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.TimeLogHeaderNotFollowed.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
 static AgriSharp.IsoXml.Diagnostics.IsoXmlDiagnostics.TimeLogHeaderNotRead.get -> AgriSharp.IsoXml.Diagnostics.DiagnosticDescriptor!
 AgriSharp.IsoXml.Grids.GridCells.TryGetCell(AgriSharp.IsoXml.Geometry.GeoPosition position, out int row, out int column) -> bool
 AgriSharp.IsoXml.Model.IIsoValuePresentation
